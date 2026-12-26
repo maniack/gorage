@@ -35,8 +35,8 @@ type backupJSON struct {
 }
 
 func toBackupJSON(r store.BackupLinkRow) backupJSON {
-	out := backupJSON{ID: r.ID, Community: r.CommunityTitle, Status: r.Status, LastSeenAt: r.LastSeenAt, CreatedAt: r.CreatedAt.UTC(), ConnectedAt: r.ConnectedAt,
-		CopiedAt: r.CopiedAt, CopyProblem: r.CopyProblem, Size: r.Size}
+	out := backupJSON{ID: r.ID, Community: r.CommunityTitle, Status: r.Status, LastSeenAt: utcPtr(r.LastSeenAt), CreatedAt: r.CreatedAt.UTC(), ConnectedAt: utcPtr(r.ConnectedAt),
+		CopiedAt: utcPtr(r.CopiedAt), CopyProblem: r.CopyProblem, Size: r.Size}
 	if r.ServerKey != nil {
 		out.Server = &serverJSON{Name: r.ServerName, URL: r.ServerURL}
 	}

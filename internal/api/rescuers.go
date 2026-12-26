@@ -25,6 +25,7 @@ func (h *handlers) listRescuers(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]rescuerJSON, 0, len(rows))
 	for _, x := range rows {
+		x.KeyAddedAt = utcPtr(x.KeyAddedAt)
 		out = append(out, rescuerJSON(x))
 	}
 	writeJSON(w, r, http.StatusOK, map[string]any{"rescuers": out})

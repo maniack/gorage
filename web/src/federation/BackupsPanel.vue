@@ -95,7 +95,9 @@ const disconnect = (id: number) =>
           <v-list-item-title>{{ b.server?.name }}</v-list-item-title>
           <v-list-item-subtitle>
             <a :href="b.server?.url" target="_blank" rel="noopener noreferrer">{{ b.server?.url }}</a>
-            · {{ b.copied_at ? $t('backups.copiedAt', { date: formatDateTime(b.copied_at, locale) }) : $t('backups.notCopied') }}
+          </v-list-item-subtitle>
+          <v-list-item-subtitle>
+            {{ b.copied_at ? $t('backups.copiedAt', { date: formatDateTime(b.copied_at, locale) }) : $t('backups.notCopied') }}
           </v-list-item-subtitle>
           <template v-if="isOwner" #append>
             <v-btn variant="text" size="small" color="error" data-testid="backup-disconnect" @click="leaving = b">{{ $t('backups.disconnect') }}</v-btn>
