@@ -22,7 +22,7 @@ func (db *DB) UserByTgID(ctx context.Context, tgID int64) (User, error) {
 // User mirrors the users table.
 type User struct {
 	ID                int64
-	TgID              int64
+	TgID              int64 // 0: known only as a side of a deal from another server
 	TgUsername        *string
 	DisplayName       string
 	NameCustom        bool    // set by the user; never overwritten from Telegram

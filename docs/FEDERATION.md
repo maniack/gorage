@@ -86,6 +86,7 @@ It does not help if nobody had a backup, or if everyone who knew the new address
 
 ## 7. Technical notes
 
+- People from other communities appear in a copy only as a nameless side of a deal; chats with them are not copied. Invite links are not copied either.
 - Global ids next to the local ones for everything that is copied. The journal hash covers the numeric community id, so the original one is kept for verification.
 - An instance ban travels as a suspension in the community; otherwise the person would be active again on the backup.
 - Listings for the whole instance are copied with every community the seller is in. After a switch, a listing of two communities on different servers becomes two; the seller is warned.

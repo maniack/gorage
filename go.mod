@@ -8,6 +8,7 @@ tool (
 )
 
 require (
+	filippo.io/age v1.4.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-telegram/bot v1.32.0
 	github.com/google/go-cmp v0.7.0
@@ -41,6 +42,7 @@ require (
 	dev.gaijin.team/go/exhaustruct/v4 v4.0.0 // indirect
 	dev.gaijin.team/go/exhaustruct/v5 v5.2.0 // indirect
 	dev.gaijin.team/go/golib v0.8.1 // indirect
+	filippo.io/hpke v0.4.0 // indirect
 	github.com/4meepo/tagalign v1.4.4 // indirect
 	github.com/Abirdcfly/dupword v0.1.8 // indirect
 	github.com/AdminBenni/iota-mixing v1.0.0 // indirect

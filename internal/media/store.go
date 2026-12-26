@@ -79,3 +79,15 @@ func (s *Store) Delete(ctx context.Context, key string) error {
 	}
 	return nil
 }
+
+// Count returns the number of stored files.
+func (s *Store) Count(ctx context.Context) (int, error) {
+	n := 0
+	for it := s.bucket.List(nil); ; n++ {
+		if _, err := it.Next(ctx); errors.Is(err, io.EOF) {
+			return n, nil
+		} else if err != nil {
+			return 0, fmt.Errorf("list blobs: %w", err)
+		}
+	}
+}

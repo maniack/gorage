@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs examples/compose with IMAGE on free ports, without Telegram, and
-# checks HTTPS, a backup and a restore.
+# checks HTTPS, a backup, a restore and moving a community.
 set -eu
 
 image=${1:?usage: compose-smoke.sh IMAGE}
@@ -85,4 +85,14 @@ wait_https
 [ "$(sql 'SELECT display_name FROM users')" = Before ] || fail "the database was not restored"
 [ "$(photos cat /data/blobs/marker)" = before ] || fail "photos were not restored"
 if photos test -e /data/blobs/extra; then fail "photos newer than the backup are still there"; fi
+
+# A community moves: export, removal, restore from the file.
+docker run --rm --user "$(id -u):$(id -g)" -v "$work:/work" "$image" rescue-key create /work/rescue.key >public.key
+sql "INSERT INTO communities (slug, title, created_by) SELECT 'smoke', 'Smoke', id FROM users"
+sql "INSERT INTO memberships (community_id, user_id, role) SELECT c.id, u.id, 'owner' FROM communities c, users u"
+docker compose exec -T app /gorage community export --community smoke --to "$(cat public.key)" >smoke.age || fail "community export"
+sql "DELETE FROM communities"
+chmod 644 rescue.key # readable for the container's user; on a real server: chown
+docker compose run --rm --no-deps -T -v "$work/rescue.key:/rescue.key:ro" app community restore --key /rescue.key <smoke.age || fail "community restore"
+[ "$(sql "SELECT count(*) FROM memberships m JOIN communities c ON c.id = m.community_id WHERE c.slug = 'smoke'")" = 1 ] || fail "the community was not restored"
 echo "compose-smoke: ok"

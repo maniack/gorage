@@ -90,6 +90,42 @@ a bot can work with one at a time.
 
 Try a restore before you need one.
 
+## Moving one community to another server
+
+A community can move without the rest of the server: members, listings with photos, deals,
+reviews, chats, the moderation journal. The file is encrypted, and only your key opens it.
+
+Create the key **on your own computer**, not on the server ([build](../../README.md) `gorage` or
+use the image). It prints a public key, a long line that starts with `age1`:
+
+```sh
+gorage rescue-key create rescue.key
+```
+
+On the old server, with the community's short name and the public key:
+
+```sh
+docker compose exec -T app /gorage community export --community maple-house --to age1... > maple-house.age
+```
+
+On the new server, already running, with `rescue.key` copied there for this one command
+(65532 is the user the application runs as):
+
+```sh
+sudo chown 65532 rescue.key
+docker compose run --rm --no-deps -T -v "$PWD/rescue.key:/rescue.key:ro" \
+  app community restore --key /rescue.key < maple-house.age
+sudo rm rescue.key
+```
+
+- Members sign in with Telegram as usual and find everything in place. They should press Start in
+  the new bot to get notifications.
+- What happens on the old server after the export does not reach the new one: agree on a moment,
+  or stop the old server first.
+- Invite links, favourites and sign-ins do not move. Buyers from other communities appear in deals
+  as "Member", and chats with them stay behind.
+- Restoring the same community twice changes nothing.
+
 ## Updating
 
 ```sh

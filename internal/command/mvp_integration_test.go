@@ -69,7 +69,12 @@ func startSeeded(t *testing.T) *walkthrough {
 		}
 	})
 	waitStatus(t, "http://"+ops+"/readyz", http.StatusOK)
+	return signedIn(t, app)
+}
 
+// signedIn signs every dev identity in to the server at app.
+func signedIn(t *testing.T, app string) *walkthrough {
+	t.Helper()
 	w := &walkthrough{t: t, base: "http://" + app + "/api/v1", token: map[int64]string{}, id: map[int64]int64{}}
 	for _, tg := range []int64{anna, boris, clara, dmitry, emma, fyodor} {
 		s := w.post(0, "/auth/dev", obj{"tg_id": tg})

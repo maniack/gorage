@@ -61,7 +61,7 @@ Verify the latest version and maintenance of every new dependency **before** add
 Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 
 - [x] F1. Self-hosting with Docker Compose
-- [ ] F2. Portable community: export and restore
+- [x] F2. Portable community: export and restore
 - [ ] F3. Backup servers: pairing, address exchange, locked copies
 - [ ] F4. Switching the main server and recovering data
 - [ ] F5. Members' consent and readable copies
@@ -577,3 +577,13 @@ FEDERATION §6.
 - `make compose-smoke` runs all of it on free ports, also in CI: HTTPS with Caddy's local certificate, backup, a refused broken backup, restore.
 - **Not covered:** a real domain with Let's Encrypt, a real bot, and somebody who has not seen the project following the README, which is what "done when" asks for.
 - Backups are plain files with personal data and secrets; the README says so. Encryption comes with F2.
+
+### 2026-12-27 — step F2: portable community
+
+- `internal/portable`: an age-encrypted tar with one JSON document and the photos. `gorage rescue-key create`, `gorage community export`, `gorage community restore`. Migration 14: `uid` columns, `communities.journal_id`, `users.tg_id` nullable.
+- Restore only adds: existing accounts stay as they are, a community that is already here is left alone. The database is written only after the whole file has been read and authenticated.
+- Buyers from other communities become a nameless "Member" (a user without `tg_id`), and chats with them are not exported. When their own community arrives, the nameless user becomes the real one, unless that person already has an account here: then the old deals stay with the nameless one. **Follow-up:** merge the two.
+- Listings for the whole old server become listings of the community. A ban becomes a suspension.
+- Not exported: invite links, favourites, sessions. A test lists every column left behind, so a new one needs a decision.
+- Keys are age's hybrid (post-quantum) ones: exports may be kept for years. The key file has no passphrase.
+- Checked by re-exporting a restored community and comparing it with the original, by signing in to the new server over HTTP, and in containers (`make compose-smoke`).

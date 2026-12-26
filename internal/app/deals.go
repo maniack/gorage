@@ -331,7 +331,8 @@ func (s *Deals) Get(ctx context.Context, p Principal, dealID int64) (DealView, e
 	if v.Counterpart, err = s.db.UserByID(ctx, other); err != nil {
 		return DealView{}, err
 	}
-	if d.Status == store.DealReserved || d.Status == store.DealCompleted {
+	// Somebody known only from another server's deals cannot be contacted.
+	if v.Counterpart.TgID != 0 && (d.Status == store.DealReserved || d.Status == store.DealCompleted) {
 		c := contactOf(v.Counterpart)
 		v.Contact = &c
 	}

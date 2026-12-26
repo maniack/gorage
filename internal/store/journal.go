@@ -46,8 +46,9 @@ func (JournalEntry) TableName() string { return "mod_journal" }
 
 // canonical is what the hash covers. JSON of a fixed struct is stable: field
 // order is the declaration order and times are UTC with microseconds, the
-// precision timestamptz keeps.
-func (e JournalEntry) canonical() []byte {
+// precision timestamptz keeps. journalID is the community's id on the server
+// where the journal began.
+func (e JournalEntry) canonical(journalID int64) []byte {
 	t := e.Target
 	t.Since = t.Since.UTC().Truncate(time.Microsecond)
 	b, _ := json.Marshal(struct { //nolint:errchkjson // plain values only
@@ -56,18 +57,24 @@ func (e JournalEntry) canonical() []byte {
 		Reason      string        `json:"reason"`
 		Target      JournalTarget `json:"target"`
 		CreatedAt   string        `json:"created_at"`
-	}{e.CommunityID, e.Action, e.Reason, t, e.CreatedAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)})
+	}{journalID, e.Action, e.Reason, t, e.CreatedAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)})
 	return b
 }
 
-func (e JournalEntry) computeHash() []byte {
+func (e JournalEntry) computeHash(journalID int64) []byte {
 	h := sha256.New()
 	h.Write(e.PrevHash)
-	h.Write(e.canonical())
+	h.Write(e.canonical(journalID))
 	return h.Sum(nil)
 }
 
 var genesis = make([]byte, sha256.Size)
+
+func (db *DB) journalID(ctx context.Context, communityID int64) (int64, error) {
+	var id int64
+	err := db.Gorm.WithContext(ctx).Raw(`SELECT coalesce(journal_id, id) FROM communities WHERE id = ?`, communityID).Scan(&id).Error
+	return id, translate(err, "journal id")
+}
 
 // AppendJournal adds an entry to the community's chain; call it in the
 // transaction of the action it records.
@@ -76,6 +83,10 @@ func (db *DB) AppendJournal(ctx context.Context, communityID int64, action, reas
 	// Serialises appends per community so two entries never share a parent.
 	if err := g.Exec(`SELECT pg_advisory_xact_lock(hashtextextended('mod_journal', ?))`, communityID).Error; err != nil {
 		return translate(err, "lock journal")
+	}
+	journalID, err := db.journalID(ctx, communityID)
+	if err != nil {
+		return err
 	}
 	var last []JournalEntry
 	if err := g.Where("community_id = ?", communityID).Order("id DESC").Limit(1).Find(&last).Error; err != nil {
@@ -88,7 +99,7 @@ func (db *DB) AppendJournal(ctx context.Context, communityID int64, action, reas
 	target.Since = target.Since.UTC().Truncate(time.Microsecond)
 	e := JournalEntry{CommunityID: communityID, Action: action, Reason: reason, Target: target,
 		CreatedAt: now.UTC().Truncate(time.Microsecond), PrevHash: prev}
-	e.Hash = e.computeHash()
+	e.Hash = e.computeHash(journalID)
 	return translate(g.Create(&e).Error, "append journal")
 }
 
@@ -102,16 +113,20 @@ func (db *DB) Journal(ctx context.Context, communityID int64, limit int) ([]Jour
 // VerifyJournal walks a community's whole chain; it returns the id of the
 // first entry that does not verify, or 0 if the chain is intact.
 func (db *DB) VerifyJournal(ctx context.Context, communityID int64) (int64, error) {
+	journalID, err := db.journalID(ctx, communityID)
+	if err != nil {
+		return 0, err
+	}
 	var broken int64
 	prev := genesis
 	var batch []JournalEntry
-	err := db.Gorm.WithContext(ctx).Where("community_id = ?", communityID).Order("id").
+	err = db.Gorm.WithContext(ctx).Where("community_id = ?", communityID).Order("id").
 		FindInBatches(&batch, 500, func(_ *gorm.DB, _ int) error {
 			for _, e := range batch {
 				if broken != 0 {
 					return nil
 				}
-				if !bytes.Equal(e.PrevHash, prev) || !bytes.Equal(e.Hash, e.computeHash()) {
+				if !bytes.Equal(e.PrevHash, prev) || !bytes.Equal(e.Hash, e.computeHash(journalID)) {
 					broken = e.ID
 					return nil
 				}
