@@ -587,3 +587,12 @@ FEDERATION §6.
 - Not exported: invite links, favourites, sessions. A test lists every column left behind, so a new one needs a decision.
 - Keys are age's hybrid (post-quantum) ones: exports may be kept for years. The key file has no passphrase.
 - Checked by re-exporting a restored community and comparing it with the original, by signing in to the new server over HTTP, and in containers (`make compose-smoke`).
+
+### 2026-12-27 — step F3, part 1: connecting servers
+
+- `internal/federation`: Ed25519 server key, signed card, one-time pairing code, signed requests and answers. Only https to public addresses unless `--dev`; no redirects. Migration 15: `server_identity`, `servers`, `backup_links`.
+- The flow of FEDERATION §3 for the owner (community → Backup) and the admins (Settings). An owner who is the admin needs no second approval, which today is the usual case: only admins create communities.
+- Connected servers greet each other hourly and on every change, saying where they are and which links are alive. Repeating it is harmless, so a lost message needs no queue. A new address counts once the same key answers there.
+- `--server-name`; without `--public-url` all of this is absent.
+- Tested with two servers and two databases: wrong, expired, replaced, reused and stolen codes, a stranger's requests, disconnecting from either side, a move.
+- **Nothing is copied yet**: that is part 2.

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { mdiAccountMultipleOutline, mdiCogOutline, mdiEmailOutline, mdiNotebookOutline, mdiShieldAccountOutline } from '@mdi/js'
+import { mdiAccountMultipleOutline, mdiCogOutline, mdiEmailOutline, mdiNotebookOutline, mdiServerNetwork, mdiShieldAccountOutline } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import type { Community } from '../api/types'
+import BackupsPanel from '../federation/BackupsPanel.vue'
 import { useAuthStore } from '../stores/auth'
+import { useConfigStore } from '../stores/config'
 import { communitiesApi } from './api'
 import InvitesPanel from './InvitesPanel.vue'
 import JournalPanel from './JournalPanel.vue'
@@ -14,6 +16,8 @@ import SettingsPanel from './SettingsPanel.vue'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
+const cfg = useConfigStore()
+void cfg.load().catch(() => undefined)
 const route = useRoute()
 const router = useRouter()
 const api = communitiesApi(auth.api)
@@ -36,9 +40,11 @@ const active = computed(() => community.value?.membership?.status === 'active')
 const pending = computed(() => community.value?.membership?.status === 'pending')
 const isOwner = computed(() => active.value && community.value?.membership?.role === 'owner')
 
+const backups = computed(() => active.value && !!cfg.config?.federation)
+
 // The tab lives in the URL so links and the back button keep it.
 const isModerator = computed(() => active.value && (community.value?.membership?.role === 'moderator' || community.value?.membership?.role === 'owner'))
-const tabs = computed(() => ['members', 'invites', ...(active.value ? ['journal'] : []), ...(isModerator.value ? ['moderation'] : []), ...(isOwner.value ? ['settings'] : [])])
+const tabs = computed(() => ['members', 'invites', ...(active.value ? ['journal'] : []), ...(backups.value ? ['backups'] : []), ...(isModerator.value ? ['moderation'] : []), ...(isOwner.value ? ['settings'] : [])])
 const tab = computed({
   get: () => (typeof route.query.tab === 'string' && tabs.value.includes(route.query.tab) ? route.query.tab : 'members'),
   set: (v) => void router.replace({ query: { ...route.query, tab: v === 'members' ? undefined : v } }),
@@ -72,12 +78,14 @@ watch(() => props.id, load)
         <v-tab value="members" :prepend-icon="mdiAccountMultipleOutline">{{ $t('communities.tabMembers') }}</v-tab>
         <v-tab value="invites" :prepend-icon="mdiEmailOutline" data-testid="tab-invites">{{ $t('communities.tabInvites') }}</v-tab>
         <v-tab v-if="active" value="journal" :prepend-icon="mdiNotebookOutline" data-testid="tab-journal">{{ $t('journal.tab') }}</v-tab>
+        <v-tab v-if="backups" value="backups" :prepend-icon="mdiServerNetwork" data-testid="tab-backups">{{ $t('backups.tab') }}</v-tab>
         <v-tab v-if="isModerator" value="moderation" :prepend-icon="mdiShieldAccountOutline" data-testid="tab-moderation">{{ $t('communities.tabModeration') }}</v-tab>
         <v-tab v-if="isOwner" value="settings" :prepend-icon="mdiCogOutline" data-testid="tab-settings">{{ $t('communities.tabSettings') }}</v-tab>
       </v-tabs>
       <MembersPanel v-if="tab === 'members'" :community="community" @changed="load" />
       <InvitesPanel v-else-if="tab === 'invites'" :community="community" />
       <JournalPanel v-else-if="tab === 'journal'" :community="community" />
+      <BackupsPanel v-else-if="tab === 'backups'" :community="community" />
       <ModerationPanel v-else-if="tab === 'moderation'" :community="community" @changed="load" />
       <SettingsPanel v-else-if="tab === 'settings'" :community="community" @saved="(c) => (community = c)" />
     </template>
