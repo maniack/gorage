@@ -1,0 +1,19 @@
+# TLS terminates at the Gateway. The hostname must match public_url.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: gorage
+  labels: {app.kubernetes.io/name: gorage}
+spec:
+  parentRefs:
+    - {name: REPLACE_GATEWAY, namespace: REPLACE_GATEWAY_NAMESPACE}
+  hostnames: [market.example.org]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      # No proxy limit: /api/v1/events is a long-lived stream (a ping every
+      # 25 s) and phones upload photos slowly. The server bounds request
+      # reading itself (2 min).
+      timeouts: {request: 0s}
+      backendRefs:
+        - {name: gorage, port: 80}

@@ -1,0 +1,76 @@
+# Dev seed (make dev-seed): data on top of the identities in users.yaml.
+# Idempotent: re-running updates communities by slug and memberships in place.
+
+# Preferred currency per dev user. Users without one are asked at first
+# sign-in (Fyodor shows that flow).
+currencies:
+  100001: RUB
+  100002: RUB
+  100003: EUR
+  100004: RUB
+  100005: EUR
+
+# Exchange rates per 1 USD (2026-12-26), so that "≈" and the price filter work
+# without a network. The server replaces them when it can reach a provider.
+fx_rates:
+  USD: "1"
+  EUR: "0.934596"
+  GBP: "0.781931"
+  RUB: "82.168783"
+  KZT: "459.550885"
+  GEL: "2.58595"
+  AMD: "357.722579"
+  TRY: "51.637824"
+  RSD: "110.079699"
+  UAH: "44.885755"
+  BYN: "2.999864"
+
+# members are listed in invitation order: invited_by must be the owner or a
+# member listed above.
+communities:
+  - slug: maple-house
+    title: Maple House 12
+    description: Neighbours from the house on Maple street.
+    invite_policy: members
+    owner: 100001 # Anna (instance admin)
+    members:
+      - { tg_id: 100002, invited_by: 100001, role: moderator } # Boris
+      - { tg_id: 100003, invited_by: 100002 } # Clara (also in Old Friends)
+      - { tg_id: 100004, invited_by: 100003 } # Dmitry
+
+  - slug: old-friends
+    title: Old Friends
+    description: University friends. New members need a moderator's approval.
+    invite_policy: approval
+    owner: 100005 # Emma
+    members:
+      - { tg_id: 100003, invited_by: 100005 } # Clara
+      - { tg_id: 100006, invited_by: 100003, status: pending } # Fyodor waits for approval
+
+# Listings, matched by seller + title on re-runs. communities (slugs) applies
+# to visibility=communities and defaults to all of the seller's communities;
+# price is a decimal string in currency; status defaults to active; photos is
+# the number of generated placeholder photos (default 1; added only to
+# listings without photos).
+listings:
+  - { seller: 100001, title: "Стулья деревянные, 4 шт", description: "Крепкие, со спинками. Самовывоз из 3-го подъезда.", category: furniture, condition: good, price_type: fixed, price: "4000", currency: RUB, photos: 3 }
+  - { seller: 100001, title: "Детская коляска Cybex", description: "Прогулочная, складывается одной рукой. Чехол постиран.", category: kids, condition: like_new, price_type: negotiable, price: "12000", currency: RUB }
+  - { seller: 100001, title: "Книги по программированию", description: "Go, Postgres, алгоритмы — около 15 книг, отдам все вместе.", category: books, condition: good, price_type: free, visibility: instance }
+  - { seller: 100001, title: "Велосипед Stels, черновик", category: sports, condition: fair, price_type: fixed, price: "9000", currency: RUB, status: draft }
+  - { seller: 100002, title: "Дрель Bosch ударная", description: "Работает отлично, в кейсе, со свёрлами.", category: tools, condition: good, price_type: fixed, price: "3500", currency: RUB }
+  - { seller: 100002, title: "Шкаф-купе 180 см", description: "Разобран, все крепления в пакете. Нужна машина.", category: furniture, condition: fair, price_type: negotiable, price: "7000", currency: RUB }
+  - { seller: 100002, title: "Рассада томатов", description: "Черри и бычье сердце, по 10 кустиков.", category: garden, condition: new, price_type: free }
+  - { seller: 100002, title: "Зимние шины R16", description: "Nokian Hakkapeliitta, 2 сезона, без шипов.", category: auto, condition: good, price_type: fixed, price: "16000", currency: RUB, visibility: instance }
+  - { seller: 100003, title: "Coffee machine De'Longhi", description: "Bean-to-cup, descaled last month. Moving abroad.", category: kitchen, condition: like_new, price_type: fixed, price: "180", currency: EUR, visibility: instance }
+  - { seller: 100003, title: "Desk lamp", description: "LED desk lamp with a clamp, warm light.", category: home, condition: good, price_type: fixed, price: "15", currency: EUR, communities: [old-friends] }
+  - { seller: 100003, title: "Yoga mat and blocks", category: sports, condition: like_new, price_type: free, communities: [maple-house] }
+  - { seller: 100003, title: "Winter jacket, size M", description: "Down jacket, worn two winters.", category: clothing, condition: good, price_type: negotiable, price: "40", currency: EUR }
+  - { seller: 100004, title: "Монитор Dell 27\"", description: "2K, IPS, без битых пикселей.", category: electronics, condition: good, price_type: fixed, price: "11000", currency: RUB }
+  - { seller: 100004, title: "Пылесос Dyson V8", description: "Аккумулятор держит ~25 минут.", category: appliances, condition: fair, price_type: fixed, price: "8000", currency: RUB, visibility: instance }
+  - { seller: 100004, title: "Аквариум 60 л", description: "С крышкой и фильтром, без рыбок.", category: pets, condition: good, price_type: fixed, price: "2500", currency: RUB }
+  - { seller: 100004, title: "Старый ноутбук на запчасти", category: electronics, condition: for_parts, price_type: free, status: archived, photos: 0 }
+  - { seller: 100005, title: "Board games bundle", description: "Carcassonne, Ticket to Ride, Codenames.", category: hobby, condition: good, price_type: fixed, price: "45", currency: EUR }
+  - { seller: 100005, title: "IKEA bookshelf BILLY", description: "White, 80×202 cm. Pick up only.", category: furniture, condition: good, price_type: fixed, price: "30", currency: EUR, visibility: instance }
+  - { seller: 100005, title: "Baby clothes 0–6 months", description: "A big bag, mostly unisex.", category: kids, condition: like_new, price_type: free }
+  - { seller: 100005, title: "Electric guitar Squier", description: "Stratocaster copy with a small amp.", category: hobby, condition: good, price_type: negotiable, price: "150", currency: EUR }
+  - { seller: 100003, title: "Kitchen knives set", category: kitchen, condition: new, price_type: fixed, price: "35", currency: EUR, communities: [old-friends] }

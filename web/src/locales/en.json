@@ -1,0 +1,505 @@
+{
+  "app": {
+    "title": "gorage"
+  },
+  "nav": {
+    "feed": "Feed",
+    "settings": "Settings",
+    "communities": "Communities",
+    "favorites": "Favourites",
+    "mine": "My listings",
+    "messages": "Messages"
+  },
+  "home": {
+    "empty": "Listings from your communities will appear here.",
+    "emptyTitle": "No listings yet",
+    "searchTitle": "Search: “{q}”"
+  },
+  "listing": {
+    "title": "Listing #{id}",
+    "soon": "The listing page is coming soon."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the feed"
+  },
+  "settings": {
+    "language": "Language",
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "currency": "Currency",
+    "currencyHint": "Prices in other currencies are shown converted to this one.",
+    "account": "Account",
+    "preferences": "Preferences",
+    "languageHint": "Interface and notifications.",
+    "themeHint": "Stored on this device.",
+    "admin": "Instance admin",
+    "saved": "Saved",
+    "displayName": "Display name",
+    "displayNameHint": "Others see it only once you have a deal with them, or if they moderate your community.",
+    "avatar": "Show my Telegram photo",
+    "avatarHint": "Visible to the same people as your name. Off: initials.",
+    "noTelegramPhoto": "Your Telegram profile has no photo, or it is not public.",
+    "nameRequired": "1 to 40 characters",
+    "notifications": "Notifications",
+    "botOn": "Notifications arrive in Telegram from the bot."
+  },
+  "signin": {
+    "title": "Sign in",
+    "devTitle": "Dev sign-in",
+    "devHint": "Local development mode: pick a user to sign in as.",
+    "banned": "This account is banned.",
+    "tagline": "A garage sale for your community",
+    "unavailable": "Sign-in is not configured on this server.",
+    "miniAppFailed": "Telegram sign-in failed. Close the app and open it again from the bot."
+  },
+  "welcome": {
+    "title": "Welcome, {name}!",
+    "text": "Choose the currency you think in. Prices in other currencies will be shown converted to it.",
+    "continue": "Continue"
+  },
+  "currency": {
+    "choose": "Choose a currency",
+    "popular": "Popular",
+    "all": "All currencies",
+    "none": "No such currency"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again."
+  },
+  "search": {
+    "placeholder": "Search",
+    "open": "Search"
+  },
+  "menu": {
+    "account": "Account menu",
+    "signOut": "Sign out"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "create": "Create",
+    "save": "Save"
+  },
+  "role": {
+    "member": "Member",
+    "moderator": "Moderator",
+    "owner": "Owner"
+  },
+  "status": {
+    "pending": "Awaiting approval",
+    "suspended": "Suspended"
+  },
+  "policy": {
+    "members": {
+      "title": "Members invite",
+      "text": "Any member can invite; invitees join at once."
+    },
+    "moderators": {
+      "title": "Moderators invite",
+      "text": "Only moderators can invite."
+    },
+    "approval": {
+      "title": "Invite with approval",
+      "text": "Any member can invite; a moderator approves each newcomer."
+    }
+  },
+  "communities": {
+    "new": "New community",
+    "emptyTitle": "No communities yet",
+    "empty": "Ask a member for an invite link to join a community.",
+    "members": "no members | {n} member | {n} members",
+    "title": "Name",
+    "slug": "Short name",
+    "slugHint": "3–40 lowercase Latin letters, digits and hyphens",
+    "slugTaken": "This short name is taken.",
+    "description": "Description",
+    "policy": "Who can invite",
+    "notFound": "Community not found",
+    "back": "All communities",
+    "pendingNotice": "Your membership is waiting for a moderator's approval. You will see the community once approved.",
+    "tabMembers": "Members",
+    "tabInvites": "Invites",
+    "tabSettings": "Settings",
+    "tabModeration": "Moderation",
+    "inviteQuota": "Limit invites",
+    "inviteQuotaHint": "Members get a few invites a month, more for good deals. Starts once the community is big enough; owners and moderators are not limited."
+  },
+  "members": {
+    "treeTitle": "Members",
+    "treeHint": "Grouped by who invited whom.",
+    "pendingTitle": "Waiting for approval",
+    "waiting": "Wants to join",
+    "approve": "Approve",
+    "reject": "Reject",
+    "you": "you",
+    "actions": "Member actions",
+    "updated": "Saved",
+    "suspendTitle": "Suspend {name}?",
+    "suspendText": "They lose access to the community and their invite links stop working.",
+    "suspendTreeText": "They and everyone they brought in ({n} people) lose access to the community. The owner is never affected.",
+    "suspend": "Suspend",
+    "suspendedCascade": "{name} and {n} more suspended",
+    "action": {
+      "promote": "Make moderator",
+      "demote": "Remove moderator rights",
+      "suspend": "Suspend",
+      "suspend-tree": "Suspend with everyone they invited",
+      "reinstate": "Reinstate"
+    },
+    "nearHint": "You see who invited you and whom you invited. The full list is visible to moderators.",
+    "reinstateTitle": "Reinstate {name}?"
+  },
+  "invites": {
+    "createTitle": "Invite people",
+    "hint": "Share the link; whoever opens it can join.",
+    "approvalHint": "Share the link; a moderator will approve each newcomer.",
+    "validFor": "Valid for",
+    "day": "1 day",
+    "week": "7 days",
+    "month": "30 days",
+    "maxUses": "Uses",
+    "create": "Create link",
+    "link": "Invite link",
+    "copied": "Link copied",
+    "copyFailed": "Could not copy; select the link and copy it by hand.",
+    "copy": "Copy link",
+    "revoke": "Revoke",
+    "revoked": "Invite revoked",
+    "notAllowed": "In this community only moderators can invite.",
+    "allTitle": "Invite links",
+    "mineTitle": "Your invite links",
+    "uses": "used {uses} of {max}",
+    "until": "until {date}",
+    "state": {
+      "active": "Active",
+      "expired": "Expired",
+      "used_up": "Used up",
+      "revoked": "Revoked"
+    },
+    "quota": "Invites left: {left} of {allowance}",
+    "quotaHint": "Each positive review you receive adds one, up to a limit. Invites are spent when someone joins.",
+    "quotaNext": "The next one frees up on {date}.",
+    "quotaExhausted": "You have no invites left for now."
+  },
+  "join": {
+    "invitedBy": "{name} invites you to join.",
+    "approvalNote": "A moderator approves new members.",
+    "join": "Join",
+    "signInToJoin": "Sign in to join",
+    "open": "Open the community",
+    "pending": "Request sent. A moderator will approve it soon.",
+    "unavailable": "This invite can no longer be used",
+    "missing": "Invite not found",
+    "error": "Something went wrong",
+    "askAgain": "Ask the person who invited you for a new link."
+  },
+  "fx": {
+    "approximate": "Conversions are approximate."
+  },
+  "price": {
+    "free": "Free"
+  },
+  "priceType": {
+    "fixed": "Fixed price",
+    "negotiable": "Negotiable",
+    "free": "Free"
+  },
+  "visibility": {
+    "communities": "Selected communities",
+    "instance": "Everyone on this instance",
+    "instanceHint": "Members of every community here can see it."
+  },
+  "listingStatus": {
+    "draft": "Drafts",
+    "active": "Active",
+    "reserved": "Reserved",
+    "sold": "Sold",
+    "archived": "Archived",
+    "hidden": "Hidden by a moderator"
+  },
+  "category": {
+    "furniture": "Furniture",
+    "electronics": "Electronics",
+    "appliances": "Appliances",
+    "home": "Home",
+    "kitchen": "Kitchen",
+    "clothing": "Clothing",
+    "kids": "Kids",
+    "books": "Books",
+    "sports": "Sports",
+    "hobby": "Hobbies",
+    "garden": "Garden",
+    "tools": "Tools",
+    "auto": "Car",
+    "pets": "Pets",
+    "other": "Other"
+  },
+  "condition": {
+    "new": "New",
+    "like_new": "Like new",
+    "good": "Good",
+    "fair": "Fair",
+    "for_parts": "For parts"
+  },
+  "listings": {
+    "post": "Post a listing",
+    "favorite": "Add to favourites",
+    "unfavorite": "Remove from favourites",
+    "yours": "Your listing",
+    "retry": "Try again",
+    "allCommunities": "All",
+    "filters": "Filters",
+    "category": "Category",
+    "condition": "Condition",
+    "priceType": "Price",
+    "min": "Price from",
+    "max": "Price to",
+    "rangeHint": "Listings in other currencies are converted at an approximate rate.",
+    "numberHint": "A number, e.g. 1500 or 9.99",
+    "noResults": "Nothing found",
+    "noResultsHint": "Try other words or fewer filters.",
+    "notFound": "Listing not found",
+    "notFoundHint": "It may have been removed, or it is not visible in your communities.",
+    "visibleTo": "Visible to",
+    "published": "Published",
+    "seller": "Seller",
+    "edit": "Edit",
+    "newTitle": "New listing",
+    "editTitle": "Edit listing",
+    "about": "What are you selling?",
+    "titleLabel": "Title",
+    "description": "Description",
+    "price": "Price",
+    "amount": "Amount",
+    "amountHint": "A positive number, e.g. 1500 or 9.99",
+    "pickCommunity": "Pick at least one community.",
+    "publish": "Publish",
+    "saveDraft": "Save as draft",
+    "archive": "Archive",
+    "savedDraft": "Draft saved",
+    "archived": "Listing archived",
+    "invalid": "Check the form",
+    "joinFirst": "Join a community first: listings are shown to community members.",
+    "noneInTab": "Nothing here",
+    "noFavorites": "No favourites yet",
+    "noFavoritesHint": "Tap the heart on a listing to keep it here.",
+    "lockedTitle": "This listing cannot be edited now",
+    "lockedText": "It is reserved or sold: the terms agreed in the reservation are binding. If the reservation is cancelled, you can edit it again.",
+    "backToListing": "Back to the listing"
+  },
+  "photos": {
+    "title": "Photos",
+    "add": "Add photos",
+    "cover": "Cover",
+    "left": "Move left",
+    "right": "Move right",
+    "remove": "Remove photo",
+    "hint": "Up to {n} photos: JPEG, PNG or WebP, 10 MB each. The first one is the cover. Location data is removed.",
+    "limit": "At most {n} photos per listing",
+    "failed": "Could not upload {name}",
+    "someFailed": "{n} photo(s) did not upload; try again here.",
+    "problem": {
+      "type": "{name}: use JPEG, PNG or WebP",
+      "size": "{name} is larger than 10 MB"
+    }
+  },
+  "dev": {
+    "notifications": "Dev notifications",
+    "notificationsHint": "What the Telegram bot would have sent, newest first (dev mode only).",
+    "unavailable": "Available only in dev mode.",
+    "empty": "Nothing sent yet"
+  },
+  "chat": {
+    "want": "I want it",
+    "wantText": "Hi! I'd like to take it. When could I pick it up?",
+    "makeOffer": "Make an offer",
+    "offer": "Offer",
+    "offerShort": "Offer",
+    "offerAmount": "Your price, {currency}",
+    "message": "Message",
+    "send": "Send",
+    "open": "Open the chat",
+    "privacy": "You talk here in the app; contacts are shared once the seller reserves the item for you.",
+    "emptyTitle": "No conversations yet",
+    "emptyText": "Tap “I want it” on a listing to talk to the seller.",
+    "role": {
+      "buyer": "buyer",
+      "seller": "seller"
+    },
+    "you": "You",
+    "older": "Show earlier messages",
+    "read": "read",
+    "placeholder": "Message",
+    "notFound": "Conversation not found",
+    "warning": {
+      "title": "Be careful",
+      "link": "The message contains a link. Do not pay or sign in on unfamiliar sites.",
+      "card": "The message contains a card number. Pay in person when you meet.",
+      "prepayment": "Asking for prepayment is a common scam: pay only when you get the item.",
+      "phone": "Talk here until the item is reserved: contacts are shared then.",
+      "messenger": "Talk here until the item is reserved: contacts are shared then."
+    }
+  },
+  "deal": {
+    "open": "Open the deal",
+    "reserve": "Reserve",
+    "reserveFor": "Reserve for {name}",
+    "reserveText": "The listing will be shown as reserved, and you will both receive each other's Telegram contact.",
+    "agreedLabel": "Agreed price, {currency}",
+    "agreed": "Agreed",
+    "since": "since {date}",
+    "status": {
+      "reserved": "Reserved",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "seller": "Seller",
+    "buyer": "Buyer",
+    "contactText": "Arrange the hand-over directly in Telegram.",
+    "writeTelegram": "Write in Telegram",
+    "noUsername": "This person has no Telegram username: the link works only if their privacy settings allow it. You can always write in the app chat.",
+    "contactHidden": "Contacts are shown only while the item is reserved or after the deal.",
+    "next": "Next steps",
+    "sellerHint": "When you have handed the item over, confirm it here. The buyer confirms receiving it; then the deal is complete. If the deal falls through, cancel the reservation.",
+    "buyerHint": "When you have received the item, confirm it here. Changed your mind? Cancel the reservation so the seller can offer the item to others.",
+    "cancel": "Cancel reservation",
+    "cancelTitle": "Cancel the reservation?",
+    "cancelText": "The listing becomes available again, and people waiting for it will be notified.",
+    "completedToast": "The deal is complete",
+    "cancelledToast": "Reservation cancelled",
+    "review": "Review",
+    "reviewAsk": "How did it go with {name}?",
+    "good": "Good",
+    "bad": "Bad",
+    "reviewText": "A few words (optional)",
+    "reviewThanks": "Thanks for the review!",
+    "noText": "No comment",
+    "theirReview": "{name}'s review",
+    "notFound": "Deal not found",
+    "reservedNote": "This item is reserved. Join the waitlist to be notified if it becomes available again.",
+    "joinWaitlist": "Notify me if it's available",
+    "leaveWaitlist": "Stop waiting",
+    "reserveForBuyer": "Reserve for this buyer",
+    "handedOver": "I handed it over",
+    "received": "I received it",
+    "confirmedToast": "Confirmed. Waiting for the other side",
+    "waitingBuyer": "You confirmed the hand-over. Waiting for the buyer: if they do not respond, the deal completes on its own on {date}, marked as unconfirmed.",
+    "waitingSeller": "You confirmed receiving the item. Waiting for the seller: if they do not respond, the deal completes on its own on {date}, marked as unconfirmed.",
+    "buyerConfirmed": "The buyer says they received the item. Please confirm the hand-over.",
+    "sellerConfirmed": "The seller says they handed the item over. Please confirm you received it.",
+    "lockHint": "While the item is reserved, the listing cannot be edited: the reservation's terms are binding.",
+    "auto": "Completed automatically",
+    "cancelledByMe": "Cancelled by you",
+    "cancelledByThem": "Cancelled by the other side"
+  },
+  "profile": {
+    "since": "Member since {date}",
+    "sold": "sold",
+    "bought": "bought",
+    "positive": "positive",
+    "negative": "negative",
+    "reviews": "Reviews",
+    "noReviews": "No reviews yet",
+    "notFound": "Profile not available",
+    "notFoundHint": "Profiles are visible to members of shared communities.",
+    "banned": "Banned",
+    "ban": "Ban on the instance",
+    "unban": "Lift the ban"
+  },
+  "report": {
+    "more": "More",
+    "listingTitle": "Report the listing",
+    "userTitle": "Report the user",
+    "hint": "The community's moderators will look into it. Your name is visible to them.",
+    "community": "Community",
+    "reason": "What is wrong?",
+    "send": "Send report",
+    "sent": "Report sent to the moderators",
+    "duplicate": "You have already reported this"
+  },
+  "moderation": {
+    "reports": "Reports",
+    "open": "Open",
+    "closed": "Closed",
+    "emptyOpen": "No open reports",
+    "emptyClosed": "No resolved reports yet",
+    "seller": "Seller",
+    "userReport": "Report about a member",
+    "resolvedBy": "resolved by {name}",
+    "photoMatches": "Similar photos in other sellers' listings:",
+    "hide": "Hide the listing",
+    "suspendSeller": "Suspend the seller",
+    "suspendUser": "Suspend",
+    "dismiss": "Dismiss",
+    "suspendTitle": "Suspend {name}?",
+    "cascade": "Also suspend everyone they invited",
+    "status": {
+      "actioned": "Actioned",
+      "dismissed": "Dismissed"
+    },
+    "done": {
+      "hide_listing": "Listing hidden",
+      "suspend_user": "Member suspended",
+      "dismiss": "Report dismissed"
+    }
+  },
+  "trust": {
+    "newcomer": "New member",
+    "noDeals": "No deals yet",
+    "deals": "{n} deal | {n} deals",
+    "rating": "{rating}% of {n}",
+    "listings": "{n} listing | {n} listings",
+    "hiddenHint": "Names and photos are shown once a deal starts. Until then, judge by the track record.",
+    "voucher": "Vouched for by a member with {deals}",
+    "voucherRating": "{rating}% positive",
+    "inviteesPeople": "{n} person | {n} people",
+    "inviteesDeals": "their deals: {n}",
+    "noViolations": "no violations",
+    "violations": "{n} violation | {n} violations",
+    "dealsShort": "{n} deal | {n} deals",
+    "noDealsShort": "no deals yet",
+    "invites": "Brought in {n}",
+    "autoDeals": "+{n} unconfirmed",
+    "tenure": "In {community} since {date}",
+    "cancellations": "Cancelled reservations: {n} of {total}",
+    "ownPhotos": "Photos taken by the seller",
+    "ownPhotosHint": "Every photo comes from the same camera and none of them appears in other sellers' listings."
+  },
+  "person": {
+    "seller": "Seller",
+    "buyer": "Buyer",
+    "member": "Member",
+    "hidden": "Hidden until a deal"
+  },
+  "journal": {
+    "tab": "Journal",
+    "title": "Moderation journal",
+    "intro": "Every moderation action in this community, with the moderator's reason. No names: only what the person's track record looked like at that moment.",
+    "verified": "The journal is intact: no entry was changed or removed.",
+    "broken": "The journal does not verify: an entry was changed or removed after the fact. Tell the instance admin.",
+    "empty": "No moderation actions yet",
+    "noReason": "No reason given",
+    "action": {
+      "listing_hidden": "Listing hidden",
+      "member_suspended": "Member suspended",
+      "member_reinstated": "Member reinstated",
+      "report_dismissed": "Report dismissed"
+    },
+    "target": {
+      "listing": "Seller: {deals}, on the service since {since}",
+      "member": "Member: {deals}, on the service since {since}"
+    },
+    "invitees": "together with {n} | together with {n} invitee | together with {n} invitees",
+    "rating": "{rating}% positive",
+    "reasonLabel": "Reason",
+    "reasonHint": "Published in the community journal, without names"
+  },
+  "telegram": {
+    "bannerText": "Start the bot to get notifications about messages and deals in Telegram.",
+    "startBot": "Open the bot"
+  }
+}

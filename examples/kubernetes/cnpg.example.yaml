@@ -1,0 +1,36 @@
+# Optional: a database on a shared CloudNativePG cluster (DatabaseRole needs
+# a recent operator). Everything lives in the namespace of the Cluster.
+# Any other PostgreSQL 17+ works too: one database owned by one role, no
+# extensions, direct connections (LISTEN/NOTIFY does not survive a
+# transaction-pooling proxy).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pg-role-gorage
+  namespace: REPLACE_DB_NAMESPACE
+  labels: {cnpg.io/reload: "true"}
+type: kubernetes.io/basic-auth
+stringData:
+  username: gorage
+  password: "REPLACE_DB_PASSWORD"
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata: {name: gorage, namespace: REPLACE_DB_NAMESPACE}
+spec:
+  cluster: {name: REPLACE_DB_CLUSTER}
+  name: gorage
+  login: true
+  # Two pods during a rollout x (db_max_conns 8 + 1 for LISTEN) + a spare.
+  connectionLimit: 20
+  passwordSecret: {name: pg-role-gorage}
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: {name: gorage, namespace: REPLACE_DB_NAMESPACE}
+spec:
+  cluster: {name: REPLACE_DB_CLUSTER}
+  name: gorage
+  owner: gorage
+  databaseReclaimPolicy: retain

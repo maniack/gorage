@@ -1,0 +1,312 @@
+<script setup lang="ts">
+import { mdiAlertOutline, mdiCashMultiple, mdiHandshakeOutline, mdiSend } from '@mdi/js'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ApiError } from '../api/client'
+import type { ChatMessage, Conversation, SafetyWarning } from '../api/types'
+import TrustChips from '../components/TrustChips.vue'
+import UserAvatar from '../components/UserAvatar.vue'
+import { formatDateTime } from '../format'
+import ApproxPrice from '../components/ApproxPrice.vue'
+import { formatPrice, listingPrice } from '../listings/price'
+import { useAuthStore } from '../stores/auth'
+import { useInboxStore } from '../stores/inbox'
+import { useLiveStore } from '../stores/live'
+import { useUiStore } from '../stores/ui'
+import { dealsApi } from '../deals/api'
+import { useRouter } from 'vue-router'
+import { conversationsApi } from './api'
+
+const props = defineProps<{ id: string }>()
+const { t, locale } = useI18n()
+const api = conversationsApi(useAuthStore().api)
+const inbox = useInboxStore()
+const live = useLiveStore()
+const ui = useUiStore()
+
+const conv = ref<Conversation | null>(null)
+const messages = ref<ChatMessage[]>([]) // oldest first
+const older = ref<string | null>(null)
+const missing = ref(false)
+const body = ref('')
+const offer = ref('')
+const offering = ref(false)
+const sending = ref(false)
+const list = ref<HTMLElement | null>(null)
+
+const counterpartRole = computed(() => (conv.value?.role === 'buyer' ? 'seller' : 'buyer'))
+const reserveLabel = computed(() => {
+  const name = conv.value?.counterpart.display_name
+  return name ? t('deal.reserveFor', { name }) : t('deal.reserveForBuyer')
+})
+// "phone" and "messenger" share one text: show it once.
+function warningText(ws: SafetyWarning[]): string {
+  return ws
+    .filter((w) => !(w === 'messenger' && ws.includes('phone')))
+    .map((w) => t(`chat.warning.${w}`))
+    .join(' ')
+}
+const canOffer = computed(() => conv.value?.listing.price_type !== 'free')
+const amountRule = (v: string) => !v || /^\d+(\.\d{1,4})?$/.test(v.trim()) || t('listings.amountHint')
+const currency = computed(() => conv.value?.listing.currency ?? '')
+
+function merge(page: ChatMessage[]) {
+  const byId = new Map(messages.value.map((m) => [m.id, m]))
+  for (const m of page) byId.set(m.id, m)
+  messages.value = [...byId.values()].sort((a, b) => a.id - b.id)
+}
+
+async function scrollDown() {
+  await nextTick()
+  if (list.value) list.value.scrollTop = list.value.scrollHeight
+}
+
+async function loadLatest() {
+  const page = await api.messages(Number(props.id))
+  merge(page.messages)
+  if (older.value === null && messages.value.length === page.messages.length) older.value = page.next_cursor
+  void inbox.refresh() // the first page marked messages read
+}
+
+async function load() {
+  missing.value = false
+  messages.value = []
+  older.value = null
+  try {
+    conv.value = await api.get(Number(props.id))
+    await loadLatest()
+    await scrollDown()
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) missing.value = true
+  }
+}
+
+async function loadOlder() {
+  if (!older.value) return
+  const page = await api.messages(Number(props.id), older.value)
+  merge(page.messages)
+  older.value = page.next_cursor
+}
+
+async function send() {
+  const text = body.value.trim()
+  const amount = offering.value ? offer.value.trim() : ''
+  if (!text && !amount) return
+  sending.value = true
+  try {
+    merge([await api.send(Number(props.id), { body: text, ...(amount ? { offer_amount: amount } : {}) })])
+    body.value = ''
+    offer.value = ''
+    offering.value = false
+    await scrollDown()
+  } catch (e) {
+    ui.notify(e instanceof ApiError && e.status === 422 ? e.message : t('errors.generic'), 'error')
+  } finally {
+    sending.value = false
+  }
+}
+
+// The seller reserves the item for this buyer; the agreed price starts at
+// the buyer's last offer, or the listing price.
+const router = useRouter()
+const deals = dealsApi(useAuthStore().api)
+const reserving = ref(false)
+const agreed = ref('')
+function openReserve() {
+  const lastOffer = [...messages.value].reverse().find((m) => !m.mine && m.offer_amount)
+  agreed.value = lastOffer?.offer_amount ?? conv.value?.listing.price_amount ?? ''
+  reserving.value = true
+}
+async function reserve() {
+  if (!conv.value) return
+  sending.value = true
+  try {
+    const d = await deals.reserve(conv.value.listing.id, conv.value.buyer_id, conv.value.listing.price_type === 'free' ? undefined : agreed.value.trim())
+    reserving.value = false
+    await router.push({ name: 'deal', params: { id: d.id } })
+  } catch (e) {
+    ui.notify(e instanceof ApiError && (e.status === 409 || e.status === 422) ? e.message : t('errors.generic'), 'error')
+  } finally {
+    sending.value = false
+  }
+}
+
+let off: (() => void) | undefined
+onMounted(() => {
+  void load()
+  off = live.on('message', (data) => {
+    const d = data as { conversation_id?: number }
+    if (d.conversation_id === Number(props.id)) void loadLatest().then(scrollDown)
+  })
+})
+onBeforeUnmount(() => off?.())
+watch(() => props.id, load)
+</script>
+
+<template>
+  <v-empty-state v-if="missing" :title="$t('chat.notFound')">
+    <template #actions>
+      <v-btn variant="tonal" color="primary" :to="{ name: 'conversations' }">{{ $t('nav.messages') }}</v-btn>
+    </template>
+  </v-empty-state>
+  <v-progress-linear v-else-if="!conv" indeterminate color="primary" />
+
+  <v-card v-else class="chat d-flex flex-column">
+    <v-list-item :to="{ name: 'listing', params: { id: conv.listing.id } }" class="py-3" data-testid="chat-listing">
+      <template #prepend>
+        <v-avatar rounded="lg" size="44" color="primary" variant="tonal" class="mr-1">
+          <v-img v-if="conv.listing.cover_url" :src="conv.listing.cover_url" cover />
+        </v-avatar>
+      </template>
+      <v-list-item-title class="font-weight-medium">{{ conv.listing.title }}</v-list-item-title>
+      <v-list-item-subtitle>
+        {{ listingPrice(conv.listing, locale, $t('price.free')) }}
+        <ApproxPrice :amount="conv.listing.price_amount" :currency="conv.listing.currency" /> ·
+        <router-link :to="{ name: 'profile', params: { id: conv.counterpart.id } }" class="text-decoration-none" @click.stop
+          ><UserAvatar :name="conv.counterpart.display_name" :url="conv.counterpart.avatar_url" size="16" class="mx-1" />{{
+            conv.counterpart.display_name ?? $t(`person.${counterpartRole}`)
+          }}</router-link
+        >
+        <template v-if="conv.counterpart.display_name">({{ $t(`chat.role.${counterpartRole}`) }})</template>
+        <TrustChips v-if="conv.counterpart.trust && !conv.counterpart.display_name" :trust="conv.counterpart.trust" class="mt-1" />
+      </v-list-item-subtitle>
+      <template v-if="conv.listing.status !== 'active'" #append>
+        <v-chip size="small" variant="tonal">{{ $t(`listingStatus.${conv.listing.status}`) }}</v-chip>
+      </template>
+    </v-list-item>
+    <div v-if="conv.deal_id || (conv.role === 'seller' && conv.listing.status === 'active')" class="px-4 pb-3 d-flex ga-2 flex-wrap">
+      <v-btn v-if="conv.deal_id" color="primary" variant="tonal" size="small" :prepend-icon="mdiHandshakeOutline" :to="{ name: 'deal', params: { id: conv.deal_id } }" data-testid="open-deal">
+        {{ $t('deal.open') }}
+      </v-btn>
+      <v-btn v-else color="primary" variant="flat" size="small" :prepend-icon="mdiHandshakeOutline" data-testid="reserve" @click="openReserve">
+        {{ reserveLabel }}
+      </v-btn>
+    </div>
+    <v-divider />
+
+    <div ref="list" class="messages flex-grow-1 pa-4" data-testid="messages">
+      <div v-if="older" class="text-center mb-3">
+        <v-btn size="small" variant="text" @click="loadOlder">{{ $t('chat.older') }}</v-btn>
+      </div>
+      <div v-if="conv.role === 'buyer'" class="text-caption text-medium-emphasis text-center mb-3">{{ $t('chat.privacy') }}</div>
+      <div v-for="m in messages" :key="m.id" class="d-flex mb-2" :class="m.mine ? 'justify-end' : 'justify-start'" data-testid="message">
+        <div class="bubble" :class="m.mine ? 'mine' : 'theirs'">
+          <div v-if="m.offer_amount" class="offer mb-1" data-testid="message-offer">
+            <v-icon :icon="mdiCashMultiple" size="18" class="mr-1" /><span>{{ $t('chat.offer') }}:&nbsp;</span><b>{{ formatPrice(m.offer_amount, currency, locale) }}</b>&nbsp;<ApproxPrice :amount="m.offer_amount" :currency="currency" />
+          </div>
+          <div v-if="m.body" class="body">{{ m.body }}</div>
+          <div v-if="m.warnings?.length" class="warning mt-2" role="alert" data-testid="message-warning">
+            <v-icon :icon="mdiAlertOutline" size="16" class="mr-1" /><b>{{ $t('chat.warning.title') }}.</b>&nbsp;{{ warningText(m.warnings) }}
+          </div>
+          <div class="meta">{{ formatDateTime(m.created_at, locale) }}<template v-if="m.mine && m.read_at"> · {{ $t('chat.read') }}</template></div>
+        </div>
+      </div>
+    </div>
+
+    <v-divider />
+    <v-form class="pa-3" @submit.prevent="send">
+      <v-expand-transition>
+        <v-text-field
+          v-if="offering"
+          v-model="offer"
+          :label="$t('chat.offerAmount', { currency })"
+          :rules="[amountRule]"
+          inputmode="decimal"
+          class="mb-2"
+          hide-details="auto"
+          autofocus
+          data-testid="offer-amount"
+        />
+      </v-expand-transition>
+      <div class="d-flex ga-2 align-end">
+        <v-btn
+          v-if="canOffer"
+          :icon="mdiCashMultiple"
+          :color="offering ? 'primary' : undefined"
+          variant="tonal"
+          :aria-label="$t('chat.makeOffer')"
+          data-testid="offer-toggle"
+          @click="offering = !offering"
+        />
+        <v-textarea
+          v-model="body"
+          :placeholder="$t('chat.placeholder')"
+          rows="1"
+          auto-grow
+          max-rows="5"
+          hide-details
+          variant="outlined"
+          density="comfortable"
+          data-testid="composer"
+          @keydown.enter.exact.prevent="send"
+        />
+        <v-btn type="submit" :icon="mdiSend" color="primary" variant="flat" :loading="sending" :aria-label="$t('chat.send')" data-testid="send" />
+      </div>
+    </v-form>
+  </v-card>
+
+  <v-dialog v-model="reserving" max-width="460">
+    <v-card :title="reserveLabel" :subtitle="conv?.listing.title">
+      <v-card-text>
+        <p class="mb-3">{{ $t('deal.reserveText') }}</p>
+        <v-text-field
+          v-if="conv?.listing.price_type !== 'free'"
+          v-model="agreed"
+          :label="$t('deal.agreedLabel', { currency })"
+          :rules="[amountRule]"
+          inputmode="decimal"
+          data-testid="reserve-price"
+        />
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn @click="reserving = false">{{ $t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="sending" data-testid="reserve-confirm" @click="reserve">{{ $t('deal.reserve') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<style scoped>
+.chat {
+  height: calc(100dvh - 160px);
+  min-height: 420px;
+}
+.messages {
+  overflow-y: auto;
+}
+.bubble {
+  max-width: 75%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  white-space: pre-line;
+  word-break: break-word;
+}
+.bubble.mine {
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  border-bottom-right-radius: 4px;
+}
+.bubble.theirs {
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  border-bottom-left-radius: 4px;
+}
+.warning {
+  font-size: 0.8rem;
+  white-space: normal;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-warning), 0.18);
+  border-left: 3px solid rgb(var(--v-theme-warning));
+}
+.meta {
+  font-size: 0.7rem;
+  opacity: 0.7;
+  margin-top: 2px;
+  text-align: right;
+}
+.offer {
+  display: flex;
+  align-items: center;
+}
+</style>

@@ -1,0 +1,85 @@
+<script setup lang="ts">
+import { mdiAccountMultipleOutline, mdiCogOutline, mdiEmailOutline, mdiNotebookOutline, mdiShieldAccountOutline } from '@mdi/js'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ApiError } from '../api/client'
+import type { Community } from '../api/types'
+import { useAuthStore } from '../stores/auth'
+import { communitiesApi } from './api'
+import InvitesPanel from './InvitesPanel.vue'
+import JournalPanel from './JournalPanel.vue'
+import MembersPanel from './MembersPanel.vue'
+import ModerationPanel from '../moderation/ModerationPanel.vue'
+import SettingsPanel from './SettingsPanel.vue'
+
+const props = defineProps<{ id: string }>()
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const api = communitiesApi(auth.api)
+
+const community = ref<Community | null>(null)
+const missing = ref(false)
+const failed = ref(false)
+
+async function load() {
+  try {
+    community.value = await api.get(Number(props.id))
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) missing.value = true
+    else failed.value = true
+  }
+}
+onMounted(load)
+
+const active = computed(() => community.value?.membership?.status === 'active')
+const pending = computed(() => community.value?.membership?.status === 'pending')
+const isOwner = computed(() => active.value && community.value?.membership?.role === 'owner')
+
+// The tab lives in the URL so links and the back button keep it.
+const isModerator = computed(() => active.value && (community.value?.membership?.role === 'moderator' || community.value?.membership?.role === 'owner'))
+const tabs = computed(() => ['members', 'invites', ...(active.value ? ['journal'] : []), ...(isModerator.value ? ['moderation'] : []), ...(isOwner.value ? ['settings'] : [])])
+const tab = computed({
+  get: () => (typeof route.query.tab === 'string' && tabs.value.includes(route.query.tab) ? route.query.tab : 'members'),
+  set: (v) => void router.replace({ query: { ...route.query, tab: v === 'members' ? undefined : v } }),
+})
+watch(() => props.id, load)
+</script>
+
+<template>
+  <v-empty-state v-if="missing" :title="$t('communities.notFound')">
+    <template #actions>
+      <v-btn variant="tonal" color="primary" :to="{ name: 'communities' }">{{ $t('communities.back') }}</v-btn>
+    </template>
+  </v-empty-state>
+  <v-alert v-else-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <v-progress-linear v-else-if="!community" indeterminate color="primary" />
+
+  <template v-else>
+    <div class="mb-4">
+      <h1 class="text-h5" data-testid="community-name">{{ community.title }}</h1>
+      <div class="text-body-2 text-medium-emphasis">
+        {{ $t('communities.members', community.member_count) }} · {{ $t(`policy.${community.invite_policy}.title`) }}
+        <template v-if="community.membership"> · {{ $t(`role.${community.membership.role}`) }}</template>
+      </div>
+      <p v-if="community.description" class="mt-2">{{ community.description }}</p>
+    </div>
+
+    <v-alert v-if="pending" type="info" variant="tonal" data-testid="pending-notice">{{ $t('communities.pendingNotice') }}</v-alert>
+
+    <template v-else>
+      <v-tabs v-model="tab" color="primary" class="mb-4">
+        <v-tab value="members" :prepend-icon="mdiAccountMultipleOutline">{{ $t('communities.tabMembers') }}</v-tab>
+        <v-tab value="invites" :prepend-icon="mdiEmailOutline" data-testid="tab-invites">{{ $t('communities.tabInvites') }}</v-tab>
+        <v-tab v-if="active" value="journal" :prepend-icon="mdiNotebookOutline" data-testid="tab-journal">{{ $t('journal.tab') }}</v-tab>
+        <v-tab v-if="isModerator" value="moderation" :prepend-icon="mdiShieldAccountOutline" data-testid="tab-moderation">{{ $t('communities.tabModeration') }}</v-tab>
+        <v-tab v-if="isOwner" value="settings" :prepend-icon="mdiCogOutline" data-testid="tab-settings">{{ $t('communities.tabSettings') }}</v-tab>
+      </v-tabs>
+      <MembersPanel v-if="tab === 'members'" :community="community" @changed="load" />
+      <InvitesPanel v-else-if="tab === 'invites'" :community="community" />
+      <JournalPanel v-else-if="tab === 'journal'" :community="community" />
+      <ModerationPanel v-else-if="tab === 'moderation'" :community="community" @changed="load" />
+      <SettingsPanel v-else-if="tab === 'settings'" :community="community" @saved="(c) => (community = c)" />
+    </template>
+  </template>
+</template>

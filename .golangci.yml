@@ -1,0 +1,40 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - gosec
+    - errorlint
+    - bodyclose
+    - noctx
+    - sqlclosecheck
+    - contextcheck
+    - gocritic
+    - revive
+  settings:
+    revive:
+      rules:
+        # Internal packages of a single binary; doc comments on every export add noise.
+        - name: exported
+          disabled: true
+        # Package comments are written where they explain something, not as a formality.
+        - name: package-comments
+          disabled: true
+  exclusions:
+    presets:
+      # Unchecked Close/Flush/Remove on cleanup paths (the stdlib idiom).
+      - std-error-handling
+    rules:
+      # Tests build requests with httptest and close bodies via t.Cleanup;
+      # gosec findings (weak RNG, file paths from fixtures) are test-only.
+      - path: _test\.go
+        linters: [gosec, noctx, bodyclose]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/maniack/gorage

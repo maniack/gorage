@@ -1,0 +1,191 @@
+// Package notify turns domain events into notifications: it enqueues them in
+// the outbox, renders templates in the recipient's language and hands the
+// result to a Notifier (the Telegram bot, or the dev sink).
+package notify
+
+import (
+	"bytes"
+	"embed"
+	"fmt"
+	"html/template"
+	"strings"
+)
+
+// Template names. Each has a body and a "<name>.button" label in every
+// language, and a button path built by its Spec.
+const (
+	MemberPending  = "member_pending"
+	MemberApproved = "member_approved"
+	NewMessage     = "new_message"
+	NewOffer       = "new_offer"
+
+	DealReservedBuyer  = "deal_reserved_buyer"
+	DealReservedSeller = "deal_reserved_seller"
+	DealCancelled      = "deal_cancelled"
+	DealConfirmSeller  = "deal_confirm_seller" // to the buyer: the seller handed the item over
+	DealConfirmBuyer   = "deal_confirm_buyer"  // to the seller: the buyer received it
+	ListingAvailable   = "listing_available"
+	ReviewRequest      = "review_request"
+	BotWelcome         = "bot_welcome" // the reply to /start
+
+	ReportNew     = "report_new"
+	ListingHidden = "listing_hidden"
+
+	SuspiciousActivity = "suspicious_activity"
+)
+
+// Spec describes a template: its sample data (used by tests to render every
+// template in every language) and the in-app path of its button.
+type Spec struct {
+	Sample func() map[string]any
+	Path   func(data map[string]any) string
+}
+
+// Specs lists every template. Adding a template means adding it here and to
+// every language file; TestEveryTemplateRendersInEveryLanguage enforces it.
+var Specs = map[string]Spec{
+	MemberPending: {
+		Sample: func() map[string]any {
+			return map[string]any{"Member": "Fyodor", "Community": "Old Friends", "CommunityID": 7}
+		},
+		Path: func(d map[string]any) string { return fmt.Sprintf("/communities/%v?tab=members", d["CommunityID"]) },
+	},
+	MemberApproved: {
+		Sample: func() map[string]any { return map[string]any{"Community": "Old Friends", "CommunityID": 7} },
+		Path:   func(d map[string]any) string { return fmt.Sprintf("/communities/%v", d["CommunityID"]) },
+	},
+	NewMessage: {
+		Sample: func() map[string]any {
+			return map[string]any{"From": "buyer", "Listing": "Oak chairs", "Preview": "Is it still available?", "ConversationID": 3}
+		},
+		Path: conversationPath,
+	},
+	NewOffer: {
+		Sample: func() map[string]any {
+			return map[string]any{"From": "seller", "Listing": "Oak chairs", "Amount": "3500 RUB", "Preview": "", "ConversationID": 3}
+		},
+		Path: conversationPath,
+	},
+}
+
+func conversationPath(d map[string]any) string {
+	return fmt.Sprintf("/conversations/%v", d["ConversationID"])
+}
+
+func dealPath(d map[string]any) string { return fmt.Sprintf("/deals/%v", d["DealID"]) }
+
+func init() {
+	reserved := func() map[string]any {
+		return map[string]any{"Counterpart": "Boris", "Listing": "Oak chairs", "DealID": 9, "ContactName": "@boris", "ContactURL": "https://t.me/boris"}
+	}
+	Specs[DealReservedBuyer] = Spec{Sample: reserved, Path: dealPath}
+	Specs[DealReservedSeller] = Spec{Sample: reserved, Path: dealPath}
+	Specs[DealCancelled] = Spec{Sample: func() map[string]any {
+		return map[string]any{"Counterpart": "Clara", "Listing": "Oak chairs", "DealID": 9}
+	}, Path: dealPath}
+	confirm := func() map[string]any {
+		return map[string]any{"Counterpart": "Boris", "Listing": "Oak chairs", "DealID": 9}
+	}
+	Specs[DealConfirmSeller] = Spec{Sample: confirm, Path: dealPath}
+	Specs[DealConfirmBuyer] = Spec{Sample: confirm, Path: dealPath}
+	Specs[ListingAvailable] = Spec{
+		Sample: func() map[string]any { return map[string]any{"Listing": "Oak chairs", "ListingID": 5} },
+		Path:   func(d map[string]any) string { return fmt.Sprintf("/listings/%v", d["ListingID"]) },
+	}
+	Specs[ReportNew] = Spec{
+		Sample: func() map[string]any {
+			return map[string]any{"Community": "Maple House", "CommunityID": 7, "Target": "«Oak chairs»", "Reason": "Looks like a scam"}
+		},
+		Path: func(d map[string]any) string { return fmt.Sprintf("/communities/%v?tab=moderation", d["CommunityID"]) },
+	}
+	Specs[SuspiciousActivity] = Spec{
+		Sample: func() map[string]any {
+			return map[string]any{"Member": "Anna K.", "MemberID": 12, "Community": "Maple House", "Count": 150}
+		},
+		Path: func(d map[string]any) string { return fmt.Sprintf("/users/%v", d["MemberID"]) },
+	}
+	Specs[ListingHidden] = Spec{
+		Sample: func() map[string]any {
+			return map[string]any{"Listing": "Oak chairs", "ListingID": 5, "Community": "Maple House"}
+		},
+		Path: func(d map[string]any) string { return fmt.Sprintf("/listings/%v", d["ListingID"]) },
+	}
+	Specs[BotWelcome] = Spec{
+		Sample: func() map[string]any { return map[string]any{"InviteCode": "abcdefghijklmnop"} },
+		Path: func(d map[string]any) string {
+			if code, ok := d["InviteCode"].(string); ok && code != "" {
+				return "/join/" + code
+			}
+			return "/"
+		},
+	}
+	Specs[ReviewRequest] = Spec{Sample: func() map[string]any {
+		return map[string]any{"Counterpart": "Clara", "Listing": "Oak chairs", "DealID": 9}
+	}, Path: dealPath}
+}
+
+// trustURLs marks *URL fields as safe links after checking them: html/template
+// would otherwise replace tg:// (Telegram mentions by id) with "#ZgotmplZ".
+// Only Telegram profile links are allowed.
+func trustURLs(data map[string]any) (map[string]any, error) {
+	out := make(map[string]any, len(data))
+	for k, v := range data {
+		out[k] = v
+		if !strings.HasSuffix(k, "URL") {
+			continue
+		}
+		s, ok := v.(string)
+		if !ok || (!strings.HasPrefix(s, "https://t.me/") && !strings.HasPrefix(s, "tg://user?id=")) {
+			return nil, fmt.Errorf("field %s: not a Telegram link", k)
+		}
+		out[k] = template.URL(s) //nolint:gosec // checked above: Telegram links only
+	}
+	return out, nil
+}
+
+// Languages with templates; anything else falls back to English.
+var Languages = []string{"en", "ru"}
+
+//go:embed templates/*.tmpl
+var files embed.FS
+
+// html/template escapes user-provided names; its output is valid for
+// Telegram's HTML parse mode (which accepts numeric entities).
+var sets = func() map[string]*template.Template {
+	out := map[string]*template.Template{}
+	for _, lang := range Languages {
+		out[lang] = template.Must(template.New(lang).Option("missingkey=error").ParseFS(files, "templates/"+lang+".tmpl"))
+	}
+	return out
+}()
+
+// Rendered is a notification ready to send.
+type Rendered struct {
+	Text       string // HTML subset: <b>, <i>, <a>
+	ButtonText string
+	ButtonPath string // in-app path; the bot turns it into a link
+}
+
+// Render renders template name in lang (English if lang is unknown).
+func Render(lang, name string, data map[string]any) (Rendered, error) {
+	spec, ok := Specs[name]
+	if !ok {
+		return Rendered{}, fmt.Errorf("unknown template %q", name)
+	}
+	set, ok := sets[lang]
+	if !ok {
+		set = sets["en"]
+	}
+	data, err := trustURLs(data)
+	if err != nil {
+		return Rendered{}, fmt.Errorf("render %s: %w", name, err)
+	}
+	var text, button bytes.Buffer
+	if err := set.ExecuteTemplate(&text, name, data); err != nil {
+		return Rendered{}, fmt.Errorf("render %s/%s: %w", lang, name, err)
+	}
+	if err := set.ExecuteTemplate(&button, name+".button", data); err != nil {
+		return Rendered{}, fmt.Errorf("render %s/%s.button: %w", lang, name, err)
+	}
+	return Rendered{Text: strings.TrimSpace(text.String()), ButtonText: strings.TrimSpace(button.String()), ButtonPath: spec.Path(data)}, nil
+}

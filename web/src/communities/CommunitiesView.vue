@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { mdiAccountGroupOutline, mdiPlus } from '@mdi/js'
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import type { Community } from '../api/types'
+import { useAuthStore } from '../stores/auth'
+import { communitiesApi } from './api'
+import CreateCommunityDialog from './CreateCommunityDialog.vue'
+
+const auth = useAuthStore()
+const router = useRouter()
+const api = communitiesApi(auth.api)
+const list = ref<Community[] | null>(null)
+const failed = ref(false)
+const creating = ref(false)
+
+onMounted(async () => {
+  try {
+    list.value = await api.list()
+  } catch {
+    failed.value = true
+  }
+})
+
+function created(c: Community) {
+  void router.push({ name: 'community', params: { id: c.id } })
+}
+</script>
+
+<template>
+  <div class="d-flex align-center mb-4">
+    <h1 class="text-h5">{{ $t('nav.communities') }}</h1>
+    <v-spacer />
+    <v-btn v-if="auth.me?.is_admin" color="primary" variant="flat" :prepend-icon="mdiPlus" data-testid="new-community" @click="creating = true">
+      {{ $t('communities.new') }}
+    </v-btn>
+  </div>
+
+  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <v-progress-linear v-else-if="list === null" indeterminate color="primary" />
+  <v-empty-state v-else-if="list.length === 0" :icon="mdiAccountGroupOutline" :title="$t('communities.emptyTitle')" :text="$t('communities.empty')" />
+
+  <v-row v-else>
+    <v-col v-for="c in list" :key="c.id" cols="12" sm="6">
+      <v-card :to="{ name: 'community', params: { id: c.id } }" class="h-100" data-testid="community-card">
+        <v-card-item>
+          <v-card-title class="text-wrap">{{ c.title }}</v-card-title>
+          <v-card-subtitle>{{ $t('communities.members', c.member_count) }}</v-card-subtitle>
+          <template #append>
+            <v-chip v-if="c.membership?.status === 'pending'" size="small" color="warning" variant="tonal">{{ $t('status.pending') }}</v-chip>
+            <v-chip v-else-if="c.membership && c.membership.role !== 'member'" size="small" color="primary" variant="tonal">
+              {{ $t(`role.${c.membership.role}`) }}
+            </v-chip>
+          </template>
+        </v-card-item>
+        <v-card-text v-if="c.description" class="text-medium-emphasis">{{ c.description }}</v-card-text>
+      </v-card>
+    </v-col>
+  </v-row>
+
+  <CreateCommunityDialog v-model="creating" @created="created" />
+</template>

@@ -1,0 +1,25 @@
+# Dev identities for --dev sign-in (make run / make dev) and, from PLAN step 5,
+# for the dev seed. tg_ids are fake; they never reach Telegram.
+users:
+  - tg_id: 100001
+    display_name: Anna Admin
+    username: anna_admin
+    language: ru
+  - tg_id: 100002
+    display_name: Boris
+    username: boris
+    language: ru
+  - tg_id: 100003
+    display_name: Clara
+    username: clara
+    language: en
+  - tg_id: 100004
+    display_name: Dmitry
+    language: ru
+  - tg_id: 100005
+    display_name: Emma
+    username: emma
+    language: en
+  - tg_id: 100006
+    display_name: Fyodor
+    language: ru

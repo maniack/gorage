@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gorage
+  labels: {app.kubernetes.io/name: gorage}
+spec:
+  selector: {app.kubernetes.io/name: gorage}
+  ports:
+    # The ops port (health, metrics) is deliberately not here: scrape the pods.
+    - {name: http, port: 80, targetPort: http}

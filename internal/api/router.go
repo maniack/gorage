@@ -1,0 +1,167 @@
+// Package api is the HTTP layer of the app listener: routing, middleware,
+// request validation and the JSON error shape (DESIGN §6).
+package api
+
+import (
+	"io/fs"
+	"log/slog"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/maniack/gorage/internal/app"
+	"github.com/maniack/gorage/internal/events"
+	"github.com/maniack/gorage/internal/notify"
+	"github.com/maniack/gorage/internal/webui"
+)
+
+// Deps are the collaborators of the HTTP layer.
+type Deps struct {
+	Logger  *slog.Logger
+	Metrics *Metrics
+	// Web is the built SPA; nil serves JSON 404s for every non-API path.
+	Web fs.FS
+	// Auth may be nil in tests of routing alone; API routes then are absent.
+	Auth          *app.Auth
+	Communities   *app.Communities
+	Listings      *app.Listings
+	Photos        *app.Photos
+	Conversations *app.Conversations
+	Deals         *app.Deals
+	Moderation    *app.Moderation
+	Avatars       *app.Avatars
+	FX            *app.FX
+	Guard         *app.Guard      // nil: no rate limits on reads
+	Hub           *events.Hub     // nil: no /events
+	DevSink       *notify.DevSink // non-nil only with --dev
+	// TelegramWebhook receives POST /telegram/webhook (--telegram-mode=webhook).
+	TelegramWebhook http.Handler
+	// Public is what GET /api/v1/config tells the SPA before sign-in.
+	Public PublicConfig
+}
+
+// PublicConfig is the SPA's view of the instance settings.
+type PublicConfig struct {
+	TelegramBot string `json:"telegram_bot_username,omitempty"` // Login Widget, start links
+	Dev         bool   `json:"dev"`
+}
+
+type handlers struct {
+	logger        *slog.Logger
+	auth          *app.Auth
+	communities   *app.Communities
+	listings      *app.Listings
+	photos        *app.Photos
+	conversations *app.Conversations
+	deals         *app.Deals
+	moderation    *app.Moderation
+	avatars       *app.Avatars
+	fx            *app.FX
+	guard         *app.Guard
+	hub           *events.Hub
+	devSink       *notify.DevSink
+}
+
+// NewRouter builds the app handler: the API under /api/v1 and the SPA for
+// every other path.
+func NewRouter(deps Deps) http.Handler {
+	r := chi.NewRouter()
+	r.Use(securityHeaders, requestID, traceRequests, accessLog(deps.Logger, deps.Metrics), recoverPanic(deps.Logger))
+	if deps.Web != nil {
+		r.NotFound(webui.Handler(deps.Web, http.HandlerFunc(notFound)).ServeHTTP)
+	} else {
+		r.NotFound(notFound)
+	}
+	r.MethodNotAllowed(methodNotAllowed)
+
+	if deps.TelegramWebhook != nil {
+		r.Method(http.MethodPost, "/telegram/webhook", deps.TelegramWebhook)
+	}
+	r.Route("/api/v1", func(r chi.Router) {
+		r.NotFound(notFound)
+		r.MethodNotAllowed(methodNotAllowed)
+		public := deps.Public
+		r.Get("/config", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, r, http.StatusOK, public) })
+		if deps.Auth != nil {
+			mountAPI(r, &handlers{logger: deps.Logger, auth: deps.Auth, communities: deps.Communities, listings: deps.Listings, photos: deps.Photos, conversations: deps.Conversations, deals: deps.Deals, moderation: deps.Moderation, avatars: deps.Avatars, fx: deps.FX, guard: deps.Guard,
+				hub: deps.Hub, devSink: deps.DevSink})
+		}
+	})
+	return r
+}
+
+func mountAPI(r chi.Router, h *handlers) {
+	r.Post("/auth/telegram/widget", h.signInWidget)
+	r.Post("/auth/telegram/webapp", h.signInWebApp)
+	// Dev routes do not exist at all without --dev, so they answer like any
+	// unknown path.
+	if h.auth.DevSignInEnabled() {
+		r.Post("/auth/dev", h.signInDev)
+		r.Get("/dev/users", h.devUsers)
+	}
+	if h.devSink != nil {
+		r.Get("/dev/notifications", h.devNotifications)
+	}
+	r.With(h.optionalUser).Get("/invites/{code}", h.previewInvite)
+	r.Get("/photos/{pid}/{size}", h.servePhoto)
+	r.Get("/avatars/{uid}", h.serveAvatar)
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Delete("/auth/session", h.signOut)
+		r.Get("/me", h.getMe)
+		if h.hub != nil {
+			r.Get("/events", h.streamEvents)
+		}
+		r.Patch("/me", h.patchMe)
+
+		r.Get("/fx/rates", h.fxRates)
+
+		r.Get("/communities", h.listCommunities)
+		r.Post("/communities", h.createCommunity)
+		r.Get("/communities/{id}", h.getCommunity)
+		r.Patch("/communities/{id}", h.patchCommunity)
+		r.With(h.readLimit).Get("/communities/{id}/members", h.listMembers)
+		r.Get("/communities/{id}/journal", h.journal)
+		r.Patch("/communities/{id}/members/{uid}", h.patchMember)
+		r.Post("/communities/{id}/invites", h.createInvite)
+		r.Get("/communities/{id}/invites", h.listInvites)
+		r.Delete("/invites/{code}", h.revokeInvite)
+		r.Post("/invites/{code}/accept", h.acceptInvite)
+
+		r.With(h.readLimit).Get("/listings", h.listListings)
+		r.Post("/listings", h.createListing)
+		r.With(h.readLimit).Get("/listings/{id}", h.getListing)
+		r.Patch("/listings/{id}", h.patchListing)
+		r.Put("/listings/{id}/favorite", h.favorite(true))
+		r.Delete("/listings/{id}/favorite", h.favorite(false))
+		r.Post("/listings/{id}/photos", h.uploadPhoto)
+		r.Patch("/listings/{id}/photos", h.reorderPhotos)
+		r.Delete("/listings/{id}/photos/{pid}", h.deletePhoto)
+		r.Post("/listings/{id}/conversations", h.startConversation)
+		r.Get("/conversations", h.listConversations)
+		r.Get("/conversations/{id}", h.getConversation)
+		r.Get("/conversations/{id}/messages", h.listMessages)
+		r.Post("/conversations/{id}/messages", h.postMessage)
+		r.Post("/listings/{id}/deals", h.reserve)
+		r.Put("/listings/{id}/waitlist", h.waitlist(true))
+		r.Delete("/listings/{id}/waitlist", h.waitlist(false))
+		r.Get("/deals/{id}", h.getDeal)
+		r.Post("/deals/{id}/confirm", h.closeDeal(true))
+		r.Post("/deals/{id}/cancel", h.closeDeal(false))
+		r.Post("/deals/{id}/review", h.review)
+		r.With(h.readLimit).Get("/users/{id}", h.getProfile)
+		r.Put("/users/{id}/ban", h.ban(true))
+		r.Delete("/users/{id}/ban", h.ban(false))
+		r.Post("/reports", h.createReport)
+		r.Get("/communities/{id}/reports", h.listReports)
+		r.Patch("/reports/{id}", h.resolveReport)
+	})
+}
+
+func notFound(w http.ResponseWriter, r *http.Request) {
+	writeError(w, r, http.StatusNotFound, CodeNotFound, "not found")
+}
+
+func methodNotAllowed(w http.ResponseWriter, r *http.Request) {
+	writeError(w, r, http.StatusMethodNotAllowed, CodeMethodNotAllowed, "method not allowed")
+}

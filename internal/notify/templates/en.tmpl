@@ -1,0 +1,44 @@
+{{define "member_pending"}}<b>{{.Member}}</b> wants to join <b>{{.Community}}</b>. Approve or reject the request.{{end}}
+{{define "member_pending.button"}}Review{{end}}
+
+{{define "member_approved"}}You are now a member of <b>{{.Community}}</b>. Welcome!{{end}}
+{{define "member_approved.button"}}Open the community{{end}}
+
+{{define "new_message"}}<b>{{if eq .From "seller"}}The seller{{else}}A buyer{{end}}</b> about «{{.Listing}}»: {{.Preview}}{{end}}
+{{define "new_message.button"}}Reply{{end}}
+
+{{define "new_offer"}}<b>{{if eq .From "seller"}}The seller{{else}}A buyer{{end}}</b> offers <b>{{.Amount}}</b> for «{{.Listing}}».{{if .Preview}} {{.Preview}}{{end}}{{end}}
+{{define "new_offer.button"}}Open the chat{{end}}
+
+{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> reserved «{{.Listing}}» for you. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
+{{define "deal_reserved_buyer.button"}}Open in the app{{end}}
+
+{{define "deal_reserved_seller"}}You reserved «{{.Listing}}» for <b>{{.Counterpart}}</b>. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
+{{define "deal_reserved_seller.button"}}Open in the app{{end}}
+
+{{define "deal_cancelled"}}The reservation of «{{.Listing}}» was cancelled by <b>{{.Counterpart}}</b>.{{end}}
+{{define "deal_cancelled.button"}}Open the deal{{end}}
+
+{{define "listing_available"}}«{{.Listing}}» is available again.{{end}}
+{{define "listing_available.button"}}Open the listing{{end}}
+
+{{define "review_request"}}The deal for «{{.Listing}}» is completed. How did it go with <b>{{.Counterpart}}</b>?{{end}}
+{{define "review_request.button"}}Leave a review{{end}}
+
+{{define "report_new"}}New report in <b>{{.Community}}</b> about {{.Target}}: {{.Reason}}{{end}}
+{{define "report_new.button"}}Review the report{{end}}
+
+{{define "listing_hidden"}}Your listing «{{.Listing}}» was hidden by the moderators of <b>{{.Community}}</b>.{{end}}
+{{define "listing_hidden.button"}}Open the listing{{end}}
+
+{{define "suspicious_activity"}}<b>{{.Member}}</b> ({{.Community}}) opened {{.Count}} different listings and profiles within an hour. Someone may be collecting members’ data.{{end}}
+{{define "suspicious_activity.button"}}Open the profile{{end}}
+
+{{define "deal_confirm_seller"}}<b>{{.Counterpart}}</b> says «{{.Listing}}» has been handed over to you. Please confirm you received it; otherwise the deal completes on its own after a while.{{end}}
+{{define "deal_confirm_seller.button"}}Confirm{{end}}
+
+{{define "deal_confirm_buyer"}}<b>{{.Counterpart}}</b> says they received «{{.Listing}}». Please confirm the hand-over; otherwise the deal completes on its own after a while.{{end}}
+{{define "deal_confirm_buyer.button"}}Confirm{{end}}
+
+{{define "bot_welcome"}}{{if .InviteCode}}You have been invited to a community on gorage. Open the invite to join.{{else}}Welcome to gorage! Notifications about your listings, messages and deals will arrive here.{{end}}{{end}}
+{{define "bot_welcome.button"}}{{if .InviteCode}}Open the invite{{else}}Open gorage{{end}}{{end}}

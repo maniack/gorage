@@ -1,0 +1,12 @@
+# Photos. Back it up together with the database: rows refer to these files.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gorage-photos
+  labels: {app.kubernetes.io/name: gorage}
+spec:
+  # Several nodes with several replicas need ReadWriteMany.
+  accessModes: [ReadWriteOnce]
+  # storageClassName: REPLACE_STORAGE_CLASS   # the cluster default when omitted
+  resources:
+    requests: {storage: 10Gi}

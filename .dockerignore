@@ -1,0 +1,14 @@
+# Allow-list: anything not named here (secrets, var/, .git, docs) never
+# reaches the build context.
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+!web
+internal/webui/dist/*
+!internal/webui/dist/.gitkeep
+web/node_modules
+**/*_test.go
+**/.env*
+**/.DS_Store

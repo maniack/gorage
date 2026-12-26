@@ -1,0 +1,151 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, type Router } from 'vue-router'
+import App from '../App.vue'
+import type { ChatMessage, Conversation } from '../api/types'
+import { i18n } from '../i18n'
+import { vuetify } from '../plugins/vuetify'
+import { createAppRouter } from '../router'
+import { useLiveStore } from '../stores/live'
+import { fakeApi, fakeListing, type Route } from '../test/fakeApi'
+
+let wrapper: VueWrapper | undefined
+const byTestId = (id: string) => `[data-testid="${id}"]`
+
+async function mountAt(path: string, routes: Record<string, Route>) {
+  const fake = fakeApi({ currency: 'EUR', routes })
+  localStorage.setItem('gorage.session', 'stored')
+  window.innerWidth = 1280
+  vuetify.display.update()
+  i18n.global.locale.value = 'en'
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const router = createAppRouter(createMemoryHistory())
+  wrapper = mount(App, { global: { plugins: [pinia, i18n, vuetify, router] }, attachTo: document.body })
+  await router.push(path)
+  await router.isReady()
+  await flushPromises()
+  return { wrapper, router, fake }
+}
+
+async function waitForRoute(router: Router, name: string) {
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe(name))
+  await flushPromises()
+}
+
+const conv = (extra: Partial<Conversation> = {}): Conversation => ({
+  id: 3,
+  listing: { id: 5, title: 'Oak chairs', status: 'active', price_type: 'negotiable', price_amount: '4000.00', currency: 'RUB', cover_url: null },
+  counterpart: { id: 1, display_name: 'Anna Admin', avatar_url: null },
+  role: 'buyer',
+  last_message: { body: 'hi', offer_amount: null, mine: true },
+  unread: 0,
+  last_message_at: '2026-12-20T10:00:00Z',
+  buyer_id: 2,
+  ...extra,
+})
+
+const msg = (id: number, extra: Partial<ChatMessage> = {}): ChatMessage => ({
+  id,
+  author_id: 2,
+  mine: true,
+  body: `m${id}`,
+  offer_amount: null,
+  created_at: '2026-12-20T10:00:00Z',
+  read_at: null,
+  ...extra,
+})
+
+describe('chat', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+  })
+
+  it('starts a conversation with “I want it” and opens the chat', async () => {
+    let posted: unknown
+    const { wrapper, router } = await mountAt('/listings/5', {
+      'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_type: 'negotiable' })],
+      'POST /api/v1/listings/5/conversations': ({ body }) => {
+        posted = body
+        return [201, { conversation_id: 3, message: msg(1) }]
+      },
+      'GET /api/v1/conversations/3': () => [200, conv()],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: [msg(1)], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('want')).exists()).toBe(true))
+    await wrapper.find(byTestId('want')).trigger('click')
+    await flushPromises()
+    expect((document.querySelector(`${byTestId('start-message')} textarea`) as HTMLTextAreaElement).value).toContain("I'd like to take it")
+    ;(document.querySelector(byTestId('start-send')) as HTMLElement).click()
+    await waitForRoute(router, 'conversation')
+    expect(posted).toEqual({ body: "Hi! I'd like to take it. When could I pick it up?" })
+  })
+
+  it('sends an offer as a decimal string', async () => {
+    let posted: unknown
+    const { wrapper } = await mountAt('/listings/5', {
+      'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_type: 'negotiable' })],
+      'POST /api/v1/listings/5/conversations': ({ body }) => {
+        posted = body
+        return [201, { conversation_id: 3, message: msg(1) }]
+      },
+      'GET /api/v1/conversations/3': () => [200, conv()],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: [], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('offer')).exists()).toBe(true))
+    await wrapper.find(byTestId('offer')).trigger('click')
+    await flushPromises()
+    const input = document.querySelector(`${byTestId('start-amount')} input`) as HTMLInputElement
+    input.value = '3500.50'
+    input.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;(document.querySelector(byTestId('start-send')) as HTMLElement).click()
+    await vi.waitFor(() => expect(posted).toEqual({ body: '', offer_amount: '3500.50' }))
+  })
+
+  it('links to an existing chat instead of starting another', async () => {
+    const { wrapper } = await mountAt('/listings/5', { 'GET /api/v1/listings/5': () => [200, fakeListing(5, { conversation_id: 3 })] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('open-chat')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('want')).exists()).toBe(false)
+  })
+
+  it('shows messages, sends on Enter and picks up live messages', async () => {
+    let n = 0
+    const sent: unknown[] = []
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, conv()],
+      'GET /api/v1/conversations/3/messages': () => {
+        n++
+        const page = [msg(2, { mine: false, body: '', offer_amount: '3800', author_id: 1 }), msg(1)]
+        return [200, { messages: n === 1 ? page : [msg(4, { mine: false, body: 'deal?', author_id: 1 }), ...page], next_cursor: null }]
+      },
+      'POST /api/v1/conversations/3/messages': ({ body }) => {
+        sent.push(body)
+        return [201, msg(3, { body: (body as { body: string }).body })]
+      },
+    })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('message'))).toHaveLength(2))
+    const texts = wrapper.findAll(byTestId('message')).map((m) => m.text())
+    expect(texts[0]).toContain('m1')
+    expect(wrapper.find(byTestId('message-offer')).text().replace(/\s/g, ' ')).toContain('Offer: RUB 3,800.00')
+
+    const composer = wrapper.find(`${byTestId('composer')} textarea`)
+    await composer.setValue('see you at 10')
+    await composer.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(sent).toEqual([{ body: 'see you at 10' }])
+    expect(wrapper.findAll(byTestId('message')).at(-1)!.text()).toContain('see you at 10')
+
+    useLiveStore().dispatch({ event: 'message', data: JSON.stringify({ conversation_id: 3, message_id: 4 }) })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('message')).at(-1)!.text()).toContain('deal?'))
+  })
+
+  it('shows the unread count in the navigation', async () => {
+    const { wrapper } = await mountAt('/', { 'GET /api/v1/conversations': () => [200, { conversations: [conv({ unread: 2 }), conv({ id: 4, unread: 1 })] }] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('nav-unread')).text()).toBe('3'))
+  })
+})

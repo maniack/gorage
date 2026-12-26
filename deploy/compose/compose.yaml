@@ -1,0 +1,23 @@
+# Local development only: a throwaway database bound to loopback.
+# The password is a dev default; override with PG_PASSWORD if you care.
+name: gorage
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: gorage
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-gorage-dev}
+      POSTGRES_DB: gorage
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gorage", "-d", "gorage"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

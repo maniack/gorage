@@ -1,0 +1,44 @@
+{{define "member_pending"}}<b>{{.Member}}</b> хочет вступить в <b>{{.Community}}</b>. Одобрите или отклоните заявку.{{end}}
+{{define "member_pending.button"}}Посмотреть{{end}}
+
+{{define "member_approved"}}Вы приняты в <b>{{.Community}}</b>. Добро пожаловать!{{end}}
+{{define "member_approved.button"}}Открыть сообщество{{end}}
+
+{{define "new_message"}}<b>{{if eq .From "seller"}}Продавец{{else}}Покупатель{{end}}</b> по объявлению «{{.Listing}}»: {{.Preview}}{{end}}
+{{define "new_message.button"}}Ответить{{end}}
+
+{{define "new_offer"}}<b>{{if eq .From "seller"}}Продавец{{else}}Покупатель{{end}}</b> предлагает <b>{{.Amount}}</b> за «{{.Listing}}».{{if .Preview}} {{.Preview}}{{end}}{{end}}
+{{define "new_offer.button"}}Открыть чат{{end}}
+
+{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> забронировал(а) за вами «{{.Listing}}». Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
+{{define "deal_reserved_buyer.button"}}Открыть в приложении{{end}}
+
+{{define "deal_reserved_seller"}}Вы забронировали «{{.Listing}}» за <b>{{.Counterpart}}</b>. Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
+{{define "deal_reserved_seller.button"}}Открыть в приложении{{end}}
+
+{{define "deal_cancelled"}}Бронь на «{{.Listing}}» отменена: <b>{{.Counterpart}}</b>.{{end}}
+{{define "deal_cancelled.button"}}Открыть сделку{{end}}
+
+{{define "listing_available"}}«{{.Listing}}» снова доступно.{{end}}
+{{define "listing_available.button"}}Открыть объявление{{end}}
+
+{{define "review_request"}}Сделка по «{{.Listing}}» завершена. Как всё прошло с <b>{{.Counterpart}}</b>?{{end}}
+{{define "review_request.button"}}Оставить отзыв{{end}}
+
+{{define "report_new"}}Новая жалоба в <b>{{.Community}}</b> на {{.Target}}: {{.Reason}}{{end}}
+{{define "report_new.button"}}Разобрать жалобу{{end}}
+
+{{define "listing_hidden"}}Ваше объявление «{{.Listing}}» скрыто модераторами сообщества <b>{{.Community}}</b>.{{end}}
+{{define "listing_hidden.button"}}Открыть объявление{{end}}
+
+{{define "suspicious_activity"}}<b>{{.Member}}</b> ({{.Community}}) за час открыл(а) {{.Count}} разных объявлений и профилей. Возможно, кто-то собирает данные участников.{{end}}
+{{define "suspicious_activity.button"}}Открыть профиль{{end}}
+
+{{define "deal_confirm_seller"}}<b>{{.Counterpart}}</b> отметил(а), что передал(а) вам «{{.Listing}}». Подтвердите получение, иначе через некоторое время сделка завершится автоматически.{{end}}
+{{define "deal_confirm_seller.button"}}Подтвердить{{end}}
+
+{{define "deal_confirm_buyer"}}<b>{{.Counterpart}}</b> отметил(а), что получил(а) «{{.Listing}}». Подтвердите передачу, иначе через некоторое время сделка завершится автоматически.{{end}}
+{{define "deal_confirm_buyer.button"}}Подтвердить{{end}}
+
+{{define "bot_welcome"}}{{if .InviteCode}}Вас пригласили в сообщество на gorage. Откройте приглашение, чтобы вступить.{{else}}Добро пожаловать в gorage! Сюда будут приходить уведомления об объявлениях, сообщениях и сделках.{{end}}{{end}}
+{{define "bot_welcome.button"}}{{if .InviteCode}}Открыть приглашение{{else}}Открыть gorage{{end}}{{end}}

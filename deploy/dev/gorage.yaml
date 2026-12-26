@@ -1,0 +1,9 @@
+# Settings for make run / make dev. Local development only.
+# The database DSN comes from the Makefile via GORAGE_DB_DSN.
+dev: true
+listen: 127.0.0.1:8080
+ops_listen: 127.0.0.1:9090
+log_level: debug
+dev_users_file: deploy/dev/users.yaml
+dev_seed_file: deploy/dev/seed.yaml
+admin_tg_ids: [100001]

@@ -1,0 +1,32 @@
+/* Vuetify provides the components and themes; this file only holds the few
+   app-specific rules. */
+html {
+  overflow-y: auto; /* Vuetify forces a scrollbar otherwise */
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-decoration: none;
+  margin-left: 0.5rem;
+}
+
+.app-search {
+  max-width: 420px;
+}
+
+/* Five labels in Russian must fit a 360 px phone. */
+.v-bottom-navigation .v-btn {
+  min-width: 0;
+  padding: 0 2px;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+}

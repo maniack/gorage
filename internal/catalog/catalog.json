@@ -1,0 +1,4 @@
+{
+  "categories": ["furniture", "electronics", "appliances", "home", "kitchen", "clothing", "kids", "books", "sports", "hobby", "garden", "tools", "auto", "pets", "other"],
+  "conditions": ["new", "like_new", "good", "fair", "for_parts"]
+}

@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gorage
+  labels: {app.kubernetes.io/name: gorage}
+spec:
+  # Any number is safe for the app; the photo volume must be reachable from
+  # every replica, and replicas x db_max_conns must fit the role's limit.
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    # The surge pod shares the photo volume. With ReadWriteOnce it can only
+    # start on the same node: on a multi-node cluster use Recreate or RWX.
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app.kubernetes.io/name: gorage}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: gorage}
+    spec:
+      automountServiceAccountToken: false
+      # Required: for a Service named "gorage" Kubernetes would inject
+      # GORAGE_PORT, GORAGE_SERVICE_HOST, ..., and the server refuses to
+      # start with GORAGE_* variables it does not know.
+      enableServiceLinks: false
+      # preStop + shutdown_timeout (15s) + background work (10s), with a margin.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gorage
+          image: gorage:replace-me
+          args: [serve]
+          env:
+            - {name: GORAGE_CONFIG, value: /etc/gorage/config.yaml}
+            # Below the memory limit, so the GC works harder before the OOM killer does.
+            - {name: GOMEMLIMIT, value: 850MiB}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: ops, containerPort: 9090}
+          # /healthz does not depend on the database: an outage must not
+          # restart the pod. /readyz waits for the database and migrations.
+          startupProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: {path: /readyz, port: ops}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          lifecycle:
+            # Let the proxy stop sending requests before the listener closes
+            # (the image has no shell; needs Kubernetes 1.30+).
+            preStop:
+              sleep: {seconds: 5}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            # Idle use is small, but two 50 MP photos processed at once (the
+            # most the server allows) peak at about 850 MiB.
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/gorage, readOnly: true}
+            - {name: photos, mountPath: /data}
+      volumes:
+        - name: config
+          secret: {secretName: gorage-config, defaultMode: 0440}
+        - name: photos
+          persistentVolumeClaim: {claimName: gorage-photos}
