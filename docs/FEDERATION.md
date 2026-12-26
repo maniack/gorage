@@ -1,6 +1,6 @@
 # gorage — federation
 
-Status: agreed design, being implemented: connecting servers (§3) and locked copies (§4) work. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
+Status: agreed design, being implemented: connecting servers (§3), locked copies (§4), switching and recovery (§5) work. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
 
 ## 1. The idea
 
@@ -61,13 +61,13 @@ Readable data is sent within seconds or minutes through the existing outbox; loc
 1. Until somebody acts, the backup is **read-only**: people who allowed it see their community, deals and contacts.
 2. The owner or a rescuer opens the backup in Telegram, is recognised by the member list, and presses "Make this server the main one".
 3. Those who pressed Allow continue at once. Everybody else is still a member, with their data locked.
-4. They tap "Recover my data". The owner or a rescuer opens the requested copies on their computer, several at a time. That person agrees to the server by asking. A chat opens once both have.
+4. They tap "Recover my data". The owner or a rescuer gets a one-hour code on the backup and runs `gorage rescue open` on their computer: it downloads the requested copies, asks about each person, opens them with the rescue key and sends back only those. The key never leaves the computer. That person agrees to the server by asking. A chat opens once both have.
 
 **Proof.** Both the switch and a recovery request carry Telegram's own signature of the launch data, which others can verify without the bot's token. It is tied to the action and must be fresh. The backup's admin therefore cannot forge the owner's switch or a member's request. It exists only in the Mini App, so these two actions are done from Telegram, not from a browser.
 
 **If the main server is alive, the lead passes only by mutual consent.** Telegram signs the opening of a link, not the press of a button, so a backup's admin could trick the owner into opening a prepared one. A main server that was running at the moment of the switch therefore does not give way by itself: it stays the main one and asks the owner, on its own pages, whether they did it. If it was running but cut off from the network, the owner confirms once it is reachable again.
 
-**The old server returns.** If it was down at the moment of the switch, it checks the signature, becomes read-only and points to the new main server. Changes that had not been copied are shown to their authors to repeat; nothing is merged silently. Every switch has a number, the highest valid one wins, and the owner outranks a rescuer.
+**The old server returns.** If it was down at the moment of the switch, for at least an hour, it checks the signature, becomes read-only and points to the new main server. Changes that had not been copied are shown to their authors to repeat; nothing is merged silently. Every switch has a number, the highest valid one wins, and the owner outranks a rescuer.
 
 **A planned move** is the same button, confirmed on the working main server, with nothing lost.
 

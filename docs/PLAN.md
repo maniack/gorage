@@ -63,7 +63,7 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 - [x] F1. Self-hosting with Docker Compose
 - [x] F2. Portable community: export and restore
 - [x] F3. Backup servers: pairing, address exchange, locked copies
-- [ ] F4. Switching the main server and recovering data
+- [x] F4. Switching the main server and recovering data
 - [ ] F5. Members' consent and readable copies
 - [ ] F6. Introductions and the "Known servers" page
 
@@ -612,3 +612,12 @@ FEDERATION §6.
 
 - Telegram's third-party signature works as documented: a real launch from a `?startapp=probe` link, in Telegram Web, verified with Telegram's public key and the bot's id alone, `start_param` included. With another bot's id it fails. `auth.VerifyProof`; repeat with `TG_PROOF_FILE` and `TG_PROOF_BOT_ID`.
 - **Open question for the owner:** the signature proves that somebody opened a link, not that they pressed a button. A backup's admin who gets the community's owner to open a prepared link has a valid "switch". Decided for the switch: a main server that is alive gives way only after the owner confirms there (FEDERATION §5). For "Recover my data" the rescuer's program reminds them to ask the person first (FEDERATION §8).
+
+### 2026-12-27 — step F4: switching and recovery
+
+- Migrations 17 (who leads, with a term number) and 18 (recovery requests, rescue codes). A community that has moved is read-only by a database trigger, not by checks in every handler; the API answers 409 `community_moved`.
+- The proof is Telegram's launch data without its `hash`, so whoever receives it cannot sign in with it. It names the action, the community, the server and the term, and is good for 10 minutes.
+- **"Alive" means:** a main server gives way by itself only if it had been down for at least an hour around the switch. A restart is therefore not a disaster. Refusing a claim disconnects the backup, and it steps down.
+- `/kept`: communities this server keeps for others, the switch, "Recover my data", and for the owner and rescuers the requests and the command. `gorage rescue open` does the opening; the main server's key comes from the key file (`rescue-key create --server`), not from the backup.
+- **Not covered:** the whole flow with real bots on two servers; that is for the trial after F6.
+- **Limits:** a server that has, or had, a community cannot become its backup again yet; other backups hear of a switch only from the old main server until F6; the rescue key file has no passphrase.
