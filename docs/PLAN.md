@@ -518,3 +518,4 @@ Webhook mode end to end, trusted proxy CIDRs, OTel tracing, `examples/kubernetes
 - `index.html` is `no-store` instead of `no-cache`. The `startapp` link is followed once per launch, so a reload does not jump back to the invite.
 - Checked in headless Chrome by swapping the binary under an open page; not in Telegram's own web views.
 - The Mini App now signs in once per launch, as DESIGN §5 says; it used to skip that with a stored session, so a new username or photo never arrived. Refused launch data keeps one's own stored session and drops anyone else's. A failed photo switch reloads the profile and says what went wrong.
+- For a hidden photo the Login Widget sends a `.jpg` link that answers 404 (seen in the trial). A 404 or 410 now clears `tg_photo_url`, so the switch turns off with the privacy hint; other failures keep it for another try.

@@ -79,3 +79,10 @@ func (db *DB) DeleteTelegramUpdates(ctx context.Context, before time.Time) error
 		WHERE received_at < ? AND update_id < (SELECT max(update_id) FROM tg_updates)`, before).Error
 	return translate(err, "delete telegram updates")
 }
+
+// ForgetTelegramPhoto clears a photo URL that leads nowhere, unless a
+// sign-in has replaced it meanwhile.
+func (db *DB) ForgetTelegramPhoto(ctx context.Context, userID int64, photoURL string) error {
+	err := db.Gorm.WithContext(ctx).Exec(`UPDATE users SET tg_photo_url = NULL WHERE id = ? AND tg_photo_url = ?`, userID, photoURL).Error
+	return translate(err, "forget telegram photo")
+}

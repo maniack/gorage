@@ -181,10 +181,17 @@ func TestDisplayNameEditSurvivesSignIn(t *testing.T) {
 }
 
 // fakeTelegram serves a JPEG for any request, standing in for t.me.
-type fakeTelegram struct{ img []byte }
+type fakeTelegram struct {
+	img    []byte
+	status int // default 200
+}
 
 func (f fakeTelegram) RoundTrip(*http.Request) (*http.Response, error) {
-	return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(f.img)), Header: http.Header{"Content-Type": {"image/jpeg"}}}, nil
+	status := f.status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	return &http.Response{StatusCode: status, Body: io.NopCloser(bytes.NewReader(f.img)), Header: http.Header{"Content-Type": {"image/jpeg"}}}, nil
 }
 
 func TestTelegramPlaceholderIsNotAPhoto(t *testing.T) {
@@ -215,6 +222,38 @@ func TestTelegramPlaceholderIsNotAPhoto(t *testing.T) {
 		if got := signIn(photo).HasTelegramPhoto; got != want {
 			t.Errorf("%s: has_telegram_photo %v, want %v", photo, got, want)
 		}
+	}
+}
+
+func TestADeadPhotoLinkIsForgotten(t *testing.T) {
+	m := newMarket(t)
+	const link = "https://t.me/i/userpic/320/hidden.jpg"
+	if err := m.db.Gorm.Exec(`UPDATE users SET tg_photo_url = ? WHERE tg_id = ?`, link, tgBoris).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		status int
+		photo  bool // still offered afterwards
+	}{{503, true}, {429, true}, {404, false}} {
+		m.avatars.SetFetcher(&http.Client{Transport: fakeTelegram{status: tc.status}}, func(string) bool { return true })
+		m.expect(m.do("PATCH", "/me", m.tok[tgBoris], `{"avatar_consent":true}`), 422)
+		var me userJSON
+		m.expect(m.do("GET", "/me", m.tok[tgBoris], nil), 200).decode(t, &me)
+		if me.HasTelegramPhoto != tc.photo || me.AvatarConsent {
+			t.Errorf("after %d: has_telegram_photo %v, consent %v", tc.status, me.HasTelegramPhoto, me.AvatarConsent)
+		}
+	}
+	// A late answer for an old link must not erase a newer one.
+	if err := m.db.Gorm.Exec(`UPDATE users SET tg_photo_url = 'https://t.me/new.jpg' WHERE tg_id = ?`, tgBoris).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := m.db.ForgetTelegramPhoto(t.Context(), m.uid[tgBoris], link); err != nil {
+		t.Fatal(err)
+	}
+	var me userJSON
+	m.expect(m.do("GET", "/me", m.tok[tgBoris], nil), 200).decode(t, &me)
+	if !me.HasTelegramPhoto {
+		t.Error("the newer link was erased")
 	}
 }
 

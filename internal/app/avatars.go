@@ -95,6 +95,14 @@ func (s *Avatars) SetConsent(ctx context.Context, p Principal, on bool) (store.U
 			cause = ue.Err // without the photo's URL
 		}
 		s.logger.WarnContext(ctx, "telegram photo not loaded", "user", u.ID, "error", cause)
+		if errors.Is(err, errNoPhoto) {
+			// Forget the link, so the profile says there is no photo. The next
+			// sign-in brings a new one.
+			if err := s.db.ForgetTelegramPhoto(ctx, u.ID, *u.TgPhotoURL); err != nil {
+				return store.User{}, err
+			}
+			return store.User{}, invalid("avatar_consent", "there is no Telegram profile photo to show")
+		}
 		return store.User{}, invalid("avatar_consent", "the Telegram photo could not be loaded")
 	}
 	var rnd [8]byte
@@ -117,6 +125,10 @@ func (s *Avatars) SetConsent(ctx context.Context, p Principal, on bool) (store.U
 	return updated, nil
 }
 
+// errNoPhoto: Telegram answered, and there is no photo behind the link. The
+// Login Widget sends such links for photos hidden by the privacy settings.
+var errNoPhoto = errors.New("no photo behind the link")
+
 func (s *Avatars) fetch(ctx context.Context, src string) (media.Photo, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
 	if err != nil {
@@ -127,6 +139,9 @@ func (s *Avatars) fetch(ctx context.Context, src string) (media.Photo, error) {
 		return media.Photo{}, fmt.Errorf("fetch avatar: %w", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+		return media.Photo{}, fmt.Errorf("fetch avatar: status %d: %w", resp.StatusCode, errNoPhoto)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return media.Photo{}, fmt.Errorf("fetch avatar: status %d", resp.StatusCode)
 	}
