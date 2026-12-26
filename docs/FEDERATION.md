@@ -65,9 +65,11 @@ Readable data is sent within seconds or minutes through the existing outbox; loc
 
 **Proof.** Both the switch and a recovery request carry Telegram's own signature of the launch data, which others can verify without the bot's token. It is tied to the action and must be fresh. The backup's admin therefore cannot forge the owner's switch or a member's request. It exists only in the Mini App, so these two actions are done from Telegram, not from a browser.
 
-**The old server returns.** It checks the signature, becomes read-only and points to the new main server. Changes that had not been copied are shown to their authors to repeat; nothing is merged silently. Every switch has a number, the highest valid one wins, and the owner outranks a rescuer.
+**If the main server is alive, the lead passes only by mutual consent.** Telegram signs the opening of a link, not the press of a button, so a backup's admin could trick the owner into opening a prepared one. A main server that was running at the moment of the switch therefore does not give way by itself: it stays the main one and asks the owner, on its own pages, whether they did it. If it was running but cut off from the network, the owner confirms once it is reachable again.
 
-**A planned move** is the same button on a working main server, with nothing lost.
+**The old server returns.** If it was down at the moment of the switch, it checks the signature, becomes read-only and points to the new main server. Changes that had not been copied are shown to their authors to repeat; nothing is merged silently. Every switch has a number, the highest valid one wins, and the owner outranks a rescuer.
+
+**A planned move** is the same button, confirmed on the working main server, with nothing lost.
 
 ## 6. Servers know each other
 
@@ -110,4 +112,5 @@ It does not help if nobody had a backup, or if everyone who knew the new address
 |---|---|
 | Switching | A person presses the button; until then the backup is read-only |
 | Member list | A backup sees it without asking each member; members are told |
+| Switching while the main server is alive | Only by mutual consent: the owner also confirms on the main server |
 | Several main servers at once | No: conflicts and forged consent cost more than a short pause |
