@@ -260,7 +260,7 @@ func TestBackupServerMoves(t *testing.T) {
 	srv := httptest.NewUnstartedServer(nil)
 	t.Cleanup(srv.Close)
 	origin := "http://" + srv.Listener.Addr().String()
-	moved := app.NewBackups(s.backup.db, federation.NewClient(true), app.ServerConfig{Name: "Bob's server", URL: origin}, s.backup.deps.Logger)
+	moved := app.NewBackups(s.backup.db, s.backup.blobs, federation.NewClient(true), app.ServerConfig{Name: "Bob's server", URL: origin}, s.backup.deps.Logger)
 	deps := s.backup.deps
 	deps.Backups = moved
 	srv.Config.Handler = NewRouter(deps)
@@ -269,7 +269,7 @@ func TestBackupServerMoves(t *testing.T) {
 	stopped := httptest.NewUnstartedServer(nil)
 	nowhere := "http://" + stopped.Listener.Addr().String()
 	stopped.Close()
-	liar := app.NewBackups(s.backup.db, federation.NewClient(true), app.ServerConfig{URL: nowhere}, s.backup.deps.Logger)
+	liar := app.NewBackups(s.backup.db, s.backup.blobs, federation.NewClient(true), app.ServerConfig{URL: nowhere}, s.backup.deps.Logger)
 	if err := liar.GreetAll(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -285,7 +285,7 @@ func TestBackupServerMoves(t *testing.T) {
 
 func TestServerEndpointsNeedASignature(t *testing.T) {
 	s := newTwoServers(t)
-	for _, path := range []string{app.PathCard, app.PathPair, app.PathHello} {
+	for _, path := range []string{app.PathCard, app.PathPair, app.PathHello, app.PathCopy} {
 		req, err := http.NewRequestWithContext(t.Context(), "POST", s.main.origin+path, strings.NewReader("{}"))
 		if err != nil {
 			t.Fatal(err)

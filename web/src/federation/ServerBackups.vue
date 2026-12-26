@@ -47,6 +47,12 @@ const use = (accept: boolean) =>
     }
   })
 const approve = (b: Backup) => run(() => api.approve(b.id))
+const deleting = ref<Backup | null>(null)
+const deleteCopy = (b: Backup) =>
+  run(async () => {
+    await api.deleteCopy(b.id)
+    deleting.value = null
+  })
 const drop = (b: Backup) => run(() => api.disconnect(b.id))
 </script>
 
@@ -86,13 +92,27 @@ const drop = (b: Backup) => run(() => api.disconnect(b.id))
           <v-list-item-subtitle>
             {{ b.server?.name }} · {{ $t(`backups.status.${b.status}`) }}
             <template v-if="b.status === 'accepted'"> · {{ $t('backups.reply') }}: {{ data.reply_code }}</template>
-            <template v-else-if="b.last_seen_at"> · {{ $t('backups.lastSeen', { date: formatDateTime(b.last_seen_at, locale) }) }}</template>
+            <template v-else-if="b.copied_at"> · {{ $t('backups.copiedAt', { date: formatDateTime(b.copied_at, locale) }) }}</template>
+            <template v-if="b.size"> · {{ $t('backups.size', { mb: Math.max(1, Math.round(b.size / 1048576)) }) }}</template>
           </v-list-item-subtitle>
-          <template v-if="b.status !== 'disconnected'" #append>
+          <template v-if="b.status === 'disconnected'" #append>
+            <v-btn v-if="b.size" variant="text" size="small" color="error" data-testid="kept-delete" @click="deleting = b">{{ $t('backups.deleteCopy') }}</v-btn>
+          </template>
+          <template v-else #append>
             <v-btn variant="text" size="small" color="error" data-testid="kept-disconnect" @click="drop(b)">{{ $t('backups.disconnect') }}</v-btn>
           </template>
         </v-list-item>
       </template>
     </v-list>
+    <v-dialog :model-value="!!deleting" max-width="440" @update:model-value="deleting = null">
+      <v-card v-if="deleting" :title="$t('backups.deleteTitle', { name: deleting.community })">
+        <v-card-text>{{ $t('backups.deleteText') }}</v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="deleting = null">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="error" variant="flat" :loading="busy" data-testid="kept-delete-confirm" @click="deleteCopy(deleting)">{{ $t('backups.deleteCopy') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-card>
 </template>

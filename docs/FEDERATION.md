@@ -1,6 +1,6 @@
 # gorage — federation
 
-Status: agreed design, not implemented yet. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
+Status: agreed design, being implemented: connecting servers (§3) and locked copies (§4) work. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
 
 ## 1. The idea
 

@@ -88,8 +88,9 @@ func TestSignedExchange(t *testing.T) {
 	answerWith := bPriv
 	now := time.Now
 	status := http.StatusOK
+	limit := int64(100)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		from, body, err := Authenticate(w, r, bPub, now())
+		from, body, err := Authenticate(w, r, bPub, now(), func(ed25519.PublicKey) int64 { return limit })
 		if err != nil {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -126,7 +127,11 @@ func TestSignedExchange(t *testing.T) {
 	if err := post(bPub); !errors.As(err, &refusal) || refusal.Status != http.StatusForbidden {
 		t.Errorf("a refusal: %v", err)
 	}
-	status = http.StatusOK
+	status, limit = http.StatusOK, 3
+	if err := post(bPub); !errors.Is(err, ErrUnreachable) {
+		t.Errorf("a body over the limit: %v", err)
+	}
+	limit = 100
 	now = func() time.Time { return time.Now().Add(MaxSkew + time.Minute) }
 	if err := post(bPub); !errors.Is(err, ErrUnreachable) {
 		t.Errorf("an old request: %v", err)

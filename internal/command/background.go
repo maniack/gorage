@@ -29,6 +29,7 @@ type background struct {
 	hub     *events.Hub
 	worker  *queue.Worker
 	sched   *queue.Scheduler
+	peers   *queue.Scheduler
 	devSink *notify.DevSink
 	tg      func(ctx context.Context) // polling, or webhook registration
 	wg      sync.WaitGroup
@@ -94,8 +95,6 @@ func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, b
 		// Hourly, but it fetches only when the rates are 12 h old: a provider
 		// outage is then retried within the hour.
 		{Name: "fx-refresh", Every: time.Hour, Run: rates.Refresh},
-		// Tells connected servers our address and which backups are live.
-		{Name: "server-greetings", Every: time.Hour, Run: backups.GreetAll},
 		{Name: "journal-verify", Every: 24 * time.Hour, Run: func(ctx context.Context) error {
 			_, err := journals.run(ctx)
 			return err
@@ -110,6 +109,14 @@ func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, b
 			_, err := db.Pool.Exec(ctx, `DELETE FROM job_runs WHERE fire_time < now() - interval '30 days'`)
 			return err
 		}},
+	}, logger)
+	// Apart from the others: a first copy may take long, and other servers may
+	// be slow to answer, but deals must still complete on time.
+	b.peers = queue.NewScheduler(db.Pool, instanceID(), []queue.IntervalJob{
+		// Tells connected servers our address and which backups are live.
+		{Name: "server-greetings", Every: time.Hour, Run: backups.GreetAll},
+		{Name: "backup-copies", Every: 5 * time.Minute, Run: backups.CopyAll},
+		{Name: "backup-cleanup", Every: time.Hour, Run: backups.Cleanup},
 	}, logger)
 	return b, nil
 }
@@ -126,6 +133,7 @@ func (b *background) start(ctx context.Context, ready <-chan struct{}) {
 		inner.Go(func() { b.hub.Run(ctx) })
 		inner.Go(func() { b.worker.Run(ctx) })
 		inner.Go(func() { b.sched.Run(ctx) })
+		inner.Go(func() { b.peers.Run(ctx) })
 		if b.tg != nil {
 			inner.Go(func() { b.tg(ctx) })
 		}

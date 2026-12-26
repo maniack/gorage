@@ -1,4 +1,5 @@
 import type { ApiClient } from '../api/client'
+import type { Role } from '../api/types'
 
 export interface ServerInfo {
   name: string
@@ -13,6 +14,9 @@ export interface Backup {
   last_seen_at: string | null
   created_at: string
   connected_at: string | null
+  copied_at: string | null // the last complete copy
+  copy_problem: 'no_keys' | 'unreachable' | 'full' | 'failed' | null
+  size: number // bytes kept here for another server
 }
 
 export interface BackupOffer {
@@ -20,6 +24,13 @@ export interface BackupOffer {
   members: number
   server: ServerInfo
   reply_code: string // empty until accepted
+}
+
+export interface Rescuer {
+  user_id: number
+  display_name: string
+  role: Role
+  key_added_at: string | null
 }
 
 export interface ServerBackups {
@@ -36,6 +47,11 @@ export function backupsApi(api: ApiClient) {
     code: (id: number) => api.post<{ code: string; expires_at: string }>(`/backups/${id}/code`),
     confirm: (id: number, replyCode: string) => api.post<Backup>(`/backups/${id}/confirm`, { reply_code: replyCode }),
     disconnect: (id: number) => api.delete<void>(`/backups/${id}`),
+    deleteCopy: (id: number) => api.delete<void>(`/backups/${id}/copy`),
+    rescuers: (communityId: number) => api.get<{ rescuers: Rescuer[] }>(`/communities/${communityId}/rescuers`).then((r) => r.rescuers),
+    setRescuer: (communityId: number, userId: number, on: boolean) =>
+      on ? api.put<void>(`/communities/${communityId}/rescuers/${userId}`) : api.delete<void>(`/communities/${communityId}/rescuers/${userId}`),
+    setRescueKey: (communityId: number, key: string) => api.put<void>(`/communities/${communityId}/rescue-key`, { public_key: key }),
     server: () => api.get<ServerBackups>('/server/backups'),
     accept: (code: string, accept: boolean) => api.post<BackupOffer>('/server/backups', { code, accept }),
   }

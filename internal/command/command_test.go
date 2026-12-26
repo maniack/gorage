@@ -72,7 +72,7 @@ func TestDefaults(t *testing.T) {
 	want := snapshot{LogFormat: "json", LogLevel: "info", Listen: ":8080", OpsListen: ":9090", ShutdownTimeout: "15s",
 		DBDSN: redacted, DBMaxConns: 8, Migrate: true, TelegramAuthTTL: "24h0m0s", TelegramMode: "off", AdminTgIDs: []int64{}, BlobURL: "file://./var/blobs",
 		ReadRate: 120, ReadBurst: 60, ScrapeThreshold: 150,
-		InviteQuotaBase: 3, InviteQuotaCap: 10, InviteQuotaWindow: "720h0m0s", InviteQuotaFreeMembers: 50, InvitePenalty: "720h0m0s", DealAutoConfirm: "168h0m0s", FXProvider: "erapi", TraceSampleRatio: 0.1}
+		BackupInterval: "1h0m0s", BackupMaxSizeMB: 5120, InviteQuotaBase: 3, InviteQuotaCap: 10, InviteQuotaWindow: "720h0m0s", InviteQuotaFreeMembers: 50, InvitePenalty: "720h0m0s", DealAutoConfirm: "168h0m0s", FXProvider: "erapi", TraceSampleRatio: 0.1}
 	if diff := cmp.Diff(want, configCheck(t)); diff != "" {
 		t.Errorf("defaults (-want +got):\n%s", diff)
 	}

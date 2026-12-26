@@ -506,9 +506,8 @@
   "backups": {
     "tab": "Backup",
     "title": "Backup server",
-    "about": "If this server disappears, the community continues on the backup server. Its admin is not the admin of this one.",
+    "about": "If this server disappears, the community continues on the backup server. Its admin sees the community's settings, journal and member list (Telegram ids, roles, who invited whom). Everything else is locked there: listings, chats, deals, photos.",
     "none": "There is no backup server. If this server disappears, the community's listings, deals and history disappear with it.",
-    "lastSeen": "answered {date}",
     "add": "Connect a backup server",
     "connecting": "Connecting a server",
     "waitAdmin": "Waiting for this server's admin to allow it.",
@@ -545,6 +544,30 @@
       "accepted": "waiting for the owner",
       "connected": "connected",
       "disconnected": "disconnected"
-    }
+    },
+    "copiedAt": "last copy {date}",
+    "notCopied": "no copy yet",
+    "size": "{mb} MB",
+    "rescuers": "Who can open the copies",
+    "rescuersHint": "The locked copies open only with a rescue key. It opens everybody's data, chats included, so everyone can see who has one. Appoint at least one rescuer in case something happens to the owner.",
+    "keyAdded": "key added {date}",
+    "noKey": "has not added a key yet",
+    "dismiss": "Dismiss",
+    "appointWho": "Appoint a rescuer",
+    "appoint": "Appoint",
+    "replaceKey": "Replace my key",
+    "keyHow": "Make a key on your own computer, keep the file safe, and paste the public key it prints:",
+    "publicKey": "Public key",
+    "badKey": "This is not a public rescue key.",
+    "secretKey": "This is the secret key! Keep it to yourself and paste the public one, which starts with age1.",
+    "problem": {
+      "no_keys": "nothing is copied until the owner or a rescuer adds a key.",
+      "unreachable": "the server does not answer. Copying will resume by itself.",
+      "full": "no room left there. Ask its admin to raise the limit.",
+      "failed": "the last copy failed. It will be tried again."
+    },
+    "deleteCopy": "Delete the copy",
+    "deleteTitle": "Delete the copy of “{name}”?",
+    "deleteText": "If the other server is gone, this may be the last copy. It cannot be undone."
   }
 }

@@ -62,7 +62,7 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 
 - [x] F1. Self-hosting with Docker Compose
 - [x] F2. Portable community: export and restore
-- [ ] F3. Backup servers: pairing, address exchange, locked copies
+- [x] F3. Backup servers: pairing, address exchange, locked copies
 - [ ] F4. Switching the main server and recovering data
 - [ ] F5. Members' consent and readable copies
 - [ ] F6. Introductions and the "Known servers" page
@@ -596,3 +596,14 @@ FEDERATION §6.
 - `--server-name`; without `--public-url` all of this is absent.
 - Tested with two servers and two databases: wrong, expired, replaced, reused and stolen codes, a stranger's requests, disconnecting from either side, a move.
 - **Nothing is copied yet**: that is part 2.
+
+### 2026-12-27 — step F3, part 2: locked copies
+
+- A copy is a set of items: `index` (settings, member list with Telegram ids, journal; readable) and one locked file per person, avatar, photo and chat. The index does not say whose the photos and chats are, only how many there are and how large. A person's file also has what they bought, without the seller's description.
+- Each locked item is signed by the main server inside the encryption: anybody can encrypt to a public key, so without it a backup could make items up or pass one person's off as another's. The backup in turn refuses anything readable except the index.
+- Every `--backup-interval` (1 h) only what changed is sent, in batches of about 4 MiB; an interrupted copy goes on where it stopped. What was sent is remembered as digests on the main server only.
+- The backup keeps replaced and deleted items for 7 days, one version a day. `--backup-max-size` (5 GiB per community) guards its disk; after disconnecting its admin can delete the copy.
+- Rescuers and their public keys: migration 16, community → Backup. Without a key nothing is copied and the page says so. A new or dismissed rescuer means that everything is locked and sent again.
+- Requests are now authenticated before their body is read, and only connected servers may send large ones.
+- Copies, greetings and the cleanup run in a scheduler of their own: jobs run one after another, and a first copy must not delay deals.
+- **For F4:** the rescuer's program needs the main server's public key to check items; it has to get it from somewhere other than the backup.

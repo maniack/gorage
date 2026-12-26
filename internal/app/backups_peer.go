@@ -38,6 +38,12 @@ func (s *Backups) Receive(ctx context.Context, from ed25519.PublicKey, path stri
 			return nil, refuse(http.StatusBadRequest)
 		}
 		return s.receiveHello(ctx, from, in)
+	case PathCopy:
+		var in copyRequest
+		if json.Unmarshal(body, &in) != nil {
+			return nil, refuse(http.StatusBadRequest)
+		}
+		return s.receiveCopy(ctx, from, in)
 	}
 	return nil, refuse(http.StatusNotFound)
 }

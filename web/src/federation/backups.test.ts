@@ -33,7 +33,7 @@ const community = (role: string): Route => () => [
   200,
   { id: 7, slug: 'maple-house', title: 'Maple House', description: '', invite_policy: 'members', invite_quota: false, member_count: 4, created_at: '2026-01-01T00:00:00Z', membership: { role, status: 'active', joined_at: '2026-01-01T00:00:00Z' } },
 ]
-const backup = (extra: Partial<Backup> = {}): Backup => ({ id: 3, community: 'Maple House', status: 'connected', server: { name: "Bob's server", url: 'https://bob.example' }, last_seen_at: '2026-12-27T10:00:00Z', created_at: '2026-12-27T09:00:00Z', connected_at: '2026-12-27T09:30:00Z', ...extra })
+const backup = (extra: Partial<Backup> = {}): Backup => ({ id: 3, community: 'Maple House', status: 'connected', server: { name: "Bob's server", url: 'https://bob.example' }, last_seen_at: '2026-12-27T10:00:00Z', created_at: '2026-12-27T09:00:00Z', connected_at: '2026-12-27T09:30:00Z', copied_at: null, copy_problem: null, size: 0, ...extra })
 
 describe('backup servers', () => {
   beforeEach(() => localStorage.clear())
@@ -51,10 +51,14 @@ describe('backup servers', () => {
 
   it('shows members where the data is kept, without controls', async () => {
     const { wrapper } = await mountAt('/communities/7?tab=backups', {
-      routes: { 'GET /api/v1/config': config, 'GET /api/v1/communities/7': community('member'), 'GET /api/v1/communities/7/backups': () => [200, { backups: [backup()] }] },
+      routes: { 'GET /api/v1/config': config, 'GET /api/v1/communities/7': community('member'), 'GET /api/v1/communities/7/backups': () => [200, { backups: [backup({ copy_problem: 'no_keys' })] }], 'GET /api/v1/communities/7/rescuers': () => [200, { rescuers: [{ user_id: 1, display_name: 'Anna', role: 'owner', key_added_at: null }] }] },
     })
     await vi.waitFor(() => expect(wrapper.find(byTestId('backup')).exists()).toBe(true))
     expect(wrapper.find(byTestId('backup')).text()).toContain("Bob's server")
+    expect(wrapper.find(byTestId('copy-problem')).text()).toContain('adds a key')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('rescuer')).text()).toContain('Anna'))
+    expect(wrapper.find(byTestId('rescue-key-form')).exists()).toBe(false)
+    expect(wrapper.find(byTestId('rescuer-dismiss')).exists()).toBe(false)
     expect(wrapper.find(byTestId('backup-disconnect')).exists()).toBe(false)
     expect(wrapper.find(byTestId('backup-request')).exists()).toBe(false)
   })
@@ -95,6 +99,35 @@ describe('backup servers', () => {
     await vi.waitFor(() => expect(wrapper.find(byTestId('backup')).exists()).toBe(true))
     expect(wrapper.find(byTestId('backup-pending')).exists()).toBe(false)
     expect(fake.calls.filter((c) => c.path.endsWith('/confirm'))).toHaveLength(2)
+  })
+
+  it('takes a public rescue key and warns about a secret one', async () => {
+    let added: string | null = null
+    const { wrapper } = await mountAt('/communities/7?tab=backups', {
+      routes: {
+        'GET /api/v1/config': config,
+        'GET /api/v1/communities/7': community('owner'),
+        'GET /api/v1/communities/7/members': () => [200, { members: [] }],
+        'GET /api/v1/communities/7/backups': () => [200, { backups: [backup()] }],
+        'GET /api/v1/communities/7/rescuers': () => [200, { rescuers: [{ user_id: 2, display_name: 'Boris', role: 'owner', key_added_at: added }] }],
+        'PUT /api/v1/communities/7/rescue-key': ({ body }) => {
+          if (!(body as { public_key: string }).public_key.startsWith('age1')) return [422, { error: { code: 'validation_failed', message: '' } }]
+          added = '2026-12-27T10:00:00Z'
+          return [204]
+        },
+      },
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('rescue-key-form')).exists()).toBe(true))
+    const give = async (v: string) => {
+      await wrapper.find(`${byTestId('rescue-key')} textarea`).setValue(v)
+      await wrapper.find(byTestId('rescue-key-form')).trigger('submit')
+      await flushPromises()
+    }
+    await give('AGE-SECRET-KEY-PQ-1ABC')
+    expect(wrapper.find(byTestId('rescue-key-form')).text()).toContain('secret key!')
+    await give('age1pq1abc')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('rescue-key-form')).exists()).toBe(false))
+    expect(wrapper.find(byTestId('rescuer')).text()).toContain('key added')
   })
 
   it('shows the admin what a code is about before agreeing', async () => {

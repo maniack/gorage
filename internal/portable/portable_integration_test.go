@@ -447,7 +447,7 @@ var notExported = map[string]string{
 	"mod_journal":         "id community_id",
 }
 
-var notExportedTables = "sessions invites favorites outbox job_runs tg_updates fx_rates goose_db_version server_identity servers backup_links"
+var notExportedTables = "sessions invites favorites outbox job_runs tg_updates fx_rates goose_db_version server_identity servers backup_links backup_sent backup_items rescuers"
 
 func TestEveryColumnIsAccountedFor(t *testing.T) {
 	s := empty(t)

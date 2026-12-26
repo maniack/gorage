@@ -9,6 +9,7 @@ import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 import { type Backup, backupsApi } from './api'
 import CopyField from './CopyField.vue'
+import RescuersCard from './RescuersCard.vue'
 
 // Where a community's data is kept besides this server. Members see the
 // connected servers; the owner also connects and disconnects them.
@@ -23,6 +24,7 @@ const failed = ref(false)
 const busy = ref(false)
 const isOwner = computed(() => props.community.membership?.role === 'owner' && props.community.membership.status === 'active')
 const connected = computed(() => backups.value?.filter((b) => b.status === 'connected') ?? [])
+const problems = computed(() => connected.value.filter((b) => b.copy_problem))
 const pending = computed(() => backups.value?.find((b) => ['requested', 'approved', 'offered'].includes(b.status)))
 
 const code = ref('')
@@ -93,17 +95,22 @@ const disconnect = (id: number) =>
           <v-list-item-title>{{ b.server?.name }}</v-list-item-title>
           <v-list-item-subtitle>
             <a :href="b.server?.url" target="_blank" rel="noopener noreferrer">{{ b.server?.url }}</a>
-            <template v-if="b.last_seen_at"> · {{ $t('backups.lastSeen', { date: formatDateTime(b.last_seen_at, locale) }) }}</template>
+            · {{ b.copied_at ? $t('backups.copiedAt', { date: formatDateTime(b.copied_at, locale) }) : $t('backups.notCopied') }}
           </v-list-item-subtitle>
           <template v-if="isOwner" #append>
             <v-btn variant="text" size="small" color="error" data-testid="backup-disconnect" @click="leaving = b">{{ $t('backups.disconnect') }}</v-btn>
           </template>
         </v-list-item>
       </v-list>
+      <v-card-text v-for="b in problems" :key="b.id" class="pt-0">
+        <v-alert type="warning" variant="tonal" density="compact" data-testid="copy-problem">{{ b.server?.name }}: {{ $t(`backups.problem.${b.copy_problem}`) }}</v-alert>
+      </v-card-text>
       <v-card-actions v-if="isOwner && !pending" class="px-4 pb-4">
         <v-btn color="primary" variant="flat" :loading="busy" data-testid="backup-request" @click="request">{{ $t('backups.add') }}</v-btn>
       </v-card-actions>
     </v-card>
+
+    <RescuersCard v-if="connected.length || (isOwner && pending)" :community="community" :is-owner="isOwner" />
 
     <v-card v-if="isOwner && pending" :title="$t('backups.connecting')" data-testid="backup-pending">
       <v-card-text v-if="pending.status === 'requested'">{{ $t('backups.waitAdmin') }}</v-card-text>

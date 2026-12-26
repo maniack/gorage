@@ -60,7 +60,13 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 		return fmt.Errorf("serve: %w", err)
 	}
 	rates := app.NewFX(db, provider, logger)
-	backups := app.NewBackups(db, federation.NewClient(cfg.Dev), app.ServerConfig{Name: cfg.ServerName, URL: cfg.PublicURL}, logger)
+	blobs, err := media.OpenStore(cfg.BlobURL)
+	if err != nil {
+		return fmt.Errorf("serve: %w", err)
+	}
+	defer blobs.Close()
+	backups := app.NewBackups(db, blobs, federation.NewClient(cfg.Dev), app.ServerConfig{Name: cfg.ServerName, URL: cfg.PublicURL,
+		CopyEvery: cfg.BackupInterval, MaxCopySize: int64(cfg.BackupMaxSizeMB) << 20}, logger)
 	bg, err := newBackground(cfg, db, deals, rates, backups, reg, logger)
 	if err != nil {
 		return fmt.Errorf("serve: %w", err)
@@ -75,11 +81,6 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 			}
 		}
 	}
-	blobs, err := media.OpenStore(cfg.BlobURL)
-	if err != nil {
-		return fmt.Errorf("serve: %w", err)
-	}
-	defer blobs.Close()
 	listings := app.NewListings(db)
 	communities := app.NewCommunities(db)
 	communities.SetInviteQuota(cfg.InviteQuota)

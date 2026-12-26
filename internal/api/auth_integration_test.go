@@ -82,6 +82,7 @@ type testAPI struct {
 	worker      *queue.Worker
 	backups     *app.Backups
 	origin      string
+	blobs       *media.Store
 	deps        Deps
 }
 
@@ -147,7 +148,7 @@ func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
 	}
 	srv := httptest.NewUnstartedServer(nil)
 	origin := "http://" + srv.Listener.Addr().String()
-	backups := app.NewBackups(db, federation.NewClient(true), app.ServerConfig{URL: origin}, logger)
+	backups := app.NewBackups(db, blobs, federation.NewClient(true), app.ServerConfig{URL: origin}, logger)
 	backups.SetClock(c.Now)
 	deps.Backups = backups
 	srv.Config.Handler = NewRouter(deps)
@@ -157,7 +158,7 @@ func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
 		srv.Close()
 		stopHub()
 	})
-	return &testAPI{t: t, url: srv.URL + "/api/v1", db: db, clock: c, sink: sink, worker: worker, avatars: avatars, guard: guard, communities: communities, dealSvc: deals, fx: rates, backups: backups, origin: origin, deps: deps}
+	return &testAPI{t: t, url: srv.URL + "/api/v1", db: db, clock: c, sink: sink, worker: worker, avatars: avatars, guard: guard, communities: communities, dealSvc: deals, fx: rates, backups: backups, origin: origin, blobs: blobs, deps: deps}
 }
 
 type response struct {

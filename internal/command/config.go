@@ -46,6 +46,8 @@ type Config struct {
 	WebhookSecret   string
 	PublicURL       string
 	ServerName      string
+	BackupInterval  time.Duration
+	BackupMaxSizeMB int
 	AdminTgIDs      []int64
 	DevUsersFile    string
 	DevSeedFile     string
@@ -80,6 +82,8 @@ type snapshot struct {
 	WebhookSecret   string  `json:"telegram_webhook_secret"`
 	PublicURL       string  `json:"public_url"`
 	ServerName      string  `json:"server_name"`
+	BackupInterval  string  `json:"backup_interval"`
+	BackupMaxSizeMB int     `json:"backup_max_size_mb"`
 	AdminTgIDs      []int64 `json:"admin_tg_ids"`
 	DevUsersFile    string  `json:"dev_users_file"`
 	DevSeedFile     string  `json:"dev_seed_file"`
@@ -128,6 +132,8 @@ func (c *Config) snapshot() snapshot {
 		WebhookSecret:   redact(c.WebhookSecret),
 		PublicURL:       c.PublicURL,
 		ServerName:      c.ServerName,
+		BackupInterval:  c.BackupInterval.String(),
+		BackupMaxSizeMB: c.BackupMaxSizeMB,
 		AdminTgIDs:      c.AdminTgIDs,
 		DevUsersFile:    c.DevUsersFile,
 		DevSeedFile:     c.DevSeedFile,
@@ -228,6 +234,12 @@ func (c *Config) validate() error {
 	}
 	if q := c.InviteQuota; q.Base < 0 || q.Cap < q.Base || q.Window <= 0 || q.FreeMembers < 0 || q.Penalty < 0 {
 		errs = append(errs, errors.New("invite quota: base ≥ 0, cap ≥ base, window > 0, free-members ≥ 0, penalty ≥ 0"))
+	}
+	if c.BackupInterval < 5*time.Minute {
+		errs = append(errs, errors.New("backup-interval must be at least 5m"))
+	}
+	if c.BackupMaxSizeMB < 1 {
+		errs = append(errs, errors.New("backup-max-size must be positive"))
 	}
 	if c.ServerName != "" {
 		if err := federation.ValidName(c.ServerName); err != nil {

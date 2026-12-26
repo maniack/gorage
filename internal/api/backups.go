@@ -28,10 +28,15 @@ type backupJSON struct {
 	LastSeenAt  *time.Time `json:"last_seen_at"`
 	CreatedAt   time.Time  `json:"created_at"`
 	ConnectedAt *time.Time `json:"connected_at"`
+	// The last complete copy, and why there is no newer one.
+	CopiedAt    *time.Time `json:"copied_at"`
+	CopyProblem *string    `json:"copy_problem"`
+	Size        int64      `json:"size"` // backup side: bytes stored
 }
 
 func toBackupJSON(r store.BackupLinkRow) backupJSON {
-	out := backupJSON{ID: r.ID, Community: r.CommunityTitle, Status: r.Status, LastSeenAt: r.LastSeenAt, CreatedAt: r.CreatedAt.UTC(), ConnectedAt: r.ConnectedAt}
+	out := backupJSON{ID: r.ID, Community: r.CommunityTitle, Status: r.Status, LastSeenAt: r.LastSeenAt, CreatedAt: r.CreatedAt.UTC(), ConnectedAt: r.ConnectedAt,
+		CopiedAt: r.CopiedAt, CopyProblem: r.CopyProblem, Size: r.Size}
 	if r.ServerKey != nil {
 		out.Server = &serverJSON{Name: r.ServerName, URL: r.ServerURL}
 	}
@@ -174,7 +179,8 @@ func mountFederation(r chi.Router, backups *app.Backups, logger *slog.Logger) {
 			writeAppError(w, r, logger, err)
 			return
 		}
-		from, body, err := federation.Authenticate(w, r, key.Public().(ed25519.PublicKey), time.Now())
+		from, body, err := federation.Authenticate(w, r, key.Public().(ed25519.PublicKey), time.Now(),
+			func(from ed25519.PublicKey) int64 { return backups.BodyLimit(ctx, from, r.URL.Path) })
 		if err != nil {
 			writeError(w, r, http.StatusUnauthorized, CodeUnauthorized, "not signed for this server")
 			return
@@ -193,7 +199,7 @@ func mountFederation(r chi.Router, backups *app.Backups, logger *slog.Logger) {
 			logger.DebugContext(ctx, "answer another server", "error", err)
 		}
 	}
-	for _, path := range []string{app.PathCard, app.PathPair, app.PathHello} {
+	for _, path := range []string{app.PathCard, app.PathPair, app.PathHello, app.PathCopy} {
 		r.Post(path, handle)
 	}
 }

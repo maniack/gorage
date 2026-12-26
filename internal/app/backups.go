@@ -12,40 +12,58 @@ import (
 	"time"
 
 	"github.com/maniack/gorage/internal/federation"
+	"github.com/maniack/gorage/internal/media"
 	"github.com/maniack/gorage/internal/store"
 )
 
-// PairingTTL is how long a pairing code works.
-const PairingTTL = time.Hour
+const (
+	// PairingTTL is how long a pairing code works.
+	PairingTTL = time.Hour
+
+	DefaultCopyEvery   = time.Hour
+	DefaultMaxCopySize = 5 << 30
+)
 
 // Paths of the endpoints servers call on each other.
 const (
 	PathCard  = "/federation/v1/card"
 	PathPair  = "/federation/v1/pair"
 	PathHello = "/federation/v1/hello"
+	PathCopy  = "/federation/v1/copy"
 )
 
 // ServerConfig is how other servers and people see this one.
 type ServerConfig struct {
 	Name string // default: the host of URL
 	URL  string // the public origin; without it there is no federation
+	// CopyEvery is how often backups of this server's communities are renewed.
+	CopyEvery time.Duration
+	// MaxCopySize is how many bytes one community of another server may take here.
+	MaxCopySize int64
 }
 
 // Backups connects communities with backup servers (FEDERATION §3, §6).
 type Backups struct {
 	db     *store.DB
+	blobs  *media.Store
 	client *federation.Client
 	cfg    ServerConfig
 	logger *slog.Logger
 	now    func() time.Time
 }
 
-func NewBackups(db *store.DB, client *federation.Client, cfg ServerConfig, logger *slog.Logger) *Backups {
+func NewBackups(db *store.DB, blobs *media.Store, client *federation.Client, cfg ServerConfig, logger *slog.Logger) *Backups {
 	cfg.URL = strings.TrimRight(cfg.URL, "/")
 	if u, err := url.Parse(cfg.URL); err == nil && cfg.Name == "" {
 		cfg.Name = u.Hostname()
 	}
-	return &Backups{db: db, client: client, cfg: cfg, logger: logger, now: func() time.Time { return time.Now().UTC() }}
+	if cfg.CopyEvery <= 0 {
+		cfg.CopyEvery = DefaultCopyEvery
+	}
+	if cfg.MaxCopySize <= 0 {
+		cfg.MaxCopySize = DefaultMaxCopySize
+	}
+	return &Backups{db: db, blobs: blobs, client: client, cfg: cfg, logger: logger, now: func() time.Time { return time.Now().UTC() }}
 }
 
 // SetClock replaces the clock; for tests.

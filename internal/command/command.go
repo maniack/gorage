@@ -12,6 +12,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/maniack/gorage/internal/app"
 	"github.com/maniack/gorage/internal/fx"
 	"github.com/maniack/gorage/internal/store"
 )
@@ -40,6 +41,8 @@ func New(version string, out, errOut io.Writer) *cli.Command {
 		s.str("telegram-webhook-secret", "secret Telegram sends with webhook updates (secret: prefer GORAGE_TELEGRAM_WEBHOOK_SECRET)", "", &cfg.WebhookSecret),
 		s.str("public-url", "public origin of the app, e.g. https://market.example.org: webhook and Mini App buttons", "", &cfg.PublicURL),
 		s.str("server-name", "name other gorage servers and members of shared communities see; default: the host of --public-url", "", &cfg.ServerName),
+		s.duration("backup-interval", "how often copies on backup servers are renewed", app.DefaultCopyEvery, &cfg.BackupInterval),
+		s.integer("backup-max-size", "MiB one community of another server may take here", app.DefaultMaxCopySize>>20, &cfg.BackupMaxSizeMB),
 		s.duration("telegram-auth-ttl", "maximum age of Telegram sign-in data (auth_date)", 24*time.Hour, &cfg.TelegramAuthTTL),
 		s.int64s("admin-tg-ids", "Telegram user ids of instance admins (comma-separated in env)", &cfg.AdminTgIDs),
 		s.str("dev-users-file", "YAML file with dev sign-in identities (requires --dev)", "", &cfg.DevUsersFile),
