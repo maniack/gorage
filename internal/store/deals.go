@@ -101,7 +101,7 @@ func (db *DB) HalfConfirmedDeals(ctx context.Context, before time.Time, limit in
 	err := db.Gorm.WithContext(ctx).Raw(`
 		SELECT id FROM deals
 		WHERE status = 'reserved' AND (seller_confirmed_at IS NOT NULL OR buyer_confirmed_at IS NOT NULL)
-		  AND coalesce(seller_confirmed_at, buyer_confirmed_at) < ?
+		  AND coalesce(seller_confirmed_at, buyer_confirmed_at) < ? AND NOT listing_frozen(listing_id)
 		ORDER BY id LIMIT ?`, before, limit).Scan(&ids).Error
 	return ids, translate(err, "list half-confirmed deals")
 }

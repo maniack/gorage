@@ -279,7 +279,10 @@ func (s *Backups) receiveCopy(ctx context.Context, from ed25519.PublicKey, in co
 		return copyResponse{}, nil
 	}
 	missing, err := s.db.FinishCopy(ctx, l.ID, in.Complete, s.now())
-	return copyResponse{Missing: missing}, err
+	if err != nil || len(missing) > 0 {
+		return copyResponse{Missing: missing}, err
+	}
+	return copyResponse{}, s.rememberPeople(ctx, l.ID)
 }
 
 func (s *Backups) keep(ctx context.Context, linkID int64, it copyItem) error {
@@ -311,7 +314,7 @@ func (s *Backups) removeFiles(ctx context.Context, keys []string) {
 func (s *Backups) Cleanup(ctx context.Context) error {
 	keys, err := s.db.DropReplacedItems(ctx, s.now().Add(-keepReplaced))
 	s.removeFiles(ctx, keys)
-	return err
+	return errors.Join(err, s.db.DeleteExpiredRescueSessions(ctx, s.now()))
 }
 
 // DeleteCopy frees the space of a backup that is over. Only then: while

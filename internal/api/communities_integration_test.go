@@ -28,6 +28,7 @@ const (
 
 type community struct {
 	ID           int64  `json:"id"`
+	Moved        bool   `json:"moved"`
 	Slug         string `json:"slug"`
 	Title        string `json:"title"`
 	InvitePolicy string `json:"invite_policy"`

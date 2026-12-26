@@ -433,7 +433,7 @@ func TestExportOfUnknownCommunity(t *testing.T) {
 // this test until somebody decides whether people would miss it.
 var notExported = map[string]string{
 	"users":               "id tg_photo_url bot_started banned_at avatar_consent avatar_key", // the last two travel as the avatar
-	"communities":         "id",
+	"communities":         "id term lead lead_by_owner moved_to moved_at",
 	"memberships":         "community_id",
 	"listings":            "id search visibility",
 	"listing_communities": "listing_id community_id",
@@ -447,7 +447,7 @@ var notExported = map[string]string{
 	"mod_journal":         "id community_id",
 }
 
-var notExportedTables = "sessions invites favorites outbox job_runs tg_updates fx_rates goose_db_version server_identity servers backup_links backup_sent backup_items rescuers"
+var notExportedTables = "sessions invites favorites outbox job_runs tg_updates fx_rates goose_db_version server_identity servers backup_links backup_sent backup_items rescuers kept_people lead_claims server_uptime recovery_requests rescue_sessions"
 
 func TestEveryColumnIsAccountedFor(t *testing.T) {
 	s := empty(t)

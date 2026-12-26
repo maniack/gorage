@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/maniack/gorage/internal/app"
+	"github.com/maniack/gorage/internal/store"
 )
 
 // Error codes are part of the API contract (DESIGN §6); clients switch on them.
@@ -27,6 +28,8 @@ const (
 	CodeInviteUnavailable = "invite_unavailable"
 	// CodeServerUnreachable: the other gorage server does not answer.
 	CodeServerUnreachable = "server_unreachable"
+	// CodeMoved: another server leads the community; here it is read-only.
+	CodeMoved = "community_moved"
 	// CodeQuotaExhausted: the member has no invites left in the quota window.
 	CodeQuotaExhausted = "invite_quota_exhausted"
 )
@@ -51,6 +54,8 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, code, messag
 func writeAppError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err error) {
 	var verr *app.ValidationError
 	switch {
+	case store.IsMoved(err):
+		writeError(w, r, http.StatusConflict, CodeMoved, "the community has moved to another server")
 	case errors.As(err, &verr):
 		writeError(w, r, http.StatusUnprocessableEntity, CodeValidation, verr.Error())
 	case errors.Is(err, app.ErrUnauthorized):

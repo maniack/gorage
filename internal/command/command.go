@@ -100,6 +100,7 @@ func New(version string, out, errOut io.Writer) *cli.Command {
 			migrateCommand(&cfg, requireDB, out, func() *slog.Logger { return logger }),
 			communityCommand(&cfg, requireDB, os.Stdin, out, func() *slog.Logger { return logger }),
 			rescueKeyCommand(out),
+			rescueCommand(os.Stdin, out),
 			devCommand(&cfg, requireDB, func() *slog.Logger { return logger }),
 			{
 				Name:   "config-check",

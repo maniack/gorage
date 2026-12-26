@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"filippo.io/age"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/maniack/gorage/internal/media"
 	"github.com/maniack/gorage/internal/portable"
+	"github.com/maniack/gorage/internal/rescue"
 	"github.com/maniack/gorage/internal/store"
 )
 
@@ -28,6 +30,7 @@ func rescueKeyCommand(out io.Writer) *cli.Command {
 			Name:      "create",
 			Usage:     "write a new secret key to FILE and print its public key",
 			ArgsUsage: "FILE",
+			Flags:     []cli.Flag{&cli.StringFlag{Name: "server", Usage: "code of the main server, shown on the community's Backup page; lets the program recognise its copies later"}},
 			Action: func(_ context.Context, cmd *cli.Command) error {
 				if cmd.Args().Len() != 1 {
 					return errors.New("give one file name for the key")
@@ -41,7 +44,11 @@ func rescueKeyCommand(out io.Writer) *cli.Command {
 				if err != nil {
 					return fmt.Errorf("create key file: %w", err)
 				}
-				_, err = fmt.Fprintf(f, "# gorage rescue key: opens community exports. Keep it secret and do not lose it.\n# public key: %s\n%s\n", key.Recipient(), key)
+				server := ""
+				if s := strings.TrimSpace(cmd.String("server")); s != "" {
+					server = serverComment + rescue.Printable(s) + "\n"
+				}
+				_, err = fmt.Fprintf(f, "# gorage rescue key: opens community exports. Keep it secret and do not lose it.\n# public key: %s\n%s%s\n", key.Recipient(), server, key)
 				if err := errors.Join(err, f.Close()); err != nil {
 					return fmt.Errorf("write key file: %w", err)
 				}

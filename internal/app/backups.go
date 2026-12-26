@@ -14,6 +14,7 @@ import (
 	"github.com/maniack/gorage/internal/federation"
 	"github.com/maniack/gorage/internal/media"
 	"github.com/maniack/gorage/internal/store"
+	tgauth "github.com/maniack/gorage/internal/telegram/auth"
 )
 
 const (
@@ -40,6 +41,9 @@ type ServerConfig struct {
 	CopyEvery time.Duration
 	// MaxCopySize is how many bytes one community of another server may take here.
 	MaxCopySize int64
+	// BotID is the number in the bot's token; 0 without a bot. Switching
+	// needs one: it is Telegram that proves who did it.
+	BotID int64
 }
 
 // Backups connects communities with backup servers (FEDERATION §3, §6).
@@ -50,6 +54,8 @@ type Backups struct {
 	cfg    ServerConfig
 	logger *slog.Logger
 	now    func() time.Time
+	// Telegram's key, except in tests.
+	proofKey ed25519.PublicKey
 }
 
 func NewBackups(db *store.DB, blobs *media.Store, client *federation.Client, cfg ServerConfig, logger *slog.Logger) *Backups {
@@ -63,11 +69,17 @@ func NewBackups(db *store.DB, blobs *media.Store, client *federation.Client, cfg
 	if cfg.MaxCopySize <= 0 {
 		cfg.MaxCopySize = DefaultMaxCopySize
 	}
-	return &Backups{db: db, blobs: blobs, client: client, cfg: cfg, logger: logger, now: func() time.Time { return time.Now().UTC() }}
+	return &Backups{db: db, blobs: blobs, client: client, cfg: cfg, logger: logger, proofKey: tgauth.TelegramKey, now: func() time.Time { return time.Now().UTC() }}
 }
 
 // SetClock replaces the clock; for tests.
 func (s *Backups) SetClock(now func() time.Time) { s.now = now }
+
+// SetProofKey replaces Telegram's key; for tests.
+func (s *Backups) SetProofKey(key ed25519.PublicKey) { s.proofKey = key }
+
+// SetBotID replaces the bot; for tests.
+func (s *Backups) SetBotID(id int64) { s.cfg.BotID = id }
 
 func (s *Backups) Enabled() bool { return s.cfg.URL != "" }
 
@@ -130,6 +142,9 @@ func (s *Backups) Request(ctx context.Context, p Principal, communityID int64) (
 		if r.Status == store.LinkRequested || r.Status == store.LinkApproved || r.Status == store.LinkOffered {
 			return store.BackupLinkRow{}, ErrConflict // finish that one first
 		}
+	}
+	if c.MovedTo != nil {
+		return store.BackupLinkRow{}, ErrConflict
 	}
 	uid, err := s.db.CommunityUID(ctx, communityID)
 	if err != nil {
@@ -233,6 +248,9 @@ func (s *Backups) Disconnect(ctx context.Context, p Principal, id int64) error {
 	err := s.change(ctx, id, func(l *store.BackupLink) error {
 		if l.Status == store.LinkDisconnected {
 			return nil
+		}
+		if l.Status == store.LinkLeading || l.Status == store.LinkMoved {
+			return ErrConflict // people still need what it holds
 		}
 		l.Status, l.DisconnectedAt, l.SecretHash, l.SecretExpires, peer = store.LinkDisconnected, &now, nil, nil, l.ServerKey
 		return nil

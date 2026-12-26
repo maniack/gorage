@@ -24,6 +24,7 @@ type communityJSON struct {
 	// The caller's invite quota; only on a single community, null when no
 	// quota applies to the caller.
 	Invites *allowanceJSON `json:"invites,omitempty"`
+	Moved   bool           `json:"moved"` // another server leads it; read-only here
 }
 
 type allowanceJSON struct {
@@ -42,7 +43,7 @@ type membershipJSON struct {
 func toCommunityJSON(c store.Community, members int, m *store.Membership) communityJSON {
 	out := communityJSON{
 		ID: c.ID, Slug: c.Slug, Title: c.Title, Description: c.Description,
-		InvitePolicy: c.InvitePolicy, InviteQuota: c.InviteQuota, MemberCount: members, CreatedAt: c.CreatedAt.UTC(),
+		InvitePolicy: c.InvitePolicy, InviteQuota: c.InviteQuota, MemberCount: members, CreatedAt: c.CreatedAt.UTC(), Moved: c.MovedTo != nil,
 	}
 	if m != nil {
 		out.Membership = &membershipJSON{Role: m.Role, Status: m.Status, JoinedAt: m.JoinedAt.UTC()}

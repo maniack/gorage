@@ -20,6 +20,8 @@ const (
 	LinkAccepted     = "accepted"
 	LinkConnected    = "connected"
 	LinkDisconnected = "disconnected"
+	LinkLeading      = "leading" // backup side: this server leads now
+	LinkMoved        = "moved"   // main side: that server leads now
 )
 
 // ServerIdentity is this server's own key and current card data.
@@ -59,6 +61,9 @@ type BackupLink struct {
 	DisconnectedAt *time.Time
 	CopiedAt       *time.Time
 	CopyProblem    *string
+	Term           int64
+	Lead           json.RawMessage
+	LeadByOwner    bool
 }
 
 // BackupLinkRow is a link with the server's current card data.
@@ -122,7 +127,7 @@ func (db *DB) SaveServer(ctx context.Context, s Server) error {
 func (db *DB) LinkedServers(ctx context.Context) ([]Server, error) {
 	var out []Server
 	err := db.Gorm.WithContext(ctx).Raw(`SELECT * FROM servers s WHERE EXISTS (
-		SELECT 1 FROM backup_links b WHERE b.server_key = s.key AND b.status IN ('offered', 'accepted', 'connected')) ORDER BY s.created_at, s.key`).Scan(&out).Error
+		SELECT 1 FROM backup_links b WHERE b.server_key = s.key AND b.status IN ('offered', 'accepted', 'connected', 'leading', 'moved')) ORDER BY s.created_at, s.key`).Scan(&out).Error
 	return out, translate(err, "list linked servers")
 }
 
@@ -166,7 +171,7 @@ func (db *DB) SaveBackupLink(ctx context.Context, l BackupLink) error {
 
 // CommunityBackups are a community's links on the main side.
 func (db *DB) CommunityBackups(ctx context.Context, communityID int64) ([]BackupLinkRow, error) {
-	return db.linkRows(ctx, `WHERE b.community_id = ? ORDER BY b.id`, communityID)
+	return db.linkRows(ctx, `WHERE b.side = 'main' AND b.community_id = ? ORDER BY b.id`, communityID)
 }
 
 // KeptBackups are the communities this server keeps for others.
@@ -192,7 +197,7 @@ func (db *DB) LiveLinks(ctx context.Context, key []byte, lock bool) ([]BackupLin
 	if lock {
 		g = g.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
-	err := g.Where("server_key = ? AND status IN ('offered', 'accepted', 'connected')", key).Order("id").Find(&out).Error
+	err := g.Where("server_key = ? AND status IN ('offered', 'accepted', 'connected', 'leading', 'moved')", key).Order("id").Find(&out).Error
 	return out, translate(err, "list live links")
 }
 

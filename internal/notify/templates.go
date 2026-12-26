@@ -32,6 +32,8 @@ const (
 	ListingHidden = "listing_hidden"
 
 	SuspiciousActivity = "suspicious_activity"
+
+	LeadClaim = "lead_claim" // to the owner: another server says it is the main one
 )
 
 // Spec describes a template: its sample data (used by tests to render every
@@ -97,6 +99,12 @@ func init() {
 			return map[string]any{"Community": "Maple House", "CommunityID": 7, "Target": "«Oak chairs»", "Reason": "Looks like a scam"}
 		},
 		Path: func(d map[string]any) string { return fmt.Sprintf("/communities/%v?tab=moderation", d["CommunityID"]) },
+	}
+	Specs[LeadClaim] = Spec{
+		Sample: func() map[string]any {
+			return map[string]any{"Community": "Maple House", "CommunityID": 7, "Server": "Bob's server"}
+		},
+		Path: func(d map[string]any) string { return fmt.Sprintf("/communities/%v?tab=backups", d["CommunityID"]) },
 	}
 	Specs[SuspiciousActivity] = Spec{
 		Sample: func() map[string]any {

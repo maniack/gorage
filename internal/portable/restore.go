@@ -360,7 +360,7 @@ func (in *restorer) insertListings(ctx context.Context) error {
 			in.existing[l.UID] = true
 		}
 		in.listings[l.UID] = v
-		if err := in.exec(ctx, "listing community", `INSERT INTO listing_communities (listing_id, community_id) VALUES ($1, $2)`, v, in.community); err != nil {
+		if err := in.exec(ctx, "listing community", `INSERT INTO listing_communities (listing_id, community_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, v, in.community); err != nil {
 			return err
 		}
 		in.sum.Listings++

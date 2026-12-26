@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"filippo.io/age"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/maniack/gorage/internal/media"
 	"github.com/maniack/gorage/internal/store"
@@ -59,6 +60,15 @@ type Index struct {
 	People    []Identity     `json:"people"`
 	Members   []Member       `json:"members"`
 	Journal   []JournalEntry `json:"journal"`
+	Rescuers  []Rescuer      `json:"rescuers"`
+	Term      int64          `json:"term"` // how many times the main server has changed
+}
+
+// Rescuer may switch the main server and holds a rescue key.
+type Rescuer struct {
+	User       string     `json:"user" db:"user"`
+	Recipient  *string    `json:"recipient" db:"recipient"`
+	KeyAddedAt *time.Time `json:"key_added_at" db:"key_added_at"`
 }
 
 // Identity is how the backup recognises somebody who signs in.
@@ -117,6 +127,9 @@ func Items(ctx context.Context, db *store.DB, blobs *media.Store, communityID in
 	for _, uid := range order {
 		index.People = append(index.People, Identity{UID: uid, TgID: people[uid].User.TgID})
 	}
+	if index.Rescuers, index.Term, err = readRescuers(ctx, db, communityID); err != nil {
+		return nil, err
+	}
 	if err := add(IndexItem, index); err != nil {
 		return nil, err
 	}
@@ -150,6 +163,17 @@ func Items(ctx context.Context, db *store.DB, blobs *media.Store, communityID in
 		out = append(out, Item{Name: name, Digest: sum[:], Load: func(ctx context.Context) ([]byte, error) { return readBlob(ctx, blobs, f.key) }})
 	}
 	return out, nil
+}
+
+func readRescuers(ctx context.Context, db *store.DB, communityID int64) (out []Rescuer, term int64, err error) {
+	err = pgx.BeginFunc(ctx, db.Pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT term FROM communities WHERE id = $1`, communityID).Scan(&term); err != nil {
+			return fmt.Errorf("read term: %w", err)
+		}
+		out, err = rows[Rescuer](ctx, tx, `SELECT u.uid::text AS "user", r.recipient, r.key_added_at FROM rescuers r JOIN users u ON u.id = r.user_id WHERE r.community_id = $1 ORDER BY 1`, communityID)
+		return err
+	})
+	return out, term, err
 }
 
 // split sorts the document by person; outsiders get nothing.
@@ -233,21 +257,27 @@ func Seal(community, name string, data []byte, server ed25519.PrivateKey, to []a
 	return buf.Bytes(), nil
 }
 
-// Unseal opens a locked item and checks that the main server made it, as this
-// item of this community. It returns the content and when it was sealed.
-func Unseal(community, name string, locked []byte, server ed25519.PublicKey, keys ...age.Identity) ([]byte, time.Time, error) {
+// OpenItem decrypts a locked item. The result still carries the main server's
+// signature, so that it can be passed on and checked again.
+func OpenItem(name string, locked []byte, keys ...age.Identity) ([]byte, error) {
 	dec, err := age.Decrypt(bytes.NewReader(locked), keys...)
 	if err != nil {
-		return nil, time.Time{}, fmt.Errorf("open %s: %w", name, err)
+		return nil, fmt.Errorf("open %s: %w", name, err)
 	}
-	plain, err := io.ReadAll(io.LimitReader(dec, int64(itemHeader+MaxItem)+1))
+	opened, err := io.ReadAll(io.LimitReader(dec, int64(itemHeader+MaxItem)+1))
 	if err != nil {
-		return nil, time.Time{}, fmt.Errorf("open %s: %w", name, err)
+		return nil, fmt.Errorf("open %s: %w", name, err)
 	}
-	if len(plain) < itemHeader || len(plain) > itemHeader+MaxItem || !bytes.HasPrefix(plain, []byte(itemMagic)) {
+	return opened, nil
+}
+
+// CheckOpened checks that the main server made this item of this community,
+// and returns its content and when it was sealed.
+func CheckOpened(community, name string, opened []byte, server ed25519.PublicKey) ([]byte, time.Time, error) {
+	if len(opened) < itemHeader || len(opened) > itemHeader+MaxItem || !bytes.HasPrefix(opened, []byte(itemMagic)) {
 		return nil, time.Time{}, fmt.Errorf("open %s: %w", name, ErrBadFile)
 	}
-	sig, rest := plain[len(itemMagic):len(itemMagic)+ed25519.SignatureSize], plain[len(itemMagic)+ed25519.SignatureSize:]
+	sig, rest := opened[len(itemMagic):len(itemMagic)+ed25519.SignatureSize], opened[len(itemMagic)+ed25519.SignatureSize:]
 	at, data := binary.BigEndian.Uint64(rest), rest[8:]
 	if !ed25519.Verify(server, itemDigest(community, name, at, data), sig) {
 		return nil, time.Time{}, fmt.Errorf("open %s: not signed by the main server", name)

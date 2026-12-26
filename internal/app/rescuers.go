@@ -7,6 +7,7 @@ import (
 
 	"filippo.io/age"
 
+	"github.com/maniack/gorage/internal/federation"
 	"github.com/maniack/gorage/internal/store"
 )
 
@@ -78,4 +79,13 @@ func (s *Backups) SetRescueKey(ctx context.Context, p Principal, communityID int
 		}
 		return err
 	})
+}
+
+// ServerCode identifies this server to a rescuer's program.
+func (s *Backups) ServerCode(ctx context.Context) (string, error) {
+	key, _, err := s.Self(ctx)
+	if err != nil {
+		return "", err
+	}
+	return federation.Fingerprint(publicKey(key)), nil
 }

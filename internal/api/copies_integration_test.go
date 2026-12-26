@@ -120,7 +120,11 @@ func (s *twoServers) unseal(name string, k *age.HybridIdentity, dst any) {
 		s.main.t.Fatal(err)
 	}
 	community := column[string](s.main.testAPI, `SELECT uid::text FROM communities WHERE id = ?`, s.main.cid)[0]
-	data, _, err := portable.Unseal(community, name, s.item(name), key.Public().(ed25519.PublicKey), k)
+	opened, err := portable.OpenItem(name, s.item(name), k)
+	if err != nil {
+		s.main.t.Fatal(err)
+	}
+	data, _, err := portable.CheckOpened(community, name, opened, key.Public().(ed25519.PublicKey))
 	if err != nil {
 		s.main.t.Fatal(err)
 	}

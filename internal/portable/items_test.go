@@ -8,6 +8,15 @@ import (
 	"filippo.io/age"
 )
 
+// unseal is what the rescuer's program does.
+func unseal(community, name string, locked []byte, server ed25519.PublicKey, key age.Identity) ([]byte, time.Time, error) {
+	opened, err := OpenItem(name, locked, key)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	return CheckOpened(community, name, opened, server)
+}
+
 func TestSealedItems(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(nil)
 	if err != nil {
@@ -35,7 +44,7 @@ func TestSealedItems(t *testing.T) {
 		return data
 	}
 	good := seal(priv)
-	data, when, err := Unseal("maple", "person:a", good, pub, owner)
+	data, when, err := unseal("maple", "person:a", good, pub, owner)
 	if err != nil || string(data) != "hello" || !when.Equal(at) {
 		t.Fatalf("%q %v %v", data, when, err)
 	}
@@ -50,7 +59,7 @@ func TestSealedItems(t *testing.T) {
 		{"another key", "maple", "person:a", good, stranger},
 		{"a cut item", "maple", "person:a", good[:len(good)-1], owner},
 	} {
-		if _, _, err := Unseal(c.community, c.name, c.data, pub, c.key); err == nil {
+		if _, _, err := unseal(c.community, c.name, c.data, pub, c.key); err == nil {
 			t.Errorf("%s was opened", c.what)
 		}
 	}

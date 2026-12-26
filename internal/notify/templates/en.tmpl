@@ -42,3 +42,6 @@
 
 {{define "bot_welcome"}}{{if .InviteCode}}You have been invited to a community on Garage Sale. Open the invite to join.{{else}}Welcome to Garage Sale! Notifications about your listings, messages and deals will arrive here.{{end}}{{end}}
 {{define "bot_welcome.button"}}{{if .InviteCode}}Open the invite{{else}}Open Garage Sale{{end}}{{end}}
+
+{{define "lead_claim"}}“{{.Server}}” says it is now the main server of <b>{{.Community}}</b>, by your or a rescuer's decision. This server keeps working until you confirm. If it was not you, refuse.{{end}}
+{{define "lead_claim.button"}}Decide{{end}}

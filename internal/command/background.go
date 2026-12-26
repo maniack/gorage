@@ -85,6 +85,8 @@ func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, b
 			_, err := db.Pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at < now()`)
 			return err
 		}},
+		// Whether this server was running when another one took the lead.
+		{Name: "uptime", Every: time.Minute, Run: func(ctx context.Context) error { return db.Beat(ctx, time.Now().UTC()) }},
 		{Name: "deal-autoconfirm", Every: 15 * time.Minute, Run: func(ctx context.Context) error {
 			n, err := deals.AutoCompleteDue(ctx)
 			if n > 0 {

@@ -61,7 +61,7 @@ func (db *DB) SetRescueKey(ctx context.Context, communityID, userID int64, recip
 // DueCopies are connected backups whose last complete copy is older than before.
 func (db *DB) DueCopies(ctx context.Context, before time.Time) ([]BackupLink, error) {
 	var out []BackupLink
-	err := db.Gorm.WithContext(ctx).Where("side = 'main' AND status = 'connected' AND (copied_at IS NULL OR copied_at < ?)", before).Order("copied_at NULLS FIRST, id").Find(&out).Error
+	err := db.Gorm.WithContext(ctx).Where("side = 'main' AND status = 'connected' AND (copied_at IS NULL OR copied_at < ?) AND NOT community_moved(community_id)", before).Order("copied_at NULLS FIRST, id").Find(&out).Error
 	return out, translate(err, "list due copies")
 }
 

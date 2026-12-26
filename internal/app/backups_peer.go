@@ -122,6 +122,8 @@ func (s *Backups) probe(ctx context.Context, key ed25519.PrivateKey, c federatio
 type hello struct {
 	Card  federation.SignedCard `json:"card"`
 	Links []helloLink           `json:"links"`
+	// Proofs of who leads the communities we share, passed on as they are.
+	Leads []json.RawMessage `json:"leads,omitempty"`
 }
 
 type helloLink struct {
@@ -161,8 +163,19 @@ func (s *Backups) hello(ctx context.Context, to []byte) (hello, error) {
 	for _, l := range links {
 		out.Links = append(out.Links, helloLink{Community: l.CommunityUID, Side: l.Side, Status: l.Status})
 	}
-	return out, nil
+	refused, err := s.db.RefusedLeads(ctx, to)
+	if err != nil {
+		return hello{}, err
+	}
+	for _, uid := range refused {
+		out.Links = append(out.Links, helloLink{Community: uid, Side: store.SideMain, Status: leadRefused})
+	}
+	out.Leads, err = s.db.LeadsFor(ctx, to)
+	return out, err
 }
+
+// leadRefused: the owner told us that the other server does not lead.
+const leadRefused = "refused"
 
 // learn applies what a known server said about itself and our links.
 func (s *Backups) learn(ctx context.Context, key ed25519.PrivateKey, known store.Server, in hello) error {
@@ -183,7 +196,7 @@ func (s *Backups) learn(ctx context.Context, key ed25519.PrivateKey, known store
 		theirs[l] = true
 	}
 	now := s.now()
-	return s.db.InTx(ctx, func(tx *store.DB) error {
+	err = s.db.InTx(ctx, func(tx *store.DB) error {
 		if err := s.saveCard(ctx, tx, card, in.Card); err != nil {
 			return err
 		}
@@ -195,6 +208,14 @@ func (s *Backups) learn(ctx context.Context, key ed25519.PrivateKey, known store
 			has := func(side, status string) bool { return theirs[helloLink{l.CommunityUID, side, status}] }
 			before := l.Status
 			switch {
+			case l.Status == store.LinkLeading && has(store.SideMain, leadRefused):
+				s.logger.WarnContext(ctx, "the owner refused the switch; stepping down", "server", card.Name)
+				if err := tx.StepDown(ctx, l, now); err != nil {
+					return err
+				}
+				continue
+			case l.Status == store.LinkLeading || l.Status == store.LinkMoved:
+				// Settled, whatever a server restored from an old backup says.
 			case l.Side == store.SideBackup && has(store.SideMain, store.LinkConnected):
 				if l.Status != store.LinkConnected {
 					l.Status, l.ConnectedAt = store.LinkConnected, &now
@@ -202,7 +223,7 @@ func (s *Backups) learn(ctx context.Context, key ed25519.PrivateKey, known store
 			case l.Side == store.SideBackup && has(store.SideMain, store.LinkOffered):
 				// The owner has not entered the reply code yet, or this was
 				// sent just before they did.
-			case l.Side == store.SideMain && (l.Status == store.LinkOffered || has(store.SideBackup, store.LinkAccepted) || has(store.SideBackup, store.LinkConnected)):
+			case l.Side == store.SideMain && (l.Status == store.LinkOffered || has(store.SideBackup, store.LinkAccepted) || has(store.SideBackup, store.LinkConnected) || has(store.SideBackup, store.LinkLeading)):
 			default:
 				l.Status, l.DisconnectedAt = store.LinkDisconnected, &now
 			}
@@ -216,6 +237,16 @@ func (s *Backups) learn(ctx context.Context, key ed25519.PrivateKey, known store
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	for _, raw := range in.Leads {
+		if err := s.learnLead(ctx, publicKey(key), raw); err != nil {
+			// One bad proof must not hide the others.
+			s.logger.WarnContext(ctx, "a switch was not accepted", "from", card.Name, "error", err)
+		}
+	}
+	return nil
 }
 
 // GreetAll says hello to every connected server; an hourly job.

@@ -93,6 +93,11 @@ func (s *Backups) Accept(ctx context.Context, p Principal, code string, accept b
 	if err != nil || !main.Key.Equal(inv.Key) {
 		return Offer{}, ErrServerUnreachable
 	}
+	if here, err := s.db.CommunityExists(ctx, resp.CommunityUID); err != nil {
+		return Offer{}, err
+	} else if here {
+		return Offer{}, invalid("code", "this server has or had this community itself")
+	}
 	offer := Offer{CommunityTitle: resp.Title, Members: resp.Members, Server: main}
 	if !accept {
 		return offer, nil

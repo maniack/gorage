@@ -112,6 +112,9 @@ func mountAPI(r chi.Router, h *handlers) {
 	r.With(h.optionalUser).Get("/invites/{code}", h.previewInvite)
 	r.Get("/photos/{pid}/{size}", h.servePhoto)
 	r.Get("/avatars/{uid}", h.serveAvatar)
+	if h.backups != nil && h.backups.Enabled() {
+		h.mountRescue(r)
+	}
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Delete("/auth/session", h.signOut)
@@ -147,6 +150,14 @@ func mountAPI(r chi.Router, h *handlers) {
 			r.Put("/communities/{id}/rescuers/{userID}", h.setRescuer)
 			r.Delete("/communities/{id}/rescuers/{userID}", h.setRescuer)
 			r.Put("/communities/{id}/rescue-key", h.setRescueKey)
+			r.Get("/communities/{id}/moved", h.communityMoved)
+			r.Get("/communities/{id}/lead-claim", h.leadClaim)
+			r.Post("/communities/{id}/lead-claim", h.decideLeadClaim)
+			r.Get("/kept", h.keptCommunities)
+			r.Post("/kept/{id}/lead", h.takeLead)
+			r.Post("/kept/{id}/recover", h.askRecovery)
+			r.Get("/kept/{id}/recoveries", h.listRecoveries)
+			r.Post("/kept/{id}/rescue-code", h.rescueCode)
 			r.Get("/server/backups", h.serverBackups)
 			r.Post("/server/backups", h.acceptBackup)
 		}

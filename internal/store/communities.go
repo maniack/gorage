@@ -17,6 +17,7 @@ type Community struct {
 	InviteQuota  bool
 	CreatedBy    int64
 	CreatedAt    time.Time
+	MovedTo      []byte // the key of the server that leads it now; nil: this one
 }
 
 // Membership mirrors the memberships table.

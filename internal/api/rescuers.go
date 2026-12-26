@@ -28,7 +28,13 @@ func (h *handlers) listRescuers(w http.ResponseWriter, r *http.Request) {
 		x.KeyAddedAt = utcPtr(x.KeyAddedAt)
 		out = append(out, rescuerJSON(x))
 	}
-	writeJSON(w, r, http.StatusOK, map[string]any{"rescuers": out})
+	code, err := h.backups.ServerCode(r.Context())
+	if err != nil {
+		writeAppError(w, r, h.logger, err)
+		return
+	}
+	// server_code goes into the key file, to recognise this server's copies.
+	writeJSON(w, r, http.StatusOK, map[string]any{"rescuers": out, "server_code": code})
 }
 
 // PUT and DELETE /communities/{id}/rescuers/{userID}
