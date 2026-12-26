@@ -129,6 +129,23 @@ describe('identity privacy', () => {
     expect(wrapper.find(byTestId('save-name')).exists()).toBe(false)
   })
 
+  it('turns the photo switch off for good when the photo is gone', async () => {
+    const me = { id: 2, tg_id: 100002, tg_username: null, display_name: 'Boris', name_custom: true, avatar_url: null, avatar_consent: false, preferred_currency: 'EUR', language: 'en', bot_started: true, is_admin: false, created_at: '' }
+    let photo = true
+    const { wrapper } = await mountAt('/settings', {
+      'GET /api/v1/me': () => [200, { ...me, has_telegram_photo: photo }],
+      'PATCH /api/v1/me': () => ((photo = false), [422, { error: { code: 'validation_failed', message: 'x' } }]),
+    })
+    const box = () => wrapper.find(byTestId('avatar-consent')).find('input')
+    await vi.waitFor(() => expect(box().exists()).toBe(true))
+    expect(box().attributes('disabled')).toBeUndefined()
+    await box().setValue(true)
+    await flushPromises()
+    expect(wrapper.text()).toContain('The photo could not be loaded from Telegram.')
+    expect(box().attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('Telegram shows us no photo')
+  })
+
   it('tells ordinary members why they see only part of the tree', async () => {
     const community: Community = {
       id: 7,

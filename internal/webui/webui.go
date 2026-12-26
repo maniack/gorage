@@ -26,7 +26,7 @@ const (
 	// Vite puts content-hashed files here; any change produces a new name.
 	assetsDir = "assets/"
 
-	cacheImmutable = "public, max-age=31536000, immutable"
+	cacheImmutable  = "public, max-age=31536000, immutable"
 	cacheRevalidate = "no-cache"
 	// The SPA entry names the files of the current release. Telegram's web
 	// views are lax about revalidation, so they may not keep it at all.

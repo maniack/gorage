@@ -16,7 +16,7 @@ const ui = useUiStore()
 const { t } = useI18n()
 const names: Record<Locale, string> = { ru: 'Русский', en: 'English' }
 const themeIcons: Record<Theme, string> = { system: mdiMonitor, light: mdiWhiteBalanceSunny, dark: mdiWeatherNight }
-const failed = ref(false)
+const failed = ref('')
 const cfg = useConfigStore()
 void cfg.load().catch(() => undefined)
 const startLink = computed(() => (cfg.config?.telegram_bot_username ? botLink(cfg.config.telegram_bot_username) : null))
@@ -24,13 +24,13 @@ function openBot(e: MouseEvent) {
   if (startLink.value && openTelegram(startLink.value)) e.preventDefault()
 }
 
-async function patch(p: Parameters<typeof auth.updateMe>[0]) {
-  failed.value = false
+async function patch(p: Parameters<typeof auth.updateMe>[0], message = t('errors.generic')) {
+  failed.value = ''
   try {
     await auth.updateMe(p)
     ui.notify(t('settings.saved'))
   } catch {
-    failed.value = true
+    failed.value = message
   }
 }
 
@@ -57,7 +57,10 @@ const savingAvatar = ref(false)
 async function setAvatar(on: boolean | null) {
   savingAvatar.value = true
   try {
-    await patch({ avatar_consent: !!on })
+    await patch({ avatar_consent: !!on }, t('settings.avatarFailed'))
+    // The photo may have disappeared since the page was opened: show what the
+    // server knows now instead of a switch that keeps failing.
+    if (failed.value) await auth.refreshMe().catch(() => undefined)
   } finally {
     savingAvatar.value = false
   }
@@ -73,7 +76,7 @@ const currency = computed({
 
 <template>
   <h1 class="text-h5 mb-4">{{ $t('nav.settings') }}</h1>
-  <v-alert v-if="failed" type="error" variant="tonal" class="mb-4">{{ $t('errors.generic') }}</v-alert>
+  <v-alert v-if="failed" type="error" variant="tonal" class="mb-4">{{ failed }}</v-alert>
 
   <v-card class="mb-4" :title="$t('settings.account')">
     <v-list-item v-if="auth.me" class="pb-4" data-testid="account">

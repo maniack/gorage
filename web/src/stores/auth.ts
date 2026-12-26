@@ -6,6 +6,7 @@ import { miniAppLaunch } from '../telegram/miniapp'
 import { useUiStore } from './ui'
 
 const TOKEN_KEY = 'gorage.session'
+const LAUNCH_KEY = 'gorage.signedInWith' // the Mini App launch data last used
 
 function readToken(): string | null {
   try {
@@ -31,6 +32,8 @@ export const useAuthStore = defineStore('auth', () => {
   const me = ref<Me | null>(null)
   const banned = ref(false)
   const api = createApiClient(() => token.value, { onUnauthorized: () => clear() })
+  // Signing in must not send, or lose, the session it is about to replace.
+  const anonymous = createApiClient(() => null)
   let loading: Promise<void> | null = null
 
   const signedIn = computed(() => me.value !== null)
@@ -75,17 +78,23 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // In a Mini App the Telegram account is authoritative: a stored session of
-  // another account (or none) is replaced by one from initData.
+  // In a Mini App the Telegram account is authoritative, and every launch
+  // signs in anew (DESIGN §5): that is how a changed username or photo gets
+  // here. A page reload within the launch keeps the session.
   async function loadSession() {
     await loadMe()
     const tma = miniAppLaunch()
-    if (!tma?.initData || (me.value && me.value.tg_id === tma.userId)) return
+    if (!tma?.initData) return
+    const same = me.value !== null && me.value.tg_id === tma.userId
+    if (same && sessionStorage.getItem(LAUNCH_KEY) === tma.initData) return
     try {
       await signInWebApp(tma.initData)
+      sessionStorage.setItem(LAUNCH_KEY, tma.initData)
     } catch (e) {
       if (!(e instanceof ApiError)) throw e
-      // banned or rejected: the sign-in page explains
+      // Banned, expired or offline. One's own stored session still counts;
+      // someone else's must not be shown, and the sign-in page explains.
+      if (!same) clear()
     }
   }
 
@@ -108,10 +117,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const devUsers = () => api.get<{ users: DevUser[] }>('/dev/users').then((r) => r.users)
-  const signInDev = (tgId: number) => handleSignIn(api.post<Session>('/auth/dev', { tg_id: tgId }))
+  const signInDev = (tgId: number) => handleSignIn(anonymous.post<Session>('/auth/dev', { tg_id: tgId }))
   // The widget's fields are posted as is: the signature covers them all.
-  const signInWidget = (fields: Record<string, string>) => handleSignIn(api.post<Session>('/auth/telegram/widget', fields))
-  const signInWebApp = (initData: string) => handleSignIn(api.post<Session>('/auth/telegram/webapp', { init_data: initData }))
+  const signInWidget = (fields: Record<string, string>) => handleSignIn(anonymous.post<Session>('/auth/telegram/widget', fields))
+  const signInWebApp = (initData: string) => handleSignIn(anonymous.post<Session>('/auth/telegram/webapp', { init_data: initData }))
 
   // refreshMe picks up server-side changes, e.g. bot_started after /start.
   async function refreshMe() {

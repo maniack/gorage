@@ -86,19 +86,37 @@ describe('Mini App', () => {
     expect(useAuthStore().me?.tg_id).toBe(100003)
   })
 
-  it('replaces a stored session of another account, keeps one of the same', async () => {
-    startMiniApp()
+  it('signs in once per launch, whoever is stored', async () => {
+    const launch = async () => {
+      setActivePinia(createPinia())
+      startMiniApp()
+      const before = api.calls.length
+      await useAuthStore().ensureLoaded()
+      return api.calls.slice(before).filter((c) => c.path === '/api/v1/auth/telegram/webapp')
+    }
     localStorage.setItem('gorage.session', 'tok-boris') // fakeApi: the stored token is Boris (100002)
-    let api = fakeApi({ bot: 'gorage_test_bot' })
-    await useAuthStore().ensureLoaded()
-    expect(api.calls.some((c) => c.path === '/api/v1/auth/telegram/webapp')).toBe(true)
+    const api = fakeApi({ bot: 'gorage_test_bot' })
+    const first = await launch()
+    expect(first).toHaveLength(1)
+    expect(first[0]!.auth).toBeNull()
+    expect(useAuthStore().me?.tg_id).toBe(100003)
+    expect(await launch()).toHaveLength(0) // a page reload
+    sessionStorage.clear()
+    expect(await launch()).toHaveLength(1) // a new launch refreshes the profile
+  })
 
-    setActivePinia(createPinia())
-    tg.userId = 100002
-    startMiniApp()
-    api = fakeApi({ bot: 'gorage_test_bot' })
-    await useAuthStore().ensureLoaded()
-    expect(api.calls.some((c) => c.path === '/api/v1/auth/telegram/webapp')).toBe(false)
+  it('keeps only the own stored session when the launch data is refused', async () => {
+    const refuse = { 'POST /api/v1/auth/telegram/webapp': () => [401, { error: { code: 'unauthorized', message: 'expired' } }] as [number, unknown] }
+    for (const [userId, signedIn] of [[100002, true], [100003, false]] as const) {
+      tg.userId = userId
+      setActivePinia(createPinia())
+      localStorage.setItem('gorage.session', 'tok-boris')
+      fakeApi({ bot: 'gorage_test_bot', routes: refuse })
+      startMiniApp()
+      await useAuthStore().ensureLoaded()
+      expect(useAuthStore().signedIn).toBe(signedIn)
+      expect(localStorage.getItem('gorage.session')).toBe(signedIn ? 'tok-boris' : null)
+    }
     tg.userId = 100003
   })
 
@@ -107,7 +125,7 @@ describe('Mini App', () => {
     tg.clicks.length = 0
     const router = createAppRouter(createMemoryHistory())
     bindBackButton(router)
-    fakeApi({ currency: 'EUR' })
+    fakeApi({ currency: 'EUR', bot: 'gorage_test_bot' })
     localStorage.setItem('gorage.session', 'tok-boris')
     await router.push('/settings')
     expect(sdk.backButton.show).toHaveBeenCalled()
