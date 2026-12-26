@@ -58,6 +58,15 @@ Verify the latest version and maintenance of every new dependency **before** add
 - [x] P1. Docker image and CI (post-MVP)
 - [x] P2. Production mode and Kubernetes examples (post-MVP)
 
+Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
+
+- [ ] F1. Self-hosting with Docker Compose
+- [ ] F2. Portable community: export and restore
+- [ ] F3. Backup servers: pairing, address exchange, locked copies
+- [ ] F4. Switching the main server and recovering data
+- [ ] F5. Members' consent and readable copies
+- [ ] F6. Introductions and the "Known servers" page
+
 ---
 
 ## 0. Repository bootstrap
@@ -258,6 +267,47 @@ DESIGN §13: Dockerfile (node → golang → distroless, `USER 65532:65532`), `m
 ## P2. Production mode and Kubernetes examples (post-MVP)
 
 Webhook mode end to end, trusted proxy CIDRs, OTel tracing, `examples/kubernetes/` per DESIGN §13 (Deployment, Service, HTTPRoute, PVC, NetworkPolicy, Secret template without values, CNPG `Database` + `DatabaseRole`), README deployment section. Ask the owner for the target namespace, Gateway name and hostname before writing them into examples (use placeholders otherwise).
+
+## F1. Self-hosting with Docker Compose
+
+Independent of the rest of federation. `examples/compose/`: the published image, Postgres 17, a reverse proxy with automatic HTTPS, volumes, an `.env` template without values; a README from a bare VPS to a working bot (BotFather, domain, first admin, first community), backup and restore of the database together with photos, upgrades.
+
+**Done when:** someone who has not seen the project gets a working server from the README alone.
+
+## F2. Portable community
+
+FEDERATION §7. Global ids (expand → migrate → contract), the original journal id, bans carried over; export to an encrypted file and restore on an empty server.
+
+**Done when:** a seeded community restored on another server shows the same listings, photos, deals, reviews, chats, tree and a verifying journal; restoring twice changes nothing.
+
+## F3. Backup servers
+
+FEDERATION §3, §4, and server keys and cards from §6. Likely several sessions. Everything but the settings, journal and member list is locked at this step.
+
+- Integration tests with two servers, each with its own Postgres: connection loss, a changed address, different versions.
+- Negative paths: wrong, expired and reused codes, bad signature, a disconnected server, private addresses.
+
+**Done when:** a community is copied automatically, and a test shows that the backup stores nothing readable beyond the table in FEDERATION §4.
+
+## F4. Switching and recovery
+
+FEDERATION §5. First probe Telegram's third-party signature with a real bot; if it does not work as documented, stop and ask.
+
+- Negative paths: a switch by a member or by the backup's admin, a replayed or stale signature, a recovery request for someone else, two competing switches.
+
+**Done when:** with the main server stopped, the owner switches, a member recovers their data and finishes a deal; the old server returns read-only.
+
+## F5. Consent and readable copies
+
+FEDERATION §4. Negative paths: silence, withdrawal, a chat with one consent, a backup claiming consent.
+
+**Done when:** after a switch, a member who allowed the backup continues without any recovery.
+
+## F6. Introductions
+
+FEDERATION §6.
+
+**Done when:** a test with three servers replays Dave's case: Alice's stops, Bob's changes its address, and Carol's shows the new one.
 
 ---
 

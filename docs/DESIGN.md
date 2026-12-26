@@ -349,3 +349,7 @@ make dev         # Go server with --dev + Vite dev server with hot reload
 | Kubernetes | Reference manifests in `examples/kubernetes/`; live manifests in the cluster repo |
 | Language | Code, comments, docs and commits in English; UI localized (ru, en) |
 | MVP | Fully functional local run; production deployment afterwards |
+
+## 16. Federation (planned)
+
+A community has a main server and backup servers, so that it survives the loss of any of them. The agreed design is in [FEDERATION.md](FEDERATION.md).
