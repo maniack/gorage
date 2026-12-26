@@ -12,7 +12,7 @@ DB_DSN      ?= postgres://gorage:$(PG_PASSWORD)@127.0.0.1:$(PG_PORT)/gorage?sslm
 COMPOSE     := PG_PORT=$(PG_PORT) PG_PASSWORD=$(PG_PASSWORD) docker compose -f deploy/compose/compose.yaml
 
 .DEFAULT_GOAL := help
-.PHONY: help build web run dev db db-down migrate dev-seed check fmt-check vet test test-race test-int web-test lint vuln docker docker-smoke
+.PHONY: help build web run dev db db-down migrate dev-seed check fmt-check vet test test-race test-int web-test lint vuln docker docker-smoke compose-smoke
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9_-]+:.*?## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -97,3 +97,6 @@ docker: ## Build the container image (IMAGE=..., PLATFORM=linux/amd64)
 
 docker-smoke: ## Check that IMAGE starts hardened, serves the SPA and stops cleanly (needs Docker)
 	./scripts/docker-smoke.sh '$(IMAGE)'
+
+compose-smoke: ## Check examples/compose with IMAGE: HTTPS, backup, restore (needs Docker)
+	./scripts/compose-smoke.sh '$(IMAGE)'

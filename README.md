@@ -129,11 +129,14 @@ The Login Widget and the Mini App need an HTTPS address that Telegram can reach:
 `A–Z a–z 0–9 _ -`, `GORAGE_TELEGRAM_WEBHOOK_SECRET`), and every replica registers the
 webhook itself when it starts — no separate command or Job is needed.
 
-## Docker and Kubernetes
+## Your own server
+
+**One server, step by step, no Kubernetes needed: [examples/compose](examples/compose/README.md)** —
+HTTPS, backups and updates included.
 
 `make docker` builds the image (distroless, non-root, runs with a read-only root filesystem);
-`make docker-smoke` starts it next to a throwaway Postgres and checks it. Reference manifests and
-step-by-step instructions: [examples/kubernetes](examples/kubernetes/README.md).
+`make docker-smoke` starts it next to a throwaway Postgres and checks it, `make compose-smoke` does the
+same for the Compose setup. For a cluster: [examples/kubernetes](examples/kubernetes/README.md).
 
 ## Documentation
 

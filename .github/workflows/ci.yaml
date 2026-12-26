@@ -68,6 +68,7 @@ jobs:
           cache-from: type=gha,scope=image
           cache-to: type=gha,mode=max,scope=image
       - run: make docker-smoke IMAGE=gorage:ci
+      - run: make compose-smoke IMAGE=gorage:ci
 
   publish:
     name: Publish to GHCR

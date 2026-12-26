@@ -60,7 +60,7 @@ Verify the latest version and maintenance of every new dependency **before** add
 
 Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 
-- [ ] F1. Self-hosting with Docker Compose
+- [x] F1. Self-hosting with Docker Compose
 - [ ] F2. Portable community: export and restore
 - [ ] F3. Backup servers: pairing, address exchange, locked copies
 - [ ] F4. Switching the main server and recovering data
@@ -569,3 +569,11 @@ FEDERATION §6.
 - Checked in headless Chrome by swapping the binary under an open page; not in Telegram's own web views.
 - The Mini App now signs in once per launch, as DESIGN §5 says; it used to skip that with a stored session, so a new username or photo never arrived. Refused launch data keeps one's own stored session and drops anyone else's. A failed photo switch reloads the profile and says what went wrong.
 - For a hidden photo the Login Widget sends a `.jpg` link that answers 404 (seen in the trial). A 404 or 410 now clears `tg_photo_url`, so the switch turns off with the privacy hint; other failures keep it for another try.
+
+### 2026-12-27 — step F1: self-hosting with Docker Compose
+
+- `examples/compose/`: the published image, Postgres 17 on a network without a way out, Caddy for HTTPS; `init.sh` (generates secrets, never replaces `.env`), `backup.sh`, `restore.sh` (reads both archives to the end before deleting anything), a README from an empty server to the first community.
+- The photo volume belongs to root when created and the image has no shell, so a one-off `photos` service (the Postgres image) hands it to uid 65532; the backup scripts reuse it.
+- `make compose-smoke` runs all of it on free ports, also in CI: HTTPS with Caddy's local certificate, backup, a refused broken backup, restore.
+- **Not covered:** a real domain with Let's Encrypt, a real bot, and somebody who has not seen the project following the README, which is what "done when" asks for.
+- Backups are plain files with personal data and secrets; the README says so. Encryption comes with F2.

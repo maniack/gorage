@@ -1,0 +1,95 @@
+# gorage on one server: the application, PostgreSQL and Caddy, which obtains
+# and renews the HTTPS certificate by itself. Settings live in .env (./init.sh
+# creates it); see README.md.
+name: gorage-server
+
+services:
+  app:
+    image: ${GORAGE_IMAGE:-ghcr.io/maniack/gorage:latest}
+    restart: unless-stopped
+    # Requests (15 s) plus background work (10 s), with a margin.
+    stop_grace_period: 40s
+    depends_on:
+      postgres: {condition: service_healthy}
+      photos: {condition: service_completed_successfully}
+    environment:
+      GORAGE_DB_DSN: postgres://gorage:${POSTGRES_PASSWORD:?run ./init.sh}@postgres:5432/gorage?sslmode=disable
+      GORAGE_PUBLIC_URL: https://${DOMAIN:?set it in .env}
+      GORAGE_BLOB_URL: file:///data/blobs
+      GORAGE_PHOTO_URL_SECRET: ${PHOTO_URL_SECRET:?run ./init.sh}
+      GORAGE_TELEGRAM_MODE: webhook
+      GORAGE_TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:?set it in .env}
+      GORAGE_TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?set it in .env}
+      GORAGE_TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:?run ./init.sh}
+      GORAGE_ADMIN_TG_IDS: ${ADMIN_TG_IDS:?set it in .env}
+      GOMEMLIMIT: 850MiB
+    volumes:
+      - photos:/data
+    networks: [db, web]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Two of the largest photos processed at once peak at about 850 MiB.
+    mem_limit: 1g
+
+  # Runs once and exits: a new volume belongs to root, the application does
+  # not run as root. backup.sh and restore.sh use it to reach the photos.
+  photos:
+    image: postgres:17
+    entrypoint: []
+    command: [chown, "65532:65532", /data]
+    volumes:
+      - photos:/data
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    # A new major version needs a dump and restore, not just a new tag.
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gorage
+      POSTGRES_DB: gorage
+      # Only read when the volume is created.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./init.sh}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [db]
+    shm_size: 128mb
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, gorage, -d, gorage]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:?set it in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [web]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+
+networks:
+  # The database is reachable by the application only and has no way out.
+  db: {internal: true}
+  web:
+
+volumes:
+  pgdata:
+  photos:
+  # Certificates: keep it, Let's Encrypt limits how often they are issued.
+  caddy-data:
+  caddy-config:

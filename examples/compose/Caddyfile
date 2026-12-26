@@ -1,0 +1,8 @@
+# No access log on purpose: paths contain invite codes.
+{$DOMAIN} {
+	# Built files only; live updates (server-sent events) must not be buffered.
+	@assets path /assets/*
+	encode @assets zstd gzip
+
+	reverse_proxy app:8080
+}
