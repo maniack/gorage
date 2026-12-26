@@ -32,7 +32,15 @@ type Avatars struct {
 
 // telegramPhoto: only Telegram's own profile photo URLs are fetched (the URL
 // comes from a signed Telegram payload, but the check also prevents SSRF).
-func telegramPhoto(u string) bool { return strings.HasPrefix(u, "https://t.me/") }
+func telegramPhoto(u string) bool {
+	parsed, err := url.Parse(u)
+	return err == nil && parsed.Scheme == "https" && parsed.Host == "t.me" && !strings.HasSuffix(strings.ToLower(parsed.Path), ".svg")
+}
+
+// HasTelegramPhoto reports whether Telegram gave us a real photo of the user.
+// For people without a photo, or with one hidden by their privacy settings,
+// Mini Apps get an SVG placeholder with initials instead of no URL.
+func HasTelegramPhoto(u store.User) bool { return u.TgPhotoURL != nil && telegramPhoto(*u.TgPhotoURL) }
 
 func NewAvatars(db *store.DB, blobs *media.Store, signer PhotoSigner, logger *slog.Logger) *Avatars {
 	client := &http.Client{
@@ -81,6 +89,12 @@ func (s *Avatars) SetConsent(ctx context.Context, p Principal, on bool) (store.U
 	}
 	img, err := s.fetch(ctx, *u.TgPhotoURL)
 	if err != nil {
+		cause := err
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			cause = ue.Err // without the photo's URL
+		}
+		s.logger.WarnContext(ctx, "telegram photo not loaded", "user", u.ID, "error", cause)
 		return store.User{}, invalid("avatar_consent", "the Telegram photo could not be loaded")
 	}
 	var rnd [8]byte

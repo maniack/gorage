@@ -507,3 +507,7 @@ Webhook mode end to end, trusted proxy CIDRs, OTel tracing, `examples/kubernetes
 ### 2026-12-26 — visible name (owner's decision)
 
 - Users see **Garage Sale** in the web UI, the Mini App and the bot's messages, in both languages. The project, binary, configuration, metrics and storage keys keep `gorage`, so nobody is signed out.
+
+### 2026-12-26 — first trial deployment: the profile photo switch
+
+- Telegram sends Mini Apps an SVG with initials as `photo_url` for people whose photo is missing or hidden from the bot. It counted as a photo, so the switch was active and failed with 422. `app.HasTelegramPhoto` now ignores `.svg` (also those already stored), the hint explains the privacy setting, and a failed download is logged without its URL.

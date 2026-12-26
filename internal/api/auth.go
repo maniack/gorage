@@ -103,7 +103,7 @@ func (h *handlers) meJSON(p app.Principal) userJSON {
 	}
 	return userJSON{
 		ID: u.ID, TgID: u.TgID, TgUsername: u.TgUsername, DisplayName: u.DisplayName, NameCustom: u.NameCustom,
-		AvatarURL: avatar, AvatarConsent: u.AvatarConsent, HasTelegramPhoto: u.TgPhotoURL != nil,
+		AvatarURL: avatar, AvatarConsent: u.AvatarConsent, HasTelegramPhoto: app.HasTelegramPhoto(u),
 		PreferredCurrency: trimCurrency(u.PreferredCurrency), Language: u.Language, BotStarted: u.BotStarted,
 		IsAdmin: p.IsAdmin, CreatedAt: u.CreatedAt.UTC(),
 	}

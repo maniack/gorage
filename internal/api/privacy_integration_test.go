@@ -187,6 +187,37 @@ func (f fakeTelegram) RoundTrip(*http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(f.img)), Header: http.Header{"Content-Type": {"image/jpeg"}}}, nil
 }
 
+func TestTelegramPlaceholderIsNotAPhoto(t *testing.T) {
+	a := newTestAPI(t, app.AuthConfig{BotToken: testBotToken})
+	signIn := func(photo string) userJSON {
+		p := widgetPayload(555777, "wanda", a.clock.Now())
+		delete(p, "hash")
+		p["photo_url"] = photo
+		fields := map[string]string{}
+		for k, v := range p {
+			fields[k] = fmt.Sprint(v)
+		}
+		secret := sha256.Sum256([]byte(testBotToken))
+		p["hash"] = sign(fields, secret[:])
+		var s sessionResp
+		a.expect(a.do("POST", "/auth/telegram/widget", "", p), 200).decode(t, &s)
+		if !s.User.HasTelegramPhoto {
+			a.expect(a.do("PATCH", "/me", s.Token, `{"avatar_consent":true}`), 422)
+		}
+		return s.User
+	}
+	for photo, want := range map[string]bool{
+		"https://t.me/i/userpic/320/abc.svg": false, // initials drawn by Telegram
+		"https://t.me/i/userpic/320/abc.SVG": false,
+		"https://t.me/i/userpic/320/abc.jpg": true,
+		"https://t.me.example.org/abc.jpg":   false,
+	} {
+		if got := signIn(photo).HasTelegramPhoto; got != want {
+			t.Errorf("%s: has_telegram_photo %v, want %v", photo, got, want)
+		}
+	}
+}
+
 func TestAvatarConsent(t *testing.T) {
 	m := newMarket(t)
 	m.avatars.SetFetcher(&http.Client{Transport: fakeTelegram{img: testJPEG(t, 200, 200, nil)}}, func(u string) bool { return strings.HasPrefix(u, "https://t.me/") })

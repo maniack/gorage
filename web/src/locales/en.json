@@ -43,7 +43,7 @@
     "displayNameHint": "Others see it only once you have a deal with them, or if they moderate your community.",
     "avatar": "Show my Telegram photo",
     "avatarHint": "Visible to the same people as your name. Off: initials.",
-    "noTelegramPhoto": "Your Telegram profile has no photo, or it is not public.",
+    "noTelegramPhoto": "Telegram shows us no photo: there is none, or it is hidden. Check Telegram → Settings → Privacy and Security → Profile Photos, then sign in again.",
     "nameRequired": "1 to 40 characters",
     "notifications": "Notifications",
     "botOn": "Notifications arrive in Telegram from the bot."
