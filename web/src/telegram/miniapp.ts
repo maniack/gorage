@@ -16,6 +16,7 @@ export interface MiniAppLaunch {
   initData: string
   userId: number | null
   startPath: string | null
+  startParam: string | null
 }
 
 const STARTED_KEY = 'gorage.startedWith'
@@ -35,6 +36,7 @@ export function startMiniApp(): MiniAppLaunch | null {
       initData,
       userId: params.tgWebAppData?.user?.id ?? null,
       startPath: startAppPath(params.tgWebAppStartParam),
+      startParam: params.tgWebAppStartParam ?? null,
     }
     // Once per launch: the SDK remembers the parameters across page loads, and
     // a reload on the feed must not jump back to the invite.

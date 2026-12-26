@@ -4,6 +4,8 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Community } from '../api/types'
 import { useAuthStore } from '../stores/auth'
+import { backupsApi, type Kept } from '../federation/api'
+import { useConfigStore } from '../stores/config'
 import { communitiesApi } from './api'
 import CreateCommunityDialog from './CreateCommunityDialog.vue'
 
@@ -13,6 +15,18 @@ const api = communitiesApi(auth.api)
 const list = ref<Community[] | null>(null)
 const failed = ref(false)
 const creating = ref(false)
+
+// Communities whose copies this server keeps: after a disaster people come here
+// looking for them.
+const kept = ref<Kept[]>([])
+const cfg = useConfigStore()
+onMounted(async () => {
+  try {
+    if ((await cfg.load())?.federation) kept.value = await backupsApi(auth.api).kept()
+  } catch {
+    // The rest of the page does not depend on it.
+  }
+})
 
 onMounted(async () => {
   try {
@@ -36,6 +50,10 @@ function created(c: Community) {
     </v-btn>
   </div>
 
+  <v-alert v-if="kept.length" type="info" variant="tonal" class="mb-4" data-testid="kept-link">
+    {{ $t('kept.link', { names: kept.map((k) => k.community).join(', ') }) }} <router-link :to="{ name: 'kept' }">{{ $t('kept.open') }}</router-link>
+  </v-alert>
+
   <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
   <v-progress-linear v-else-if="list === null" indeterminate color="primary" />
   <v-empty-state v-else-if="list.length === 0" :icon="mdiAccountGroupOutline" :title="$t('communities.emptyTitle')" :text="$t('communities.empty')" />
@@ -47,7 +65,8 @@ function created(c: Community) {
           <v-card-title class="text-wrap">{{ c.title }}</v-card-title>
           <v-card-subtitle>{{ $t('communities.members', c.member_count) }}</v-card-subtitle>
           <template #append>
-            <v-chip v-if="c.membership?.status === 'pending'" size="small" color="warning" variant="tonal">{{ $t('status.pending') }}</v-chip>
+            <v-chip v-if="c.moved" size="small" variant="tonal">{{ $t('moved.chip') }}</v-chip>
+            <v-chip v-else-if="c.membership?.status === 'pending'" size="small" color="warning" variant="tonal">{{ $t('status.pending') }}</v-chip>
             <v-chip v-else-if="c.membership && c.membership.role !== 'member'" size="small" color="primary" variant="tonal">
               {{ $t(`role.${c.membership.role}`) }}
             </v-chip>

@@ -7,7 +7,14 @@ export function startAppPath(param: string | undefined | null): string | null {
   if (invite) return '/join/' + invite[1]
   const listing = /^l_([1-9][0-9]{0,18})$/.exec(param)
   if (listing) return '/listings/' + listing[1]
+  // A launch that proves a decision (FEDERATION §5); the page knows which.
+  if (/^(lead|back)_[A-Za-z0-9_-]{43}$/.test(param)) return '/kept'
   return null
+}
+
+// proofLink reopens the Mini App so that Telegram signs param.
+export function proofLink(username: string, param: string): string {
+  return 'https://t.me/' + encodeURIComponent(username) + '?startapp=' + encodeURIComponent(param)
 }
 
 // botLink is the deep link that starts the bot (and so enables notifications).

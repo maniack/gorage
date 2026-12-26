@@ -98,7 +98,7 @@ const drop = (b: Backup) => run(() => api.disconnect(b.id))
           <template v-if="b.status === 'disconnected'" #append>
             <v-btn v-if="b.size" variant="text" size="small" color="error" data-testid="kept-delete" @click="deleting = b">{{ $t('backups.deleteCopy') }}</v-btn>
           </template>
-          <template v-else #append>
+          <template v-else-if="b.status !== 'leading'" #append>
             <v-btn variant="text" size="small" color="error" data-testid="kept-disconnect" @click="drop(b)">{{ $t('backups.disconnect') }}</v-btn>
           </template>
         </v-list-item>

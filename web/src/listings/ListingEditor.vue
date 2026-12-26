@@ -43,7 +43,7 @@ const locked = ref(false)
 
 onMounted(async () => {
   try {
-    communities.value = (await communitiesApi(auth.api).list()).filter((c) => c.membership?.status === 'active')
+    communities.value = (await communitiesApi(auth.api).list()).filter((c) => c.membership?.status === 'active' && !c.moved)
     notMember.value = communities.value.length === 0
     selected.value = communities.value.map((c) => c.id)
     if (props.id) {

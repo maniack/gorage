@@ -543,7 +543,9 @@
     "status": {
       "accepted": "waiting for the owner",
       "connected": "connected",
-      "disconnected": "disconnected"
+      "disconnected": "disconnected",
+      "leading": "leads here now",
+      "moved": "main server now"
     },
     "copiedAt": "last copy {date}",
     "notCopied": "no copy yet",
@@ -569,5 +571,53 @@
     "deleteCopy": "Delete the copy",
     "deleteTitle": "Delete the copy of “{name}”?",
     "deleteText": "If the other server is gone, this may be the last copy. It cannot be undone."
+  },
+  "kept": {
+    "title": "Backups of my communities",
+    "empty": "No community of yours is kept here",
+    "link": "This server keeps a backup of: {names}.",
+    "open": "Open",
+    "livesOn": "The community lives on",
+    "copyFrom": "The copy here is from {date}.",
+    "lead": "Make this server the main one",
+    "leadHint": "If that server is gone, continue here. Telegram will ask you to open the app again: that is how it confirms that it is you.",
+    "leadConfirm": "“{community}” will continue on this server. If the old one is alive, it will ask the owner for consent. Changes made after the last copy stay there.",
+    "leadNow": "Yes, continue here",
+    "leadDone": "The community lives here now",
+    "stale": "Telegram's confirmation is too old. Press the button again.",
+    "leadsHere": "The community lives on this server now.",
+    "openCommunity": "Open the community",
+    "recover": "Recover my data",
+    "recoverHint": "Your listings, deals and photos are here, but locked. The owner or a rescuer can open them if you ask. Telegram will ask you to open the app again to confirm that it is you.",
+    "recoverConfirm": "The owner or a rescuer will open your data, and this server's admin will be able to read it, as on the old server. Chats open once both people have asked.",
+    "recoverNow": "Yes, recover",
+    "waiting": "You have asked. The owner or a rescuer will write to you to make sure, and then open your data.",
+    "recovered": "Your data is here. A chat appears once the other person has recovered theirs too.",
+    "refused": "The request was refused. If that is a mistake, write to the owner and ask again.",
+    "requests": "Requests for data",
+    "requestsHint": "Before opening, write to each person and make sure that they really asked: a link can be opened by mistake.",
+    "noRequests": "Nobody has asked yet.",
+    "getCommand": "Open the data",
+    "command": "Command for your computer",
+    "commandHint": "Run it where your rescue key is. It asks about each person separately and works for one hour.",
+    "status": {
+      "requested": "waiting",
+      "done": "opened",
+      "refused": "refused"
+    }
+  },
+  "moved": {
+    "chip": "moved",
+    "text": "The community has moved. Here you can only read. It continues on",
+    "uncopied": "These changes of yours did not get there. Repeat them on the new server:",
+    "listing": "Listing “{title}”",
+    "message": "Chat about “{title}”: messages {n}",
+    "deal": "Deal “{title}”"
+  },
+  "claim": {
+    "title": "“{server}” says it is the main server now",
+    "text": "{by} confirmed it in Telegram on {date}: {url}. This server is alive, so nothing changes without your consent.",
+    "refuse": "No, stay here",
+    "accept": "Yes, move there"
   }
 }

@@ -4,6 +4,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import type { Community } from '../api/types'
+import LeadClaim from '../federation/LeadClaim.vue'
+import MovedBanner from '../federation/MovedBanner.vue'
 import BackupsPanel from '../federation/BackupsPanel.vue'
 import { useAuthStore } from '../stores/auth'
 import { useConfigStore } from '../stores/config'
@@ -40,7 +42,7 @@ const active = computed(() => community.value?.membership?.status === 'active')
 const pending = computed(() => community.value?.membership?.status === 'pending')
 const isOwner = computed(() => active.value && community.value?.membership?.role === 'owner')
 
-const backups = computed(() => active.value && !!cfg.config?.federation)
+const backups = computed(() => active.value && !!cfg.config?.federation && !community.value?.moved)
 
 // The tab lives in the URL so links and the back button keep it.
 const isModerator = computed(() => active.value && (community.value?.membership?.role === 'moderator' || community.value?.membership?.role === 'owner'))
@@ -70,6 +72,9 @@ watch(() => props.id, load)
       </div>
       <p v-if="community.description" class="mt-2">{{ community.description }}</p>
     </div>
+
+    <MovedBanner v-if="community.moved" :community-id="community.id" />
+    <LeadClaim v-else-if="isOwner && backups" :community-id="community.id" @decided="load" />
 
     <v-alert v-if="pending" type="info" variant="tonal" data-testid="pending-notice">{{ $t('communities.pendingNotice') }}</v-alert>
 

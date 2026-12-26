@@ -19,6 +19,7 @@ const ui = useUiStore()
 const api = backupsApi(auth.api)
 
 const rescuers = ref<Rescuer[]>([])
+const serverCode = ref('')
 const members = ref<Member[]>([])
 const chosen = ref<number | null>(null)
 const busy = ref(false)
@@ -35,7 +36,9 @@ async function run(fn: () => Promise<unknown>) {
   busy.value = true
   try {
     await fn()
-    rescuers.value = await api.rescuers(props.community.id)
+    const r = await api.rescuers(props.community.id)
+    rescuers.value = r.rescuers
+    serverCode.value = r.server_code
   } catch {
     ui.notify(t('errors.generic'), 'error')
   } finally {
@@ -91,7 +94,7 @@ const saveKey = () =>
       <v-btn v-if="me.key_added_at && !editing" variant="text" size="small" @click="editing = true">{{ $t('backups.replaceKey') }}</v-btn>
       <v-form v-else data-testid="rescue-key-form" @submit.prevent="saveKey">
         <p class="text-body-2 mb-1">{{ $t('backups.keyHow') }}</p>
-        <pre class="command mb-3">gorage rescue-key create rescue.key</pre>
+        <pre class="command mb-3">gorage rescue-key create --server {{ serverCode }} rescue.key</pre>
         <v-textarea v-model="publicKey" :label="$t('backups.publicKey')" placeholder="age1…" rows="2" :error-messages="keyError" autocomplete="off" spellcheck="false" data-testid="rescue-key" />
         <v-btn type="submit" color="primary" variant="flat" :disabled="!publicKey.trim()" :loading="busy">{{ $t('common.save') }}</v-btn>
       </v-form>

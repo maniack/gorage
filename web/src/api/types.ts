@@ -94,6 +94,7 @@ export interface Community {
   membership: MembershipInfo | null
   // The caller's invite quota; absent when none applies to them.
   invites?: { allowance: number; used: number; left: number; next_at: string | null }
+  moved?: boolean // another server leads it; read-only here
 }
 
 export interface Member {

@@ -60,7 +60,7 @@ describe('Mini App', () => {
 
   it('routes a startapp link and reports the launch', () => {
     const launch = startMiniApp()
-    expect(launch).toEqual({ initData: expect.stringContaining('hash=abc'), userId: 100003, startPath: '/listings/7' })
+    expect(launch).toEqual({ initData: expect.stringContaining('hash=abc'), userId: 100003, startPath: '/listings/7', startParam: expect.any(String) })
     expect(window.location.pathname).toBe('/listings/7')
   })
 

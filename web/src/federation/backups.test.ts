@@ -51,7 +51,7 @@ describe('backup servers', () => {
 
   it('shows members where the data is kept, without controls', async () => {
     const { wrapper } = await mountAt('/communities/7?tab=backups', {
-      routes: { 'GET /api/v1/config': config, 'GET /api/v1/communities/7': community('member'), 'GET /api/v1/communities/7/backups': () => [200, { backups: [backup({ copy_problem: 'no_keys' })] }], 'GET /api/v1/communities/7/rescuers': () => [200, { rescuers: [{ user_id: 1, display_name: 'Anna', role: 'owner', key_added_at: null }] }] },
+      routes: { 'GET /api/v1/config': config, 'GET /api/v1/communities/7': community('member'), 'GET /api/v1/communities/7/backups': () => [200, { backups: [backup({ copy_problem: 'no_keys' })] }], 'GET /api/v1/communities/7/rescuers': () => [200, { rescuers: [{ user_id: 1, display_name: 'Anna', role: 'owner', key_added_at: null }], server_code: 'AAAA' }] },
     })
     await vi.waitFor(() => expect(wrapper.find(byTestId('backup')).exists()).toBe(true))
     expect(wrapper.find(byTestId('backup')).text()).toContain("Bob's server")
@@ -109,7 +109,7 @@ describe('backup servers', () => {
         'GET /api/v1/communities/7': community('owner'),
         'GET /api/v1/communities/7/members': () => [200, { members: [] }],
         'GET /api/v1/communities/7/backups': () => [200, { backups: [backup()] }],
-        'GET /api/v1/communities/7/rescuers': () => [200, { rescuers: [{ user_id: 2, display_name: 'Boris', role: 'owner', key_added_at: added }] }],
+        'GET /api/v1/communities/7/rescuers': () => [200, { rescuers: [{ user_id: 2, display_name: 'Boris', role: 'owner', key_added_at: added }], server_code: 'AAAA' }],
         'PUT /api/v1/communities/7/rescue-key': ({ body }) => {
           if (!(body as { public_key: string }).public_key.startsWith('age1')) return [422, { error: { code: 'validation_failed', message: '' } }]
           added = '2026-12-27T10:00:00Z'
