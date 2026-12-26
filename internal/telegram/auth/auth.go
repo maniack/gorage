@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -59,22 +58,19 @@ func VerifyWidget(fields map[string]string, botToken string, ttl time.Duration, 
 // VerifyWebApp checks Mini App initData (the raw query string) with
 // secret = HMAC_SHA256(key="WebAppData", botToken).
 func VerifyWebApp(initData, botToken string, ttl time.Duration, now time.Time) (User, error) {
-	q, err := url.ParseQuery(initData)
+	fields, err := parseInitData(initData)
 	if err != nil {
-		return User{}, fmt.Errorf("%w: query", ErrInvalid)
-	}
-	fields := make(map[string]string, len(q))
-	for k, v := range q {
-		if len(v) != 1 {
-			return User{}, fmt.Errorf("%w: repeated field", ErrInvalid)
-		}
-		fields[k] = v[0]
+		return User{}, err
 	}
 	mac := hmac.New(sha256.New, []byte("WebAppData"))
 	mac.Write([]byte(botToken))
 	if err := verify(fields, mac.Sum(nil), ttl, now); err != nil {
 		return User{}, err
 	}
+	return webAppUser(fields["user"])
+}
+
+func webAppUser(raw string) (User, error) {
 	var u struct {
 		ID           int64  `json:"id"`
 		FirstName    string `json:"first_name"`
@@ -83,7 +79,7 @@ func VerifyWebApp(initData, botToken string, ttl time.Duration, now time.Time) (
 		PhotoURL     string `json:"photo_url"`
 		LanguageCode string `json:"language_code"`
 	}
-	if err := json.Unmarshal([]byte(fields["user"]), &u); err != nil || u.ID <= 0 {
+	if err := json.Unmarshal([]byte(raw), &u); err != nil || u.ID <= 0 {
 		return User{}, fmt.Errorf("%w: user", ErrInvalid)
 	}
 	return User{
