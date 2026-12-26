@@ -28,6 +28,7 @@ import (
 	"github.com/maniack/gorage/internal/app"
 	"github.com/maniack/gorage/internal/devmode"
 	"github.com/maniack/gorage/internal/events"
+	"github.com/maniack/gorage/internal/federation"
 	"github.com/maniack/gorage/internal/media"
 	"github.com/maniack/gorage/internal/notify"
 	"github.com/maniack/gorage/internal/queue"
@@ -79,6 +80,9 @@ type testAPI struct {
 	clock       *clock
 	sink        *notify.DevSink
 	worker      *queue.Worker
+	backups     *app.Backups
+	origin      string
+	deps        Deps
 }
 
 func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
@@ -141,13 +145,19 @@ func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
 	if cfg.DevUsers != nil {
 		deps.DevSink = sink
 	}
-	srv := httptest.NewServer(NewRouter(deps))
+	srv := httptest.NewUnstartedServer(nil)
+	origin := "http://" + srv.Listener.Addr().String()
+	backups := app.NewBackups(db, federation.NewClient(true), app.ServerConfig{URL: origin}, logger)
+	backups.SetClock(c.Now)
+	deps.Backups = backups
+	srv.Config.Handler = NewRouter(deps)
+	srv.Start()
 	t.Cleanup(func() {
 		hub.Close()
 		srv.Close()
 		stopHub()
 	})
-	return &testAPI{t: t, url: srv.URL + "/api/v1", db: db, clock: c, sink: sink, worker: worker, avatars: avatars, guard: guard, communities: communities, dealSvc: deals, fx: rates}
+	return &testAPI{t: t, url: srv.URL + "/api/v1", db: db, clock: c, sink: sink, worker: worker, avatars: avatars, guard: guard, communities: communities, dealSvc: deals, fx: rates, backups: backups, origin: origin, deps: deps}
 }
 
 type response struct {

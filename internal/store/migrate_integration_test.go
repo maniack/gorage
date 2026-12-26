@@ -15,7 +15,7 @@ import (
 )
 
 // allTables is every application table after all migrations.
-var allTables = []string{"communities", "conversations", "deals", "favorites", "fx_rates", "invites", "job_runs", "listing_communities", "listing_photos", "listings", "memberships", "messages", "mod_journal", "outbox", "reports", "reviews", "sessions", "tg_updates", "users", "waitlist"}
+var allTables = []string{"backup_links", "communities", "conversations", "deals", "favorites", "fx_rates", "invites", "job_runs", "listing_communities", "listing_photos", "listings", "memberships", "messages", "mod_journal", "outbox", "reports", "reviews", "server_identity", "servers", "sessions", "tg_updates", "users", "waitlist"}
 
 func open(t *testing.T, dsn string) *DB {
 	t.Helper()
@@ -177,5 +177,33 @@ func TestUpUntilDoneStopsOnCancel(t *testing.T) {
 	}
 	if time.Since(start) > 5*time.Second {
 		t.Fatal("UpUntilDone ignored cancellation")
+	}
+}
+
+// Rolling back must not quietly delete deals with nameless people.
+func TestPortableRollbackKeepsDeals(t *testing.T) {
+	db := open(t, pgtest.NewDatabase(t))
+	m := migrator(t, db)
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool.Exec(t.Context(), `INSERT INTO users (display_name, language) VALUES ('Member', 'en')`); err != nil {
+		t.Fatal(err)
+	}
+	st, err := m.Status(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range len(st) - 14 {
+		if err := m.Down(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := m.Down(t.Context()); err == nil {
+		t.Fatal("migration 14 was rolled back with a nameless user present")
+	}
+	var n int
+	if err := db.Pool.QueryRow(t.Context(), `SELECT count(*) FROM users`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("%d users, %v", n, err)
 	}
 }

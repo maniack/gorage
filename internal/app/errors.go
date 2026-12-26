@@ -19,6 +19,8 @@ var (
 	// ErrInviteUnavailable: the invite exists but is revoked, expired, used
 	// up, or its creator may no longer invite.
 	ErrInviteUnavailable = errors.New("invite unavailable")
+	// ErrServerUnreachable: another gorage server gave no valid answer.
+	ErrServerUnreachable = errors.New("server unreachable")
 	// ErrQuotaExhausted: the member has no invites left this window.
 	ErrQuotaExhausted = errors.New("invite quota exhausted")
 )

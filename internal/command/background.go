@@ -34,7 +34,7 @@ type background struct {
 	wg      sync.WaitGroup
 }
 
-func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, reg prometheus.Registerer, logger *slog.Logger) (*background, error) {
+func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, backups *app.Backups, reg prometheus.Registerer, logger *slog.Logger) (*background, error) {
 	b := &background{}
 	var notifiers notify.Tee
 	if cfg.TelegramMode != "off" {
@@ -94,6 +94,8 @@ func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, r
 		// Hourly, but it fetches only when the rates are 12 h old: a provider
 		// outage is then retried within the hour.
 		{Name: "fx-refresh", Every: time.Hour, Run: rates.Refresh},
+		// Tells connected servers our address and which backups are live.
+		{Name: "server-greetings", Every: time.Hour, Run: backups.GreetAll},
 		{Name: "journal-verify", Every: 24 * time.Hour, Run: func(ctx context.Context) error {
 			_, err := journals.run(ctx)
 			return err

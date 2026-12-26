@@ -15,6 +15,7 @@ import (
 	"github.com/maniack/gorage/internal/api"
 	"github.com/maniack/gorage/internal/app"
 	"github.com/maniack/gorage/internal/devmode"
+	"github.com/maniack/gorage/internal/federation"
 	"github.com/maniack/gorage/internal/fx"
 	"github.com/maniack/gorage/internal/media"
 	"github.com/maniack/gorage/internal/ops"
@@ -59,7 +60,8 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 		return fmt.Errorf("serve: %w", err)
 	}
 	rates := app.NewFX(db, provider, logger)
-	bg, err := newBackground(cfg, db, deals, rates, reg, logger)
+	backups := app.NewBackups(db, federation.NewClient(cfg.Dev), app.ServerConfig{Name: cfg.ServerName, URL: cfg.PublicURL}, logger)
+	bg, err := newBackground(cfg, db, deals, rates, backups, reg, logger)
 	if err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
@@ -85,9 +87,9 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	photos := app.NewPhotos(db, listings, blobs, signer, logger)
 	deps := api.Deps{Logger: logger, Metrics: api.NewMetrics(reg), Web: webui.Dist(),
 		Auth: app.NewAuth(db, authCfg), Communities: communities, Moderation: app.NewModeration(db, communities, cfg.AdminTgIDs),
-		Avatars: app.NewAvatars(db, blobs, signer, logger), FX: rates,
+		Avatars: app.NewAvatars(db, blobs, signer, logger), FX: rates, Backups: backups,
 		Guard: app.NewGuard(db, app.GuardConfig{ReadsPerMinute: cfg.ReadRate, Burst: cfg.ReadBurst, ScrapeThreshold: cfg.ScrapeThreshold}, logger), Listings: listings, Photos: photos, Conversations: app.NewConversations(db), Deals: deals,
-		Hub: bg.hub, DevSink: bg.devSink, Public: api.PublicConfig{TelegramBot: cfg.TelegramBot, Dev: cfg.Dev}}
+		Hub: bg.hub, DevSink: bg.devSink, Public: api.PublicConfig{TelegramBot: cfg.TelegramBot, Dev: cfg.Dev, Federation: backups.Enabled()}}
 	if cfg.TelegramMode == "webhook" {
 		deps.TelegramWebhook = tgbot.WebhookHandler(cfg.WebhookSecret, app.NewBot(db).Store, logger)
 	}

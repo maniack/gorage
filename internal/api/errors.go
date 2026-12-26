@@ -25,6 +25,8 @@ const (
 	// CodeInviteUnavailable: the invite was revoked, expired, used up, or its
 	// creator can no longer invite.
 	CodeInviteUnavailable = "invite_unavailable"
+	// CodeServerUnreachable: the other gorage server does not answer.
+	CodeServerUnreachable = "server_unreachable"
 	// CodeQuotaExhausted: the member has no invites left in the quota window.
 	CodeQuotaExhausted = "invite_quota_exhausted"
 )
@@ -59,6 +61,8 @@ func writeAppError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, 
 		writeError(w, r, http.StatusForbidden, CodeForbidden, "not allowed")
 	case errors.Is(err, app.ErrConflict):
 		writeError(w, r, http.StatusConflict, CodeConflict, "already exists")
+	case errors.Is(err, app.ErrServerUnreachable):
+		writeError(w, r, http.StatusBadGateway, CodeServerUnreachable, "the other server does not answer")
 	case errors.Is(err, app.ErrQuotaExhausted):
 		writeError(w, r, http.StatusConflict, CodeQuotaExhausted, "no invites left for now")
 	case errors.Is(err, app.ErrInviteUnavailable):

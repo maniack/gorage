@@ -17,6 +17,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/maniack/gorage/internal/app"
+	"github.com/maniack/gorage/internal/federation"
 	"github.com/maniack/gorage/internal/fx"
 	"github.com/maniack/gorage/internal/server"
 	"github.com/maniack/gorage/internal/store"
@@ -44,6 +45,7 @@ type Config struct {
 	TelegramBot     string // bot username, without @
 	WebhookSecret   string
 	PublicURL       string
+	ServerName      string
 	AdminTgIDs      []int64
 	DevUsersFile    string
 	DevSeedFile     string
@@ -77,6 +79,7 @@ type snapshot struct {
 	TelegramBot     string  `json:"telegram_bot_username"`
 	WebhookSecret   string  `json:"telegram_webhook_secret"`
 	PublicURL       string  `json:"public_url"`
+	ServerName      string  `json:"server_name"`
 	AdminTgIDs      []int64 `json:"admin_tg_ids"`
 	DevUsersFile    string  `json:"dev_users_file"`
 	DevSeedFile     string  `json:"dev_seed_file"`
@@ -124,6 +127,7 @@ func (c *Config) snapshot() snapshot {
 		TelegramBot:     c.TelegramBot,
 		WebhookSecret:   redact(c.WebhookSecret),
 		PublicURL:       c.PublicURL,
+		ServerName:      c.ServerName,
 		AdminTgIDs:      c.AdminTgIDs,
 		DevUsersFile:    c.DevUsersFile,
 		DevSeedFile:     c.DevSeedFile,
@@ -224,6 +228,11 @@ func (c *Config) validate() error {
 	}
 	if q := c.InviteQuota; q.Base < 0 || q.Cap < q.Base || q.Window <= 0 || q.FreeMembers < 0 || q.Penalty < 0 {
 		errs = append(errs, errors.New("invite quota: base ≥ 0, cap ≥ base, window > 0, free-members ≥ 0, penalty ≥ 0"))
+	}
+	if c.ServerName != "" {
+		if err := federation.ValidName(c.ServerName); err != nil {
+			errs = append(errs, fmt.Errorf("server-name: %w", err))
+		}
 	}
 	if c.ShutdownTimeout <= 0 {
 		errs = append(errs, errors.New("shutdown-timeout must be positive"))

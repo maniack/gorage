@@ -31,6 +31,7 @@ type Deps struct {
 	Moderation    *app.Moderation
 	Avatars       *app.Avatars
 	FX            *app.FX
+	Backups       *app.Backups
 	Guard         *app.Guard      // nil: no rate limits on reads
 	Hub           *events.Hub     // nil: no /events
 	DevSink       *notify.DevSink // non-nil only with --dev
@@ -42,6 +43,8 @@ type Deps struct {
 
 // PublicConfig is the SPA's view of the instance settings.
 type PublicConfig struct {
+	// Federation: communities can have backup servers here.
+	Federation  bool   `json:"federation"`
 	TelegramBot string `json:"telegram_bot_username,omitempty"` // Login Widget, start links
 	Dev         bool   `json:"dev"`
 }
@@ -57,6 +60,7 @@ type handlers struct {
 	moderation    *app.Moderation
 	avatars       *app.Avatars
 	fx            *app.FX
+	backups       *app.Backups
 	guard         *app.Guard
 	hub           *events.Hub
 	devSink       *notify.DevSink
@@ -77,13 +81,16 @@ func NewRouter(deps Deps) http.Handler {
 	if deps.TelegramWebhook != nil {
 		r.Method(http.MethodPost, "/telegram/webhook", deps.TelegramWebhook)
 	}
+	if deps.Backups != nil && deps.Backups.Enabled() {
+		mountFederation(r, deps.Backups, deps.Logger)
+	}
 	r.Route("/api/v1", func(r chi.Router) {
 		r.NotFound(notFound)
 		r.MethodNotAllowed(methodNotAllowed)
 		public := deps.Public
 		r.Get("/config", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, r, http.StatusOK, public) })
 		if deps.Auth != nil {
-			mountAPI(r, &handlers{logger: deps.Logger, auth: deps.Auth, communities: deps.Communities, listings: deps.Listings, photos: deps.Photos, conversations: deps.Conversations, deals: deps.Deals, moderation: deps.Moderation, avatars: deps.Avatars, fx: deps.FX, guard: deps.Guard,
+			mountAPI(r, &handlers{logger: deps.Logger, auth: deps.Auth, communities: deps.Communities, listings: deps.Listings, photos: deps.Photos, conversations: deps.Conversations, deals: deps.Deals, moderation: deps.Moderation, avatars: deps.Avatars, fx: deps.FX, backups: deps.Backups, guard: deps.Guard,
 				hub: deps.Hub, devSink: deps.DevSink})
 		}
 	})
@@ -127,6 +134,17 @@ func mountAPI(r chi.Router, h *handlers) {
 		r.Get("/communities/{id}/invites", h.listInvites)
 		r.Delete("/invites/{code}", h.revokeInvite)
 		r.Post("/invites/{code}/accept", h.acceptInvite)
+
+		if h.backups != nil && h.backups.Enabled() {
+			r.Get("/communities/{id}/backups", h.listBackups)
+			r.Post("/communities/{id}/backups", h.requestBackup)
+			r.Post("/backups/{id}/approve", h.approveBackup)
+			r.Post("/backups/{id}/code", h.backupCode)
+			r.Post("/backups/{id}/confirm", h.confirmBackup)
+			r.Delete("/backups/{id}", h.disconnectBackup)
+			r.Get("/server/backups", h.serverBackups)
+			r.Post("/server/backups", h.acceptBackup)
+		}
 
 		r.With(h.readLimit).Get("/listings", h.listListings)
 		r.Post("/listings", h.createListing)

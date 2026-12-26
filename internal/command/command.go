@@ -39,6 +39,7 @@ func New(version string, out, errOut io.Writer) *cli.Command {
 		s.str("telegram-bot-username", "the bot's username without @: Login Widget, start links", "", &cfg.TelegramBot),
 		s.str("telegram-webhook-secret", "secret Telegram sends with webhook updates (secret: prefer GORAGE_TELEGRAM_WEBHOOK_SECRET)", "", &cfg.WebhookSecret),
 		s.str("public-url", "public origin of the app, e.g. https://market.example.org: webhook and Mini App buttons", "", &cfg.PublicURL),
+		s.str("server-name", "name other gorage servers and members of shared communities see; default: the host of --public-url", "", &cfg.ServerName),
 		s.duration("telegram-auth-ttl", "maximum age of Telegram sign-in data (auth_date)", 24*time.Hour, &cfg.TelegramAuthTTL),
 		s.int64s("admin-tg-ids", "Telegram user ids of instance admins (comma-separated in env)", &cfg.AdminTgIDs),
 		s.str("dev-users-file", "YAML file with dev sign-in identities (requires --dev)", "", &cfg.DevUsersFile),
