@@ -22,6 +22,7 @@ A garage-sale marketplace for closed communities: Go backend, Vue 3 SPA / Telegr
 - No CGO: everything builds with `CGO_ENABLED=0`.
 - The project is MIT-licensed: dependencies must be permissively licensed (MIT, BSD, ISC, Apache-2.0, …); no copyleft and no freemium/"open core" libraries.
 - Prefer ready-made, maintained libraries over own code. Check the latest version and maintenance before adding one (`proxy.golang.org/<module>/@latest`, `gh api repos/<owner>/<repo>`, `npm view`), not from memory.
+- Users see the name **Garage Sale** (web UI, Mini App, bot messages); `gorage` is the project, the binary and the technical prefix.
 - The project is universal: no addresses of a specific cluster, cloud or provider in code or default configs.
 - Secrets, tokens, DSNs and message bodies are never logged or committed. Session tokens are stored only as hashes.
 - Money and exchange rates are decimals (`numeric` / `shopspring/decimal`), never `float64`. Instants are UTC.

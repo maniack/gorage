@@ -100,12 +100,13 @@ async function signOut() {
       </template>
 
       <template v-if="chrome">
-        <nav v-if="mdAndUp" class="d-flex ml-6 ga-1" data-testid="top-nav">
+        <nav v-if="mdAndUp" class="d-flex ml-4" data-testid="top-nav">
           <!-- Labels from lg up; icons with tooltips on medium widths keep room for search. -->
           <v-tooltip v-for="item in NAV_ITEMS" :key="item.name" :text="t(item.label)" :disabled="lgAndUp" location="bottom">
             <template #activator="{ props: tip }">
               <v-btn
                 v-bind="tip"
+                :class="{ 'px-3': lgAndUp }"
                 :to="{ name: item.name }"
                 :exact="item.name === 'home'"
                 variant="text"

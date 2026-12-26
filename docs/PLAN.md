@@ -503,3 +503,7 @@ Webhook mode end to end, trusted proxy CIDRs, OTel tracing, `examples/kubernetes
 - README followed in a clean clone (`make db`, `make dev-seed`, `make run`), then the feed, a listing, filters, settings, communities and chats opened in headless Chrome: no console or CSP errors, live rates fetched.
 - For publishing: README rewritten, `SECURITY.md`, `CONTRIBUTING.md`, issue template; the history squashed into one release commit; gitleaks reports only made-up test constants; all Go dependencies in the binary are MIT, BSD or Apache-2.0.
 - Not covered: a real bot (sign-in widget, Mini App, webhook) and the CI workflow on GitHub (checked with actionlint only).
+
+### 2026-12-26 — visible name (owner's decision)
+
+- Users see **Garage Sale** in the web UI, the Mini App and the bot's messages, in both languages. The project, binary, configuration, metrics and storage keys keep `gorage`, so nobody is signed out.
