@@ -53,6 +53,7 @@ const { startMiniApp, bindBackButton, openTelegram, watchTelegramTheme } = await
 describe('Mini App', () => {
   beforeEach(() => {
     localStorage.clear()
+    sessionStorage.clear()
     window.history.replaceState(null, '', '/')
     setActivePinia(createPinia())
   })
@@ -61,6 +62,13 @@ describe('Mini App', () => {
     const launch = startMiniApp()
     expect(launch).toEqual({ initData: expect.stringContaining('hash=abc'), userId: 100003, startPath: '/listings/7' })
     expect(window.location.pathname).toBe('/listings/7')
+  })
+
+  it('follows the link once, not again after a reload', () => {
+    startMiniApp()
+    window.history.replaceState(null, '', '/')
+    startMiniApp()
+    expect(window.location.pathname).toBe('/')
   })
 
   it('leaves a deep link alone', () => {

@@ -27,8 +27,10 @@ const (
 	assetsDir = "assets/"
 
 	cacheImmutable = "public, max-age=31536000, immutable"
-	// The SPA entry must be revalidated so a deploy is picked up at once.
 	cacheRevalidate = "no-cache"
+	// The SPA entry names the files of the current release. Telegram's web
+	// views are lax about revalidation, so they may not keep it at all.
+	cacheNever = "no-store"
 )
 
 // contentSecurityPolicy (DESIGN §10.4): the Login Widget is a script from
@@ -85,7 +87,7 @@ func Handler(fsys fs.FS, apiNotFound http.Handler) http.Handler {
 			http.Error(w, "web UI is not built: run `make web`", http.StatusServiceUnavailable)
 			return
 		}
-		w.Header().Set("Cache-Control", cacheRevalidate)
+		w.Header().Set("Cache-Control", cacheNever)
 		serveIndex(w, r, fsys)
 	})
 }

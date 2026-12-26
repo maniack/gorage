@@ -42,21 +42,21 @@ func TestHandler(t *testing.T) {
 		wantType    string
 		wantBodyHas string
 	}{
-		{"root serves index", "GET", "/", 200, "no-cache", "text/html", indexHTML},
-		{"explicit index has no redirect", "GET", "/index.html", 200, "no-cache", "text/html", indexHTML},
-		{"deep link falls back to index", "GET", "/listings/123", 200, "no-cache", "text/html", indexHTML},
-		{"invite link falls back to index", "GET", "/join/AbC123", 200, "no-cache", "text/html", indexHTML},
+		{"root serves index", "GET", "/", 200, "no-store", "text/html", indexHTML},
+		{"explicit index has no redirect", "GET", "/index.html", 200, "no-store", "text/html", indexHTML},
+		{"deep link falls back to index", "GET", "/listings/123", 200, "no-store", "text/html", indexHTML},
+		{"invite link falls back to index", "GET", "/join/AbC123", 200, "no-store", "text/html", indexHTML},
 		{"hashed js is immutable", "GET", "/assets/index-abc.js", 200, "public, max-age=31536000, immutable", "text/javascript", "console.log"},
 		{"hashed css is immutable", "GET", "/assets/index-abc.css", 200, "public, max-age=31536000, immutable", "text/css", "body{}"},
 		{"nested asset", "GET", "/assets/nested/x.js", 200, "public, max-age=31536000, immutable", "text/javascript", "1"},
 		{"unhashed public file revalidates", "GET", "/favicon.svg", 200, "no-cache", "image/svg+xml", "<svg/>"},
 		{"missing asset is 404, not index", "GET", "/assets/gone-123.js", 404, "", "text/plain", "404"},
 		{"assets dir itself is 404", "GET", "/assets/", 404, "", "text/plain", ""},
-		{"traversal stays inside", "GET", "/../../etc/passwd", 200, "no-cache", "text/html", indexHTML},
+		{"traversal stays inside", "GET", "/../../etc/passwd", 200, "no-store", "text/html", indexHTML},
 		{"unknown api path is JSON 404", "GET", "/api/v2/nope", 404, "", "application/json", `"not_found"`},
 		{"bare api is JSON 404", "GET", "/api", 404, "", "application/json", `"not_found"`},
 		{"api POST is JSON 404", "POST", "/api/nope", 404, "", "application/json", `"not_found"`},
-		{"HEAD on deep link", "HEAD", "/listings/1", 200, "no-cache", "text/html", ""},
+		{"HEAD on deep link", "HEAD", "/listings/1", 200, "no-store", "text/html", ""},
 		{"POST on a page", "POST", "/listings/1", 405, "", "text/plain", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

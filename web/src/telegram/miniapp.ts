@@ -18,6 +18,8 @@ export interface MiniAppLaunch {
   startPath: string | null
 }
 
+const STARTED_KEY = 'gorage.startedWith'
+
 let launch: MiniAppLaunch | null = null
 
 // startMiniApp initialises the SDK when the page runs inside Telegram and
@@ -34,9 +36,12 @@ export function startMiniApp(): MiniAppLaunch | null {
       userId: params.tgWebAppData?.user?.id ?? null,
       startPath: startAppPath(params.tgWebAppStartParam),
     }
-    if (launch.startPath && window.location.pathname === '/') {
+    // Once per launch: the SDK remembers the parameters across page loads, and
+    // a reload on the feed must not jump back to the invite.
+    if (launch.startPath && window.location.pathname === '/' && sessionStorage.getItem(STARTED_KEY) !== initData) {
       window.history.replaceState(null, '', launch.startPath)
     }
+    sessionStorage.setItem(STARTED_KEY, initData)
     themeParams.mount.ifAvailable()
     miniApp.mount.ifAvailable()
     backButton.mount.ifAvailable()

@@ -6,6 +6,7 @@ import { vuetify } from './plugins/vuetify'
 import { createAppRouter } from './router'
 import './styles/main.css'
 import { bindBackButton, startMiniApp } from './telegram/miniapp'
+import { watchUpdates } from './update'
 
 document.documentElement.lang = i18n.global.locale.value
 
@@ -13,4 +14,5 @@ document.documentElement.lang = i18n.global.locale.value
 startMiniApp()
 const router = createAppRouter()
 bindBackButton(router)
+watchUpdates(router)
 createApp(App).use(createPinia()).use(i18n).use(vuetify).use(router).mount('#app')

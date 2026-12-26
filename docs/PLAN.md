@@ -511,3 +511,9 @@ Webhook mode end to end, trusted proxy CIDRs, OTel tracing, `examples/kubernetes
 ### 2026-12-26 — first trial deployment: the profile photo switch
 
 - Telegram sends Mini Apps an SVG with initials as `photo_url` for people whose photo is missing or hidden from the bot. It counted as a photo, so the switch was active and failed with 422. `app.HasTelegramPhoto` now ignores `.svg` (also those already stored), the hint explains the privacy setting, and a failed download is logged without its URL.
+
+### 2026-12-26 — first trial deployment: picking up new releases
+
+- A Mini App left open (or minimised) kept running the release it was opened with, and after a deploy a screen not visited before could not load its file. `web/src/update.ts` compares the running entry script with the current `index.html` (at most once a minute, on return to the foreground and on navigation) and reloads: at once on screens without input, otherwise on the next navigation; a missing chunk reloads into the target screen. No API change; one reload a minute at most, so a stale cache cannot cause a loop.
+- `index.html` is `no-store` instead of `no-cache`. The `startapp` link is followed once per launch, so a reload does not jump back to the invite.
+- Checked in headless Chrome by swapping the binary under an open page; not in Telegram's own web views.
