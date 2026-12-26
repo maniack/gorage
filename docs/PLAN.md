@@ -607,3 +607,8 @@ FEDERATION §6.
 - Requests are now authenticated before their body is read, and only connected servers may send large ones.
 - Copies, greetings and the cleanup run in a scheduler of their own: jobs run one after another, and a first copy must not delay deals.
 - **For F4:** the rescuer's program needs the main server's public key to check items; it has to get it from somewhere other than the backup.
+
+### 2026-12-27 — step F4: the probe
+
+- Telegram's third-party signature works as documented: a real launch from a `?startapp=probe` link, in Telegram Web, verified with Telegram's public key and the bot's id alone, `start_param` included. With another bot's id it fails. `auth.VerifyProof`; repeat with `TG_PROOF_FILE` and `TG_PROOF_BOT_ID`.
+- **Open question for the owner:** the signature proves that somebody opened a link, not that they pressed a button. A backup's admin who gets the community's owner to open a prepared link has a valid "switch".
