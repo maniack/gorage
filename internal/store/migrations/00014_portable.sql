@@ -19,7 +19,8 @@ ALTER TABLE communities ADD COLUMN journal_id bigint;
 
 -- +goose Down
 ALTER TABLE communities DROP COLUMN journal_id;
-DELETE FROM users WHERE tg_id IS NULL;
+-- Fails while there are nameless users: deleting them would delete the deals
+-- of the people who traded with them.
 ALTER TABLE users ALTER COLUMN tg_id SET NOT NULL;
 ALTER TABLE reports        DROP COLUMN uid;
 ALTER TABLE deals          DROP COLUMN uid;
