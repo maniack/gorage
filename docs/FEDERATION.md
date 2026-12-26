@@ -104,6 +104,7 @@ It does not help if nobody had a backup, or if everyone who knew the new address
 - Changes made after the last copy are lost.
 - An admin can read what they are allowed to and tamper with their own server.
 - After a switch during a mere connection loss, both servers may briefly accept changes; people sort out a double sale.
+- A backup's admin can trick a member into opening a link that asks for their data to be recovered. The program therefore reminds the owner or rescuer to ask that person first; the decision is theirs.
 - Telegram remains necessary for sign-in and notifications.
 
 ## 9. Decisions

@@ -611,4 +611,4 @@ FEDERATION §6.
 ### 2026-12-27 — step F4: the probe
 
 - Telegram's third-party signature works as documented: a real launch from a `?startapp=probe` link, in Telegram Web, verified with Telegram's public key and the bot's id alone, `start_param` included. With another bot's id it fails. `auth.VerifyProof`; repeat with `TG_PROOF_FILE` and `TG_PROOF_BOT_ID`.
-- **Open question for the owner:** the signature proves that somebody opened a link, not that they pressed a button. A backup's admin who gets the community's owner to open a prepared link has a valid "switch". Decided for the switch: a main server that is alive gives way only after the owner confirms there (FEDERATION §5). Still open for "Recover my data".
+- **Open question for the owner:** the signature proves that somebody opened a link, not that they pressed a button. A backup's admin who gets the community's owner to open a prepared link has a valid "switch". Decided for the switch: a main server that is alive gives way only after the owner confirms there (FEDERATION §5). For "Recover my data" the rescuer's program reminds them to ask the person first (FEDERATION §8).
