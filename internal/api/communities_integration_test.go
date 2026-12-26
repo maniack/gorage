@@ -33,8 +33,9 @@ type community struct {
 	InvitePolicy string `json:"invite_policy"`
 	MemberCount  int    `json:"member_count"`
 	Membership   *struct {
-		Role   string `json:"role"`
-		Status string `json:"status"`
+		Role     string    `json:"role"`
+		Status   string    `json:"status"`
+		JoinedAt time.Time `json:"joined_at"`
 	} `json:"membership"`
 }
 
@@ -181,6 +182,10 @@ func TestCommunityVisibility(t *testing.T) {
 	f.expect(f.do("GET", "/communities", f.tok[tgBoris], nil), 200).decode(t, &mine)
 	if len(mine.Communities) != 0 {
 		t.Errorf("non-member lists %+v", mine.Communities)
+	}
+	f.expect(f.do("GET", "/communities", f.tok[tgAnna], nil), 200).decode(t, &mine)
+	if len(mine.Communities) != 1 || mine.Communities[0].Membership.JoinedAt.Year() < 2000 {
+		t.Errorf("the owner lists %+v", mine.Communities)
 	}
 }
 

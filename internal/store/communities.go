@@ -91,11 +91,12 @@ type MyCommunity struct {
 	Community
 	Role        string
 	Status      string
+	JoinedAt    time.Time
 	MemberCount int
 }
 
 const myCommunitySelect = `
-	SELECT c.*, m.role, m.status,
+	SELECT c.*, m.role, m.status, m.joined_at,
 	       (SELECT count(*) FROM memberships a WHERE a.community_id = c.id AND a.status = 'active') AS member_count
 	FROM communities c JOIN memberships m ON m.community_id = c.id`
 

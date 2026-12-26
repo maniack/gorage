@@ -86,7 +86,7 @@ func (h *handlers) listCommunities(w http.ResponseWriter, r *http.Request) {
 	list, err := h.communities.Mine(r.Context(), principal(r.Context()))
 	out := make([]communityJSON, 0, len(list))
 	for _, c := range list {
-		m := store.Membership{Role: c.Role, Status: c.Status}
+		m := store.Membership{Role: c.Role, Status: c.Status, JoinedAt: c.JoinedAt}
 		out = append(out, toCommunityJSON(c.Community, c.MemberCount, &m))
 	}
 	h.respond(w, r, http.StatusOK, map[string]any{"communities": out}, err)
