@@ -8,3 +8,6 @@ internal/webui/dist/*
 .env
 *.out
 examples/compose/backups/
+
+# Rescue keys open the locked copies of everybody; never commit one.
+*.key
