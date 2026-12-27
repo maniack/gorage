@@ -64,7 +64,7 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 - [x] F2. Portable community: export and restore
 - [x] F3. Backup servers: pairing, address exchange, locked copies
 - [x] F4. Switching the main server and recovering data
-- [ ] F5. Members' consent and readable copies
+- [x] F5. Members' consent and readable copies
 - [ ] F6. Introductions and the "Known servers" page
 
 ---
@@ -621,3 +621,12 @@ FEDERATION §6.
 - `/kept`: communities this server keeps for others, the switch, "Recover my data", and for the owner and rescuers the requests and the command. `gorage rescue open` does the opening; the main server's key comes from the key file (`rescue-key create --server`), not from the backup.
 - **Not covered:** the whole flow with real bots on two servers; that is for the trial after F6.
 - **Limits:** a server that has, or had, a community cannot become its backup again yet; other backups hear of a switch only from the old main server until F6; the rescue key file has no passphrase.
+
+### 2026-12-27 — step F5: consent and readable copies
+
+- Migration 19. The answer is a row on the main server, per member and backup; it goes with the membership, so whoever comes back is asked again. No message from a backup can set it. The bot asks at once, after 3 and after 6 days; the community page asks until there is an answer.
+- An item is either locked or readable, never both; both kinds are signed by the main server, and a backup refuses anything else. A chat is readable if both sides allowed.
+- **Hidden people:** in the readable items of others they have a different random-looking id in every deal (HMAC with the server's key: the backup knows the real ids). When they recover their own item, the merge puts them in place of the nameless one. Reports about them are left out and do not reach the new server that way.
+- After a switch, readable data is added at once and photos within a minute (a job, repeatable). Before a switch, `/kept` shows those who allowed it their listings and deals with contacts.
+- **Deviation:** copies are renewed every 5 minutes instead of going through the outbox. A copy already is a comparison of everything with what was sent, and a second path for the same data would have to agree with it.
+- **Limit:** what a backup received before a withdrawal stays there as a replaced version for up to 7 days, longer if its admin is dishonest. The UI says so.

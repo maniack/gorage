@@ -1,6 +1,6 @@
 # gorage — federation
 
-Status: agreed design, being implemented: connecting servers (§3), locked copies (§4), switching and recovery (§5) work. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
+Status: agreed design, being implemented: connecting servers (§3), locked copies (§4), members' consent (§4), switching and recovery (§5) work. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
 
 ## 1. The idea
 
@@ -44,7 +44,7 @@ The codes carry the fingerprints of the servers' keys and a random secret, so ea
 | A chat, if **both** people pressed Allow | Yes |
 | Everything else | No: a **locked copy** |
 
-**Silence is not consent.** Members are told who runs the backup and what it would read, and are reminded for a week; they can allow later or withdraw. People who join later are asked while joining. Somebody who has not allowed appears in other people's deals and reviews as "Member".
+**Silence is not consent.** Members are told who runs the backup and what it would read, and are reminded for a week; they can allow later or withdraw. People who join later are asked while joining. Somebody who has not allowed appears in other people's deals and reviews as "Member", under an id the backup cannot connect with them; when they recover their data, they take their place again.
 
 **The answer is recorded on the main server only**, which already holds the data. A backup cannot claim that somebody agreed.
 
@@ -52,7 +52,7 @@ The codes carry the fingerprints of the servers' keys and a random secret, so ea
 
 **Rescue key:** one each for the owner and the rescuers, created and used by the `gorage` program on their own computer, never on a server's web page. Members see who holds one, since it opens all locked copies.
 
-Readable data is sent within seconds or minutes through the existing outbox; locked copies are renewed periodically (hourly by default).
+Copies are renewed periodically: every five minutes if somebody has allowed the backup, otherwise hourly by default. Only what changed is sent.
 
 **Limits, stated in the UI:** the admins of the main server, and of a backup a member allowed, can technically read that member's data, chats included. Disconnecting a backup, or withdrawing consent, stops new data but cannot make it forget what it has.
 
