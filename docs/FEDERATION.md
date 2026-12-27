@@ -1,6 +1,6 @@
 # gorage — federation
 
-Status: agreed design, being implemented: connecting servers (§3), locked copies (§4), members' consent (§4), switching and recovery (§5) work. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
+Status: agreed design, implemented; not yet tried with real bots on two servers. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
 
 ## 1. The idea
 
@@ -80,7 +80,7 @@ Copies are renewed periodically: every five minutes if somebody has allowed the 
 - **Moving.** A server at a new address sends its card to everyone it knows. Servers also exchange cards about once an hour, which covers those that were offline.
 - **For people:** a "Known servers" page, for signed-in members, with names, current and former addresses. Dave finds Bob's, signs in with Telegram, and sees Maple House there. The backup's name and address are also shown in the community in advance.
 - **Privacy.** Cards say nothing about communities or people. Carol's server does not learn that Dave is in Maple House, or that it exists.
-- **Consent.** An admin agrees to be introduced when connecting, and can turn it off. The UI says what is lost then.
+- **Consent.** Nothing is passed on until the admin agrees; the settings ask about it. The agreement is part of the signed card, so every server can check it, and it can be withdrawn. The UI says what is lost then.
 - **Acquaintance is not trust.** It gives no access to any data; that needs the codes of §3.
 - Protection: a card is accepted after the server at that address proves its key; limits per source; a blocklist; no requests to private, loopback or link-local addresses; servers silent for 90 days are dropped.
 

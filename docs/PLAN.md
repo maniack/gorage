@@ -65,7 +65,7 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 - [x] F3. Backup servers: pairing, address exchange, locked copies
 - [x] F4. Switching the main server and recovering data
 - [x] F5. Members' consent and readable copies
-- [ ] F6. Introductions and the "Known servers" page
+- [x] F6. Introductions and the "Known servers" page
 
 ---
 
@@ -630,3 +630,11 @@ FEDERATION §6.
 - After a switch, readable data is added at once and photos within a minute (a job, repeatable). Before a switch, `/kept` shows those who allowed it their listings and deals with contacts.
 - **Deviation:** copies are renewed every 5 minutes instead of going through the outbox. A copy already is a comparison of everything with what was sent, and a second path for the same data would have to agree with it.
 - **Limit:** what a backup received before a withdrawal stays there as a replaced version for up to 7 days, longer if its admin is dishonest. The UI says so.
+
+### 2026-12-27 — step F6: introductions
+
+- Migration 20. A server that agreed (`introduce` in its signed card) is named in the hourly answers of those who know it. A new or newer card counts after the server at that address has proved its key. `/servers`: names, current and former addresses, for signed-in members; the admin also sees who introduced whom and can block.
+- A change of name, address or consent is announced within a minute to everybody known. A server that did not agree never shows itself to servers it only heard of.
+- Limits: 200 cards per answer, 10 new addresses tried per greeting, 100 servers per source, 1000 in all; forgotten after 90 days of silence.
+- Dave's case is a test with three servers (`TestFindAMovedServerThroughAnother`).
+- **Limits left:** a second backup hears of a switch only from the old main server, so with that one gone for good it still offers the switch itself (the higher term, then the owner, wins once they meet). Servers that were unreachable when an admin withdrew consent keep the old card for up to 90 days.
