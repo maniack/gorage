@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 
 	"github.com/maniack/gorage/internal/federation"
 	"github.com/maniack/gorage/internal/store"
@@ -124,6 +125,7 @@ type hello struct {
 	Links []helloLink           `json:"links"`
 	// Proofs of who leads the communities we share, passed on as they are.
 	Leads []json.RawMessage `json:"leads,omitempty"`
+	Bot   string            `json:"bot,omitempty"` // its username
 }
 
 type helloLink struct {
@@ -159,7 +161,7 @@ func (s *Backups) hello(ctx context.Context, to []byte) (hello, error) {
 	if err != nil {
 		return hello{}, err
 	}
-	out := hello{Card: card, Links: []helloLink{}}
+	out := hello{Card: card, Links: []helloLink{}, Bot: s.cfg.BotName}
 	for _, l := range links {
 		out.Links = append(out.Links, helloLink{Community: l.CommunityUID, Side: l.Side, Status: l.Status})
 	}
@@ -173,6 +175,9 @@ func (s *Backups) hello(ctx context.Context, to []byte) (hello, error) {
 	out.Leads, err = s.db.LeadsFor(ctx, to)
 	return out, err
 }
+
+// botName: it ends up in links people press.
+var botName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{3,31}$`)
 
 // leadRefused: the owner told us that the other server does not lead.
 const leadRefused = "refused"
@@ -198,6 +203,13 @@ func (s *Backups) learn(ctx context.Context, key ed25519.PrivateKey, known store
 	now := s.now()
 	err = s.db.InTx(ctx, func(tx *store.DB) error {
 		if err := s.saveCard(ctx, tx, card, in.Card); err != nil {
+			return err
+		}
+		var bot *string
+		if botName.MatchString(in.Bot) {
+			bot = &in.Bot
+		}
+		if err := tx.SetServerBot(ctx, known.Key, bot); err != nil {
 			return err
 		}
 		ours, err := tx.LiveLinks(ctx, known.Key, true)

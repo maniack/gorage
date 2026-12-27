@@ -26,6 +26,9 @@ const (
 	keepReplaced = 7 * 24 * time.Hour
 	// copyBatch is about how much one request carries.
 	copyBatch = 4 << 20
+	// readableEvery: people whose data the backup may read are to lose
+	// minutes, not an hour. A little less than the job's own interval.
+	readableEvery = 4 * time.Minute
 
 	problemNoKeys      = "no_keys"
 	problemUnreachable = "unreachable"
@@ -55,7 +58,7 @@ func (s *Backups) CopyAll(ctx context.Context) error {
 	if !s.Enabled() {
 		return nil
 	}
-	links, err := s.db.DueCopies(ctx, s.now().Add(-s.cfg.CopyEvery))
+	links, err := s.db.DueCopies(ctx, s.now().Add(-s.cfg.CopyEvery), s.now().Add(-readableEvery))
 	if err != nil {
 		return err
 	}
@@ -119,7 +122,11 @@ func (s *Backups) copy(ctx context.Context, l store.BackupLink) (problem string,
 	}
 
 	started := s.now()
-	items, err := portable.Items(ctx, s.db, s.blobs, *l.CommunityID)
+	allowed, err := s.db.AllowedPeople(ctx, l.ID)
+	if err != nil {
+		return "", err
+	}
+	items, err := portable.Items(ctx, s.db, s.blobs, *l.CommunityID, portable.Consent{Allowed: allowed, Secret: self.Seed()})
 	if err != nil {
 		return "", err
 	}
@@ -130,7 +137,11 @@ func (s *Backups) copy(ctx context.Context, l store.BackupLink) (problem string,
 	out := &copySender{s: s, link: l, server: srv, key: self}
 	var names []string
 	for _, it := range items {
-		sum := sha256.Sum256(append(bytes.Clone(it.Digest), keysHash...))
+		how := keysHash
+		if it.Readable {
+			how = []byte("readable") // a changed answer means sending it again
+		}
+		sum := sha256.Sum256(append(bytes.Clone(it.Digest), how...))
 		if bytes.Equal(sent[it.Name], sum[:]) {
 			names = append(names, it.Name)
 			continue
@@ -145,7 +156,11 @@ func (s *Backups) copy(ctx context.Context, l store.BackupLink) (problem string,
 		if len(data) > portable.MaxItem {
 			return problemFailed, fmt.Errorf("item %s is too large: %d bytes", it.Name, len(data))
 		}
-		if it.Name != portable.IndexItem {
+		switch {
+		case it.Name == portable.IndexItem:
+		case it.Readable:
+			data = portable.Sign(l.CommunityUID, it.Name, data, self, started)
+		default:
 			if data, err = portable.Seal(l.CommunityUID, it.Name, data, self, to, started); err != nil {
 				return "", err
 			}
@@ -262,7 +277,7 @@ func (s *Backups) receiveCopy(ctx context.Context, from ed25519.PublicKey, in co
 		return copyResponse{}, err
 	}
 	for _, it := range in.Items {
-		if err := portable.ValidItem(it.Name, it.Data); err != nil {
+		if err := portable.ValidItem(in.Community, it.Name, it.Data, from); err != nil {
 			s.logger.WarnContext(ctx, "copy refused", "link", l.ID, "error", err)
 			return copyResponse{}, refuse(http.StatusUnprocessableEntity)
 		}

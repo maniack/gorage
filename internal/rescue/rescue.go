@@ -121,6 +121,19 @@ func (r *rescuer) run(ctx context.Context) error {
 	if waiting == 0 {
 		return r.say("Nobody is waiting.")
 	}
+	for _, uid := range r.job.Allowed {
+		if opened[uid] != nil {
+			continue
+		}
+		p, err := r.allowed(ctx, uid)
+		if errors.Is(err, media.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		opened[uid] = p
+	}
 	chats, err := r.chats(ctx, opened)
 	if err != nil {
 		return err
@@ -133,6 +146,27 @@ func (r *rescuer) run(ctx context.Context) error {
 		}
 	}
 	return r.say("Done. Chats opened: %d. A chat opens once both people have asked.", chats)
+}
+
+// allowed loads somebody who had let this server read their data. That the
+// main server signed the item readable is the proof; the backup's word is not.
+func (r *rescuer) allowed(ctx context.Context, uid string) (*openedPerson, error) {
+	var data []byte
+	if err := r.client.do(ctx, http.MethodGet, "/rescue/items/"+url.PathEscape("person:"+uid), nil, &data); err != nil {
+		return nil, err
+	}
+	if !portable.Readable(data) {
+		return nil, errors.New("the server says that somebody allowed it, but their data is locked; nothing more was opened")
+	}
+	data, _, err := portable.CheckOpened(r.job.Community, "person:"+uid, data, r.main)
+	if err != nil {
+		return nil, err
+	}
+	p := &openedPerson{request: app.RescueRequest{Person: uid, Status: store.RecoveryDone}}
+	if err := json.Unmarshal(data, &p.data); err != nil {
+		return nil, fmt.Errorf("a person's data: %w", err)
+	}
+	return p, nil
 }
 
 // checkServers: a dishonest backup could present items of its own making, so
@@ -189,8 +223,10 @@ func (r *rescuer) item(ctx context.Context, name string) (raw, data []byte, err 
 	if err := r.client.do(ctx, http.MethodGet, "/rescue/items/"+url.PathEscape(name), nil, &locked); err != nil {
 		return nil, nil, err
 	}
-	if raw, err = portable.OpenItem(name, locked, r.keys...); err != nil {
-		return nil, nil, err
+	if raw = locked; !portable.Readable(locked) {
+		if raw, err = portable.OpenItem(name, locked, r.keys...); err != nil {
+			return nil, nil, err
+		}
 	}
 	data, _, err = portable.CheckOpened(r.job.Community, name, raw, r.main)
 	return raw, data, err

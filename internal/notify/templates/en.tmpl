@@ -45,3 +45,6 @@
 
 {{define "lead_claim"}}“{{.Server}}” says it is now the main server of <b>{{.Community}}</b>, by your or a rescuer's decision. This server keeps working until you confirm. If it was not you, refuse.{{end}}
 {{define "lead_claim.button"}}Decide{{end}}
+
+{{define "backup_ask"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. If this server disappears, the community goes on there. May it keep your listings, deals and chats readable, so that you can go on at once? Without your answer they are kept locked.{{end}}
+{{define "backup_ask.button"}}Decide{{end}}

@@ -44,6 +44,8 @@ type ServerConfig struct {
 	// BotID is the number in the bot's token; 0 without a bot. Switching
 	// needs one: it is Telegram that proves who did it.
 	BotID int64
+	// BotName is the bot's username, for people who come from other servers.
+	BotName string
 }
 
 // Backups connects communities with backup servers (FEDERATION §3, §6).

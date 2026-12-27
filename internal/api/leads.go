@@ -12,6 +12,7 @@ type keptJSON struct {
 	CopiedAt    *time.Time  `json:"copied_at"`
 	Role        string      `json:"role"`
 	Rescuer     bool        `json:"rescuer"`
+	Allowed     bool        `json:"allowed"` // I let this server read my data
 	CanLead     bool        `json:"can_lead"`
 	LeadParam   string      `json:"lead_param"`   // the startapp value that proves the decision
 	CommunityID *int64      `json:"community_id"` // set once this server leads
@@ -31,7 +32,7 @@ func (h *handlers) keptCommunities(w http.ResponseWriter, r *http.Request) {
 	out := make([]keptJSON, 0, len(rows))
 	for _, k := range rows {
 		j := keptJSON{ID: k.ID, Community: k.CommunityTitle, Server: serverJSON{Name: k.ServerName, URL: k.ServerURL}, CopiedAt: utcPtr(k.CopiedAt),
-			Role: k.Role, Rescuer: k.Rescuer, CanLead: k.CanLead, LeadParam: k.LeadParam, CommunityID: k.CommunityID}
+			Role: k.Role, Rescuer: k.Rescuer, Allowed: k.Allowed, CanLead: k.CanLead, LeadParam: k.LeadParam, CommunityID: k.CommunityID}
 		if j.Recovery, j.RecoverParam, err = h.backups.RecoveryStatus(r.Context(), k); err != nil {
 			writeAppError(w, r, h.logger, err)
 			return

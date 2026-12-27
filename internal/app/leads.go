@@ -177,6 +177,11 @@ func (s *Backups) TakeLead(ctx context.Context, p Principal, linkID int64, initD
 		return 0, err
 	}
 	s.logger.InfoContext(ctx, "this server is the main one of a community now", "community", id, "term", term, "by_owner", byOwner)
+	// Those who allowed this server go on at once; pictures follow in a minute.
+	l.CommunityID = &id
+	if err := s.mergeReadable(ctx, l, "person", "chat"); err != nil {
+		s.logger.ErrorContext(ctx, "the readable data was not added; the job tries again", "community", id, "error", err)
+	}
 	// The old main server is probably down; the hourly greeting tells it later.
 	s.greetSoon(ctx, l.ServerKey)
 	return id, nil
@@ -220,10 +225,14 @@ func (s *Backups) rememberPeople(ctx context.Context, linkID int64) error {
 	for _, r := range ix.Rescuers {
 		rescuers[r.User] = true
 	}
+	allowed := map[string]bool{}
+	for _, uid := range ix.Allowed {
+		allowed[uid] = true
+	}
 	var people []store.KeptPerson
 	for _, m := range ix.Members {
 		if id, ok := tg[m.User]; ok {
-			people = append(people, store.KeptPerson{LinkID: linkID, TgID: id, PersonUID: m.User, Role: m.Role, Status: m.Status, Rescuer: rescuers[m.User]})
+			people = append(people, store.KeptPerson{LinkID: linkID, TgID: id, PersonUID: m.User, Role: m.Role, Status: m.Status, Rescuer: rescuers[m.User], Allowed: allowed[m.User]})
 		}
 	}
 	if err := s.db.RaiseTerm(ctx, linkID, ix.Term); err != nil {

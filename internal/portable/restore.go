@@ -99,6 +99,7 @@ func readDocument(tr *tar.Reader) (Document, error) {
 }
 
 type restorer struct {
+	adopt bool // items of one community may name people others hide
 	blobs *media.Store
 	tx    pgx.Tx
 	doc   Document
@@ -351,11 +352,21 @@ func (in *restorer) insertListings(ctx context.Context) error {
 		if !inserted {
 			// The seller must be the same person, or a forged file could
 			// attach itself to somebody's listing.
-			var ok bool
-			if v, ok, err = in.insertID(ctx, "listing", `SELECT id FROM listings WHERE uid = $1 AND seller_id = $2`, l.UID, seller); err != nil {
+			var here int64
+			if err := in.tx.QueryRow(ctx, `SELECT id, seller_id FROM listings WHERE uid = $1`, l.UID).Scan(&v, &here); err != nil {
+				return fmt.Errorf("find listing: %w", err)
+			}
+			change, err := in.sameParty(ctx, l.Seller, here)
+			if err != nil {
 				return err
-			} else if !ok {
-				return fmt.Errorf("%w: listing %q belongs to somebody else here", ErrBadFile, l.UID)
+			}
+			if change {
+				if err := in.exec(ctx, "listing", `UPDATE listings SET seller_id = $2 WHERE id = $1`, v, seller); err != nil {
+					return err
+				}
+				if err := in.takePlace(ctx, here, seller, `listing_id = $3`, v); err != nil {
+					return err
+				}
 			}
 			in.existing[l.UID] = true
 		}
@@ -473,6 +484,10 @@ func (in *restorer) insertDeals(ctx context.Context) error {
 		if inserted { // otherwise it came with another community, reviews included
 			in.deals[d.UID] = v
 			in.sum.Deals++
+		} else if in.adopt {
+			if err := in.adoptDeal(ctx, d, buyer); err != nil {
+				return err
+			}
 		}
 	}
 	for _, r := range in.doc.Reviews {
@@ -494,6 +509,26 @@ func (in *restorer) insertDeals(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// adoptDeal: the deal came with the other side, who may have been nameless.
+func (in *restorer) adoptDeal(ctx context.Context, d Deal, buyer int64) error {
+	var v, here int64
+	err := in.tx.QueryRow(ctx, `SELECT id, buyer_id FROM deals WHERE uid = $1`, d.UID).Scan(&v, &here)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("find deal: %w", err)
+	}
+	change, err := in.sameParty(ctx, d.Buyer, here)
+	if err != nil || !change {
+		return err
+	}
+	if err := in.exec(ctx, "deal", `UPDATE deals SET buyer_id = $2 WHERE id = $1`, v, buyer); err != nil {
+		return err
+	}
+	return in.takePlace(ctx, here, buyer, `id = $3`, v)
 }
 
 func (in *restorer) insertReports(ctx context.Context) error {

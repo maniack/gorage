@@ -64,3 +64,35 @@ func TestSealedItems(t *testing.T) {
 		}
 	}
 }
+
+func TestReadableItemsAreSigned(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, forger, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const a, b = "person:00000000-0000-4000-8000-00000000000a", "person:00000000-0000-4000-8000-00000000000b"
+	now := time.Now()
+	good := Sign("maple", a, []byte("{}"), priv, now)
+	for _, c := range []struct {
+		what, community, name string
+		data                  []byte
+		ok                    bool
+	}{
+		{"signed", "maple", a, good, true},
+		{"locked", "maple", a, []byte(ageMagic + "..."), true},
+		{"the index", "maple", IndexItem, []byte("{}"), true},
+		{"plain", "maple", a, []byte("{}"), false},
+		{"another person's", "maple", b, good, false},
+		{"another community's", "oak", a, good, false},
+		{"signed by somebody else", "maple", a, Sign("maple", a, []byte("{}"), forger, now), false},
+		{"an unknown name", "maple", "secret", good, false},
+	} {
+		if err := ValidItem(c.community, c.name, c.data, pub); (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.what, err)
+		}
+	}
+}

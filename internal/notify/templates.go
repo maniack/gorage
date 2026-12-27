@@ -34,6 +34,7 @@ const (
 	SuspiciousActivity = "suspicious_activity"
 
 	LeadClaim = "lead_claim" // to the owner: another server says it is the main one
+	BackupAsk = "backup_ask" // to a member: may the backup server read their data
 )
 
 // Spec describes a template: its sample data (used by tests to render every
@@ -67,6 +68,12 @@ var Specs = map[string]Spec{
 			return map[string]any{"From": "seller", "Listing": "Oak chairs", "Amount": "3500 RUB", "Preview": "", "ConversationID": 3}
 		},
 		Path: conversationPath,
+	},
+	BackupAsk: {
+		Sample: func() map[string]any {
+			return map[string]any{"Community": "Old Friends", "CommunityID": 7, "Server": "Bob's server"}
+		},
+		Path: func(d map[string]any) string { return fmt.Sprintf("/communities/%v?tab=backups", d["CommunityID"]) },
 	},
 }
 

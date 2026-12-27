@@ -15,8 +15,9 @@ import (
 )
 
 type serverJSON struct {
-	Name string `json:"name"`
-	URL  string `json:"url"`
+	Name string  `json:"name"`
+	URL  string  `json:"url"`
+	Bot  *string `json:"bot,omitempty"` // its username
 }
 
 type backupJSON struct {
@@ -32,13 +33,15 @@ type backupJSON struct {
 	CopiedAt    *time.Time `json:"copied_at"`
 	CopyProblem *string    `json:"copy_problem"`
 	Size        int64      `json:"size"` // backup side: bytes stored
+	// Whether I let it read my data; null without an answer.
+	Consent *bool `json:"consent,omitempty"`
 }
 
 func toBackupJSON(r store.BackupLinkRow) backupJSON {
 	out := backupJSON{ID: r.ID, Community: r.CommunityTitle, Status: r.Status, LastSeenAt: utcPtr(r.LastSeenAt), CreatedAt: r.CreatedAt.UTC(), ConnectedAt: utcPtr(r.ConnectedAt),
 		CopiedAt: utcPtr(r.CopiedAt), CopyProblem: r.CopyProblem, Size: r.Size}
 	if r.ServerKey != nil {
-		out.Server = &serverJSON{Name: r.ServerName, URL: r.ServerURL}
+		out.Server = &serverJSON{Name: r.ServerName, URL: r.ServerURL, Bot: r.ServerBot}
 	}
 	return out
 }
@@ -62,7 +65,18 @@ func (h *handlers) listBackups(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, h.logger, err)
 		return
 	}
-	writeJSON(w, r, http.StatusOK, map[string]any{"backups": toBackupsJSON(rows)})
+	mine, err := h.backups.Consents(r.Context(), principal(r.Context()), id)
+	if err != nil {
+		writeAppError(w, r, h.logger, err)
+		return
+	}
+	out := toBackupsJSON(rows)
+	for i := range out {
+		if v, ok := mine[out[i].ID]; ok {
+			out[i].Consent = &v
+		}
+	}
+	writeJSON(w, r, http.StatusOK, map[string]any{"backups": out})
 }
 
 // POST /communities/{id}/backups: the owner asks for a backup server.

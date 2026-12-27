@@ -43,6 +43,7 @@ type Server struct {
 	Card        json.RawMessage
 	CreatedAt   time.Time
 	LastSeenAt  time.Time
+	Bot         *string
 }
 
 // BackupLink connects a community with another server.
@@ -64,6 +65,7 @@ type BackupLink struct {
 	Term           int64
 	Lead           json.RawMessage
 	LeadByOwner    bool
+	MergedAt       *time.Time
 }
 
 // BackupLinkRow is a link with the server's current card data.
@@ -71,12 +73,13 @@ type BackupLinkRow struct {
 	BackupLink
 	ServerName string
 	ServerURL  string
+	ServerBot  *string
 	LastSeenAt *time.Time
 	Size       int64
 }
 
 const linkRowSelect = `
-	SELECT b.*, coalesce(s.name, '') AS server_name, coalesce(s.url, '') AS server_url, s.last_seen_at,
+	SELECT b.*, coalesce(s.name, '') AS server_name, coalesce(s.url, '') AS server_url, s.bot AS server_bot, s.last_seen_at,
 	       (SELECT coalesce(sum(i.size), 0) FROM backup_items i WHERE i.link_id = b.id)::bigint AS size
 	FROM backup_links b LEFT JOIN servers s ON s.key = b.server_key `
 

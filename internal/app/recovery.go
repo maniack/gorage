@@ -38,6 +38,9 @@ func (s *Backups) RecoveryStatus(ctx context.Context, k KeptCommunity) (status, 
 		return "", "", err
 	}
 	param = RecoverParam(k.CommunityUID, publicKey(key))
+	if k.Allowed && k.Status == store.LinkLeading {
+		return store.RecoveryDone, param, nil // it was readable
+	}
 	r, err := s.db.Recovery(ctx, k.ID, k.PersonUID)
 	if errors.Is(err, store.ErrNotFound) {
 		return "", param, nil
@@ -185,6 +188,9 @@ type RescueJob struct {
 	Server    federation.SignedCard `json:"server"` // this one
 	Main      federation.SignedCard `json:"main"`   // the one that made the items
 	Requests  []RescueRequest       `json:"requests"`
+	// People who had allowed this server: their chats with those who ask now
+	// can be opened too. The program checks it by their signed items.
+	Allowed []string `json:"allowed"`
 }
 
 type RescueRequest struct {
@@ -216,10 +222,11 @@ func (r *Rescue) Job(ctx context.Context) (RescueJob, error) {
 			job.Requests = append(job.Requests, RescueRequest{Person: x.PersonUID, BotID: x.BotID, InitData: x.InitData, Status: x.Status})
 		}
 	}
-	return job, nil
+	job.Allowed, err = r.s.db.KeptAllowed(ctx, r.link.ID)
+	return job, err
 }
 
-// Item is a locked item, as received.
+// Item is an item as received.
 func (r *Rescue) Item(ctx context.Context, name string) ([]byte, error) {
 	if name == portable.IndexItem {
 		return nil, ErrNotFound
@@ -281,13 +288,13 @@ func (r *Rescue) Put(ctx context.Context, name string, opened []byte) error {
 		if _, err := r.asked(ctx, uid); err != nil {
 			return err
 		}
-		return r.addPicture(ctx, data, false, func(key string) (bool, error) { return merge.Avatar(ctx, uid, key+".jpg") })
+		return r.s.addPicture(ctx, data, false, func(key string) (bool, error) { return merge.Avatar(ctx, uid, key+".jpg") })
 	case "photo":
 		ph, err := r.openedPhoto(ctx, uid)
 		if err != nil {
 			return err
 		}
-		return r.addPicture(ctx, data, true, func(key string) (bool, error) { return merge.Photo(ctx, ph, key) })
+		return r.s.addPicture(ctx, data, true, func(key string) (bool, error) { return merge.Photo(ctx, ph, key) })
 	case "chat":
 		var c portable.Chat
 		if err := json.Unmarshal(data, &c); err != nil || c.Conversation.UID != uid {
@@ -298,6 +305,9 @@ func (r *Rescue) Put(ctx context.Context, name string, opened []byte) error {
 			return unwrapNotFound(err)
 		}
 		for _, person := range []string{seller, c.Conversation.Buyer} {
+			if slices.Contains(ix.Allowed, person) {
+				continue
+			}
 			if _, err := r.asked(ctx, person); err != nil {
 				return err
 			}
@@ -339,7 +349,7 @@ func (r *Rescue) openedPhoto(ctx context.Context, uid string) (portable.Photo, e
 
 // addPicture stores the files under a new key and removes them again if they
 // turn out not to be needed.
-func (r *Rescue) addPicture(ctx context.Context, data []byte, thumb bool, add func(key string) (bool, error)) error {
+func (s *Backups) addPicture(ctx context.Context, data []byte, thumb bool, add func(key string) (bool, error)) error {
 	pic, err := media.Process(bytes.NewReader(data))
 	if err != nil {
 		return invalid("item", "not a picture")
@@ -356,12 +366,12 @@ func (r *Rescue) addPicture(ctx context.Context, data []byte, thumb bool, add fu
 	defer func() {
 		if !used {
 			for name := range files {
-				r.s.removeFiles(ctx, []string{name})
+				s.removeFiles(ctx, []string{name})
 			}
 		}
 	}()
 	for name, b := range files {
-		if err := r.s.blobs.Put(ctx, name, b); err != nil {
+		if err := s.blobs.Put(ctx, name, b); err != nil {
 			return err
 		}
 	}

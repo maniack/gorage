@@ -25,9 +25,11 @@ import (
 // person's data can be opened without the others':
 //
 //	index          settings, member list, journal; readable
-//	person:<uid>   a member's profile, listings, deals, reviews; locked
-//	avatar:<uid>, photo:<uid>, chat:<uid>   locked
+//	person:<uid>   a member's profile, listings, deals, reviews
+//	avatar:<uid>, photo:<uid>, chat:<uid>
 //
+// All but the index are locked, unless the member has allowed the backup to
+// read them; a chat, unless both have. The main server signs them either way.
 // The index does not say whose the photos and chats are; the person's item does.
 const (
 	IndexItem = "index"
@@ -42,16 +44,22 @@ const (
 var itemName = regexp.MustCompile(`^(index|(person|avatar|photo|chat):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$`)
 
 // ValidItem is the backup's check of what it is given: a known name, and
-// nothing readable but the index.
-func ValidItem(name string, data []byte) error {
+// nothing readable but the index and what the main server signed as readable.
+func ValidItem(community, name string, data []byte, server ed25519.PublicKey) error {
 	switch {
 	case !itemName.MatchString(name):
 		return errors.New("unknown item name")
-	case name != IndexItem && !bytes.HasPrefix(data, []byte(ageMagic)):
-		return errors.New("the item is not locked")
+	case name == IndexItem || bytes.HasPrefix(data, []byte(ageMagic)):
+		return nil
+	case !Readable(data):
+		return errors.New("the item is neither locked nor signed")
 	}
-	return nil
+	_, _, err := CheckOpened(community, name, data, server)
+	return err
 }
+
+// Readable tells a signed item that is not locked.
+func Readable(data []byte) bool { return bytes.HasPrefix(data, []byte(itemMagic)) }
 
 // Index is all a backup can read without anybody's consent.
 type Index struct {
@@ -61,7 +69,8 @@ type Index struct {
 	Members   []Member       `json:"members"`
 	Journal   []JournalEntry `json:"journal"`
 	Rescuers  []Rescuer      `json:"rescuers"`
-	Term      int64          `json:"term"` // how many times the main server has changed
+	Term      int64          `json:"term"`    // how many times the main server has changed
+	Allowed   []string       `json:"allowed"` // whose items are readable
 }
 
 // Rescuer may switch the main server and holds a rescue key.
@@ -99,42 +108,57 @@ type Chat struct {
 // Item is one piece of a copy. Digest changes when the content does and must
 // stay on this server.
 type Item struct {
-	Name   string
-	Digest []byte
-	Load   func(context.Context) ([]byte, error)
+	Name     string
+	Digest   []byte
+	Readable bool // by the consent of everybody concerned
+	Load     func(context.Context) ([]byte, error)
 }
 
 // Items splits the community as it is now. Files are read only by Load, which
 // returns media.ErrNotFound for one deleted since.
-func Items(ctx context.Context, db *store.DB, blobs *media.Store, communityID int64) ([]Item, error) {
+func Items(ctx context.Context, db *store.DB, blobs *media.Store, communityID int64, consent Consent) ([]Item, error) {
 	doc, files, err := read(ctx, db, communityID)
 	if err != nil {
 		return nil, err
 	}
 	var out []Item
-	add := func(name string, v any) error {
+	add := func(name string, readable bool, v any) error {
 		data, err := json.Marshal(v)
 		if err != nil {
 			return fmt.Errorf("encode %s: %w", name, err)
 		}
 		sum := sha256.Sum256(data)
-		out = append(out, Item{Name: name, Digest: sum[:], Load: func(context.Context) ([]byte, error) { return data, nil }})
+		out = append(out, Item{Name: name, Digest: sum[:], Readable: readable, Load: func(context.Context) ([]byte, error) { return data, nil }})
 		return nil
 	}
 
 	people, order := split(doc)
+	sellers, photoOf := map[string]string{}, map[string]string{} // by listing; listing by photo
+	for _, l := range doc.Listings {
+		sellers[l.UID] = l.Seller
+	}
+	for _, ph := range doc.Photos {
+		photoOf[ph.UID] = ph.Listing
+	}
 	index := Index{Format: Format, Community: doc.Community, Members: doc.Members, Journal: doc.Journal}
 	for _, uid := range order {
 		index.People = append(index.People, Identity{UID: uid, TgID: people[uid].User.TgID})
+		if consent.Allowed[uid] {
+			index.Allowed = append(index.Allowed, uid)
+		}
 	}
 	if index.Rescuers, index.Term, err = readRescuers(ctx, db, communityID); err != nil {
 		return nil, err
 	}
-	if err := add(IndexItem, index); err != nil {
+	if err := add(IndexItem, true, index); err != nil {
 		return nil, err
 	}
 	for _, uid := range order {
-		if err := add("person:"+uid, people[uid]); err != nil {
+		p := *people[uid]
+		if consent.Allowed[uid] {
+			p = consent.redact(p, people, sellers)
+		}
+		if err := add("person:"+uid, consent.Allowed[uid], p); err != nil {
 			return nil, err
 		}
 	}
@@ -143,24 +167,24 @@ func Items(ctx context.Context, db *store.DB, blobs *media.Store, communityID in
 		messages[m.Conversation] = append(messages[m.Conversation], m)
 	}
 	for _, c := range doc.Conversations {
-		if err := add("chat:"+c.UID, Chat{Conversation: c, Messages: messages[c.UID]}); err != nil {
+		if err := add("chat:"+c.UID, consent.Allowed[c.Buyer] && consent.Allowed[sellers[c.Listing]], Chat{Conversation: c, Messages: messages[c.UID]}); err != nil {
 			return nil, err
 		}
 	}
 	for _, f := range files {
 		parts := strings.Split(strings.TrimSuffix(f.name, ".jpg"), "/")
-		name := ""
+		name, whose := "", parts[1]
 		switch {
 		case parts[0] == "avatars":
 			name = "avatar:" + parts[1]
 		case parts[2] == "full": // the thumbnail can be made from it
-			name = "photo:" + parts[1]
+			name, whose = "photo:"+parts[1], sellers[photoOf[parts[1]]]
 		default:
 			continue
 		}
 		// A file never changes under its key.
 		sum := sha256.Sum256([]byte(f.key))
-		out = append(out, Item{Name: name, Digest: sum[:], Load: func(ctx context.Context) ([]byte, error) { return readBlob(ctx, blobs, f.key) }})
+		out = append(out, Item{Name: name, Digest: sum[:], Readable: consent.Allowed[whose], Load: func(ctx context.Context) ([]byte, error) { return readBlob(ctx, blobs, f.key) }})
 	}
 	return out, nil
 }
@@ -202,7 +226,7 @@ func split(doc Document) (people map[string]*Person, order []string) {
 		each(func(p *Person) { p.Photos = append(p.Photos, ph) }, listings[ph.Listing].Seller)
 	}
 	for _, w := range doc.Waitlist {
-		each(func(p *Person) { p.Waitlist = append(p.Waitlist, w) }, listings[w.Listing].Seller)
+		each(func(p *Person) { p.Waitlist = append(p.Waitlist, w) }, listings[w.Listing].Seller, w.User)
 	}
 	deals := map[string]Deal{}
 	for _, d := range doc.Deals {
@@ -234,22 +258,24 @@ func itemDigest(community, name string, at uint64, data []byte) []byte {
 	return h.Sum(nil)
 }
 
-// Seal locks an item. Anybody can encrypt to a public key, so the main server
-// also signs it, inside: a backup can neither make up an item nor pass one
-// person's off as another's.
-func Seal(community, name string, data []byte, server ed25519.PrivateKey, to []age.Recipient, now time.Time) ([]byte, error) {
+// Sign makes an item that the backup can read but not alter, make up, or pass
+// off as another person's.
+func Sign(community, name string, data []byte, server ed25519.PrivateKey, now time.Time) []byte {
 	at := uint64(now.Unix()) //nolint:gosec // after 1970
+	out := append([]byte(itemMagic), ed25519.Sign(server, itemDigest(community, name, at, data))...)
+	return append(binary.BigEndian.AppendUint64(out, at), data...)
+}
+
+// Seal locks a signed item: anybody can encrypt to a public key, so the
+// signature is needed here too.
+func Seal(community, name string, data []byte, server ed25519.PrivateKey, to []age.Recipient, now time.Time) ([]byte, error) {
 	var buf bytes.Buffer
 	enc, err := age.Encrypt(&buf, to...)
 	if err != nil {
 		return nil, fmt.Errorf("lock %s: %w", name, err)
 	}
-	head := append([]byte(itemMagic), ed25519.Sign(server, itemDigest(community, name, at, data))...)
-	head = binary.BigEndian.AppendUint64(head, at)
-	for _, b := range [][]byte{head, data} {
-		if _, err := enc.Write(b); err != nil {
-			return nil, fmt.Errorf("lock %s: %w", name, err)
-		}
+	if _, err := enc.Write(Sign(community, name, data, server, now)); err != nil {
+		return nil, fmt.Errorf("lock %s: %w", name, err)
 	}
 	if err := enc.Close(); err != nil {
 		return nil, fmt.Errorf("lock %s: %w", name, err)

@@ -127,6 +127,7 @@ type KeptPerson struct {
 	Role      string
 	Status    string
 	Rescuer   bool
+	Allowed   bool // this server may read their data
 }
 
 func (KeptPerson) TableName() string { return "kept_people" }
@@ -154,13 +155,14 @@ type KeptFor struct {
 	BackupLinkRow
 	Role      string
 	Rescuer   bool
+	Allowed   bool
 	PersonUID string
 }
 
 func (db *DB) KeptFor(ctx context.Context, tgID int64) ([]KeptFor, error) {
 	var out []KeptFor
 	err := db.Gorm.WithContext(ctx).Raw(`
-		SELECT b.*, coalesce(s.name, '') AS server_name, coalesce(s.url, '') AS server_url, s.last_seen_at, p.role, p.rescuer, p.person_uid
+		SELECT b.*, coalesce(s.name, '') AS server_name, coalesce(s.url, '') AS server_url, s.last_seen_at, p.role, p.rescuer, p.allowed, p.person_uid
 		FROM kept_people p JOIN backup_links b ON b.id = p.link_id LEFT JOIN servers s ON s.key = b.server_key
 		WHERE p.tg_id = ? AND p.status = 'active' AND b.side = 'backup' AND b.status IN ('connected', 'leading') ORDER BY b.community_title, b.id`, tgID).Scan(&out).Error
 	return out, translate(err, "list kept communities")

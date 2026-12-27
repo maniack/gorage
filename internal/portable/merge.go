@@ -22,7 +22,7 @@ func NewMerger(db *store.DB, community int64, ix Index) *Merger {
 }
 
 func (m *Merger) run(ctx context.Context, doc Document, keys map[string]string, fn func(*restorer) error) error {
-	in := &restorer{doc: doc, keys: keys, community: m.community, used: map[string]bool{}, existing: map[string]bool{},
+	in := &restorer{doc: doc, keys: keys, community: m.community, adopt: true, used: map[string]bool{}, existing: map[string]bool{},
 		users: map[string]int64{}, listings: map[string]int64{}, conversation: map[string]int64{}, deals: map[string]int64{}}
 	return pgx.BeginFunc(ctx, m.db.Pool, func(tx pgx.Tx) error {
 		in.tx = tx
@@ -76,6 +76,11 @@ func (m *Merger) Person(ctx context.Context, p Person) error {
 			UPDATE users SET display_name = $2, name_custom = true WHERE id = $1 AND NOT name_custom AND $3`, user, p.User.DisplayName, p.User.NameCustom); err != nil {
 			return err
 		}
+		// Until they sign in here themselves, others should know who it is.
+		if err := in.exec(ctx, "profile", `UPDATE users SET display_name = $2, tg_username = coalesce(tg_username, $3) WHERE id = $1 AND display_name = $4`,
+			user, p.User.DisplayName, p.User.TgUsername, AnonymousName); err != nil {
+			return err
+		}
 		if err := in.exec(ctx, "profile", `UPDATE users SET preferred_currency = $2 WHERE id = $1 AND preferred_currency IS NULL`, user, p.User.PreferredCurrency); err != nil {
 			return err
 		}
@@ -101,6 +106,21 @@ func (m *Merger) Person(ctx context.Context, p Person) error {
 		}
 		if err := in.insertListings(ctx); err != nil {
 			return err
+		}
+		// Whoever waits for a listing may come before or after its seller.
+		in.doc.Waitlist = nil
+		for _, w := range p.Waitlist {
+			if _, ok := in.listings[w.Listing]; !ok {
+				v, ok, err := in.insertID(ctx, "listing", `SELECT id FROM listings WHERE uid = $1`, w.Listing)
+				if err != nil {
+					return err
+				}
+				if !ok {
+					continue
+				}
+				in.listings[w.Listing] = v
+			}
+			in.doc.Waitlist = append(in.doc.Waitlist, w)
 		}
 		// A buyer may have come first, with a listing without description.
 		for _, l := range p.Listings {
@@ -170,4 +190,58 @@ func (m *Merger) Chat(ctx context.Context, c Chat) error {
 		in.listings[c.Conversation.Listing] = v
 		return in.insertConversations(ctx)
 	})
+}
+
+// sameParty settles who somebody in a row that is already here is, if the
+// item names another person. Readable items hide those who had not allowed the
+// backup, so either side may be nameless: the known person wins. It reports
+// whether the row must change; a mismatch of two known people is an error.
+func (in *restorer) sameParty(ctx context.Context, uid string, here int64) (change bool, err error) {
+	named := in.users[uid]
+	if named == here {
+		return false, nil
+	}
+	nameless := func(id int64) (v bool, err error) {
+		if err := in.tx.QueryRow(ctx, `SELECT tg_id IS NULL FROM users WHERE id = $1`, id).Scan(&v); err != nil {
+			return false, fmt.Errorf("find party: %w", err)
+		}
+		return v, nil
+	}
+	if v, err := nameless(here); err != nil {
+		return false, err
+	} else if v && in.adopt {
+		return true, nil
+	}
+	if v, err := nameless(named); err != nil {
+		return false, err
+	} else if v && in.adopt {
+		in.users[uid] = here
+		return false, in.dropUnused(ctx, named)
+	}
+	return false, fmt.Errorf("%w: something here belongs to somebody else", ErrBadFile)
+}
+
+// takePlace puts a person where a nameless one was, in the deals chosen by
+// where (with $3).
+func (in *restorer) takePlace(ctx context.Context, nameless, person int64, where string, arg int64) error {
+	for _, sql := range []string{
+		`UPDATE reviews SET author_id = $2 WHERE author_id = $1 AND deal_id IN (SELECT id FROM deals WHERE ` + where + `)`,
+		`UPDATE reviews SET target_id = $2 WHERE target_id = $1 AND deal_id IN (SELECT id FROM deals WHERE ` + where + `)`,
+		`UPDATE deals SET cancelled_by = $2 WHERE cancelled_by = $1 AND ` + where,
+	} {
+		if err := in.exec(ctx, "person", sql, nameless, person, arg); err != nil {
+			return err
+		}
+	}
+	return in.dropUnused(ctx, nameless)
+}
+
+func (in *restorer) dropUnused(ctx context.Context, nameless int64) error {
+	return in.exec(ctx, "person", `
+		DELETE FROM users u WHERE id = $1 AND tg_id IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM listings WHERE seller_id = u.id) AND NOT EXISTS (SELECT 1 FROM deals WHERE buyer_id = u.id OR cancelled_by = u.id)
+		  AND NOT EXISTS (SELECT 1 FROM reviews WHERE author_id = u.id OR target_id = u.id) AND NOT EXISTS (SELECT 1 FROM conversations WHERE buyer_id = u.id)
+		  AND NOT EXISTS (SELECT 1 FROM messages WHERE author_id = u.id) AND NOT EXISTS (SELECT 1 FROM memberships WHERE user_id = u.id)
+		  AND NOT EXISTS (SELECT 1 FROM waitlist WHERE user_id = u.id) AND NOT EXISTS (SELECT 1 FROM reports WHERE reporter_id = u.id OR resolved_by = u.id)
+		  AND NOT EXISTS (SELECT 1 FROM communities WHERE created_by = u.id)`, nameless)
 }
