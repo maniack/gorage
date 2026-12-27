@@ -635,5 +635,21 @@
     "withdrawHint": "If you withdraw, new data goes there locked. What the server has already received it may keep.",
     "bot": "Open that server's bot and press Start, so that it can write to you if the community moves there.",
     "openBot": "Open the bot"
+  },
+  "servers": {
+    "title": "Known servers",
+    "about": "If a community's server is gone, look for its backup here. Servers tell each other when they move, so the addresses are current. This list says nothing about communities or people.",
+    "empty": "This server does not know any others yet",
+    "former": "used to be at {urls}",
+    "seen": "last seen {date}",
+    "by": "introduced by {name}",
+    "private": "not shown to others",
+    "block": "Block",
+    "unblock": "Unblock",
+    "disconnectFirst": "This server is connected with a community here. Disconnect it first.",
+    "introduce": "Tell other servers about this one",
+    "introduceOn": "Connected servers pass on this server's name and address, nothing else.",
+    "introduceOff": "If this server moves, people will not find its new address on other servers.",
+    "introduceAsk": "Decide whether connected servers may tell others about this one."
   }
 }

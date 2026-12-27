@@ -26,6 +26,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
       { path: '/settings', name: 'settings', component: () => import('./views/SettingsView.vue') },
       { path: '/communities', name: 'communities', component: () => import('./communities/CommunitiesView.vue') },
       { path: '/communities/:id(\\d+)', name: 'community', component: () => import('./communities/CommunityView.vue'), props: true },
+      { path: '/servers', name: 'servers', component: () => import('./federation/KnownServersView.vue') },
       { path: '/kept', name: 'kept', component: () => import('./federation/KeptView.vue') },
       // Public: the invite preview is shown before sign-in.
       { path: '/join/:code', name: 'join', component: () => import('./communities/JoinView.vue'), props: true, meta: { public: true } },

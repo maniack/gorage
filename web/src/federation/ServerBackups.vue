@@ -7,6 +7,7 @@ import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 import { type Backup, type BackupOffer, backupsApi, type ServerBackups } from './api'
 import CopyField from './CopyField.vue'
+import IntroduceSwitch from './IntroduceSwitch.vue'
 
 // The instance admin's side: requests of local owners, and communities this
 // server keeps for others.
@@ -104,6 +105,12 @@ const drop = (b: Backup) => run(() => api.disconnect(b.id))
         </v-list-item>
       </template>
     </v-list>
+    <v-divider />
+    <v-card-text>
+      <v-alert v-if="data?.introduce === null" type="info" variant="tonal" density="compact" class="mb-2" data-testid="introduce-ask">{{ $t('servers.introduceAsk') }}</v-alert>
+      <IntroduceSwitch />
+      <router-link :to="{ name: 'servers' }" class="d-block mt-3 text-body-2">{{ $t('servers.title') }}</router-link>
+    </v-card-text>
     <v-dialog :model-value="!!deleting" max-width="440" @update:model-value="deleting = null">
       <v-card v-if="deleting" :title="$t('backups.deleteTitle', { name: deleting.community })">
         <v-card-text>{{ $t('backups.deleteText') }}</v-card-text>

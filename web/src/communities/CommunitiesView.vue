@@ -77,5 +77,7 @@ function created(c: Community) {
     </v-col>
   </v-row>
 
+  <p v-if="cfg.config?.federation" class="mt-6 text-body-2"><router-link :to="{ name: 'servers' }" data-testid="servers-link">{{ $t('servers.title') }}</router-link></p>
+
   <CreateCommunityDialog v-model="creating" @created="created" />
 </template>

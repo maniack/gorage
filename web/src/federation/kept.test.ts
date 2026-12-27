@@ -16,8 +16,8 @@ vi.mock('../telegram/miniapp', async (original) => ({ ...(await original<object>
 let wrapper: VueWrapper | undefined
 const byTestId = (id: string) => `[data-testid="${id}"]`
 
-async function mountAt(path: string, routes: Record<string, Route>) {
-  const fake = fakeApi({ currency: 'EUR', routes: { 'GET /api/v1/config': () => [200, { dev: true, federation: true, telegram_bot_username: 'bob_bot' }], ...routes } })
+async function mountAt(path: string, routes: Record<string, Route>, admin = false) {
+  const fake = fakeApi({ currency: 'EUR', admin, routes: { 'GET /api/v1/config': () => [200, { dev: true, federation: true, telegram_bot_username: 'bob_bot' }], ...routes } })
   localStorage.setItem('gorage.session', 'stored')
   i18n.global.locale.value = 'en'
   const pinia = createPinia()
@@ -141,5 +141,34 @@ describe('kept communities', () => {
     })
     await vi.waitFor(() => expect(wrapper.find(byTestId('kept-mine')).text()).toContain('Oak table'))
     expect(wrapper.find(byTestId('kept-mine')).text()).toContain('Member')
+  })
+
+  it('shows where a server is now, and lets the admin block one', async () => {
+    const bob = { name: 'Bob', url: 'https://new.example', former: ['https://old.example'], last_seen_at: '2026-12-27T10:00:00Z' }
+    const { wrapper } = await mountAt('/servers', { 'GET /api/v1/servers': () => [200, { servers: [bob] }] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('known-server')).text()).toContain('https://old.example'))
+    expect(wrapper.find(byTestId('server-block')).exists()).toBe(false)
+    expect(wrapper.find(byTestId('introduce')).exists()).toBe(false)
+    wrapper.unmount()
+
+    let blocked = false
+    const { wrapper: w, fake } = await mountAt(
+      '/servers',
+      {
+        'GET /api/v1/servers': () => [200, { servers: [{ ...bob, key: 'ab', blocked }] }],
+        'PUT /api/v1/servers/ab/block': () => {
+          blocked = true
+          return [204]
+        },
+        'GET /api/v1/server/backups': () => [200, { reply_code: '', kept: [], requested: [], introduce: null }],
+        'PUT /api/v1/server/introduce': () => [204],
+      },
+      true,
+    )
+    await vi.waitFor(() => expect(w.find(byTestId('introduce')).exists()).toBe(true))
+    await w.find(`${byTestId('introduce')} input`).setValue(true)
+    await vi.waitFor(() => expect(fake.calls.find((c) => c.path.endsWith('/introduce'))?.body).toEqual({ introduce: true }))
+    await w.find(byTestId('server-block')).trigger('click')
+    await vi.waitFor(() => expect(w.find(byTestId('server-block')).text()).toBe('Unblock'))
   })
 })

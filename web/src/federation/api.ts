@@ -51,6 +51,19 @@ export interface Kept {
   recover_param: string
 }
 
+export interface KnownServer {
+  name: string
+  url: string
+  former: string[]
+  last_seen_at: string
+  // for the admin
+  key?: string
+  linked?: boolean
+  blocked?: boolean
+  private?: boolean
+  introduced_by?: string
+}
+
 export interface KeptMine {
   listings: { title: string; status: ListingStatus; price_type: PriceType; price_amount: string | null; currency: string | null }[]
   deals: { title: string; role: 'seller' | 'buyer'; status: DealStatus; agreed_price: string | null; currency: string | null; created_at: string; counterpart: { display_name: string; tg_username: string | null } | null }[]
@@ -86,6 +99,7 @@ export interface ServerBackups {
   reply_code: string
   kept: Backup[]
   requested: Backup[]
+  introduce: boolean | null // null: not decided
 }
 
 export function backupsApi(api: ApiClient) {
@@ -101,6 +115,10 @@ export function backupsApi(api: ApiClient) {
     setRescuer: (communityId: number, userId: number, on: boolean) =>
       on ? api.put<void>(`/communities/${communityId}/rescuers/${userId}`) : api.delete<void>(`/communities/${communityId}/rescuers/${userId}`),
     setRescueKey: (communityId: number, key: string) => api.put<void>(`/communities/${communityId}/rescue-key`, { public_key: key }),
+    servers: () => api.get<{ servers: KnownServer[] }>('/servers').then((r) => r.servers),
+    introduce: (on: boolean) => api.put<void>('/server/introduce', { introduce: on }),
+    block: (key: string) => api.put<void>(`/servers/${key}/block`),
+    unblock: (key: string) => api.delete<void>(`/servers/${key}/block`),
     consent: (id: number, allow: boolean) => api.put<void>(`/backups/${id}/consent`, { allow }),
     mine: (id: number) => api.get<KeptMine>(`/kept/${id}/mine`),
     kept: () => api.get<{ kept: Kept[] }>('/kept').then((r) => r.kept),
