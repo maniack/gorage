@@ -87,15 +87,19 @@ func (s *Backups) Enabled() bool { return s.cfg.URL != "" }
 
 // Self returns this server's key and signed card.
 func (s *Backups) Self(ctx context.Context) (ed25519.PrivateKey, federation.SignedCard, error) {
-	seed := make([]byte, ed25519.SeedSize)
-	_, _ = rand.Read(seed) // crypto/rand.Read never returns an error
-	id, err := s.db.EnsureIdentity(ctx, seed, s.cfg.Name, s.cfg.URL)
+	id, err := s.identity(ctx)
 	if err != nil {
 		return nil, federation.SignedCard{}, err
 	}
 	key := ed25519.NewKeyFromSeed(id.PrivateKey)
-	card, err := federation.Card{Key: publicKey(key), Name: id.Name, URL: id.URL, Version: id.CardVersion}.Sign(key)
+	card, err := federation.Card{Key: publicKey(key), Name: id.Name, URL: id.URL, Version: id.CardVersion, Introduce: id.Introduce != nil && *id.Introduce}.Sign(key)
 	return key, card, err
+}
+
+func (s *Backups) identity(ctx context.Context) (store.ServerIdentity, error) {
+	seed := make([]byte, ed25519.SeedSize)
+	_, _ = rand.Read(seed) // crypto/rand.Read never returns an error
+	return s.db.EnsureIdentity(ctx, seed, s.cfg.Name, s.cfg.URL)
 }
 
 func publicKey(key ed25519.PrivateKey) ed25519.PublicKey { return key.Public().(ed25519.PublicKey) }

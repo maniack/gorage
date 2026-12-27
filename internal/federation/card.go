@@ -24,6 +24,8 @@ type Card struct {
 	Name    string            `json:"name"`
 	URL     string            `json:"url"` // an origin
 	Version int64             `json:"version"`
+	// Introduce: its admin agreed that others pass this card on.
+	Introduce bool `json:"introduce,omitempty"`
 }
 
 // SignedCard keeps the exact signed bytes, so newer fields survive servers

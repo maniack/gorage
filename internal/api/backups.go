@@ -161,7 +161,7 @@ func (h *handlers) serverBackups(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, h.logger, err)
 		return
 	}
-	writeJSON(w, r, http.StatusOK, map[string]any{"reply_code": v.ReplyCode, "kept": toBackupsJSON(v.Kept), "requested": toBackupsJSON(v.Requested)})
+	writeJSON(w, r, http.StatusOK, map[string]any{"reply_code": v.ReplyCode, "kept": toBackupsJSON(v.Kept), "requested": toBackupsJSON(v.Requested), "introduce": v.Introduce})
 }
 
 // POST /server/backups {"code", "accept"}: without accept it only shows what

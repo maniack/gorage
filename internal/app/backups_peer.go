@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 
@@ -53,6 +54,11 @@ func (s *Backups) receivePair(ctx context.Context, from ed25519.PublicKey, in pa
 	card, err := in.Card.Open()
 	if err != nil || !card.Key.Equal(from) {
 		return pairResponse{}, refuse(http.StatusBadRequest)
+	}
+	if known, err := s.db.ServerByKey(ctx, from); err == nil && known.BlockedAt != nil {
+		return pairResponse{}, refuse(http.StatusForbidden)
+	} else if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return pairResponse{}, err
 	}
 	// Before anything slow: only the holder of a live code may make this
 	// server connect anywhere.
@@ -126,6 +132,8 @@ type hello struct {
 	// Proofs of who leads the communities we share, passed on as they are.
 	Leads []json.RawMessage `json:"leads,omitempty"`
 	Bot   string            `json:"bot,omitempty"` // its username
+	// In the answer: other servers that agreed to be introduced.
+	Known []federation.SignedCard `json:"known,omitempty"`
 }
 
 type helloLink struct {
@@ -142,6 +150,9 @@ func (s *Backups) receiveHello(ctx context.Context, from ed25519.PublicKey, in h
 	if err != nil {
 		return hello{}, err
 	}
+	if known.BlockedAt != nil {
+		return hello{}, refuse(http.StatusForbidden)
+	}
 	key, _, err := s.Self(ctx)
 	if err != nil {
 		return hello{}, err
@@ -149,7 +160,22 @@ func (s *Backups) receiveHello(ctx context.Context, from ed25519.PublicKey, in h
 	if err := s.learn(ctx, key, known, in); err != nil {
 		return hello{}, err
 	}
-	return s.hello(ctx, from)
+	out, err := s.hello(ctx, from)
+	if err != nil {
+		return hello{}, err
+	}
+	cards, err := s.db.CardsToIntroduce(ctx, from, s.now().Add(-silentAfter), cardsAtOnce)
+	if err != nil {
+		return hello{}, err
+	}
+	for _, raw := range cards {
+		var c federation.SignedCard
+		if err := json.Unmarshal(raw, &c); err != nil {
+			return hello{}, fmt.Errorf("stored card: %w", err)
+		}
+		out.Known = append(out.Known, c)
+	}
+	return out, nil
 }
 
 func (s *Backups) hello(ctx context.Context, to []byte) (hello, error) {
@@ -261,7 +287,8 @@ func (s *Backups) learn(ctx context.Context, key ed25519.PrivateKey, known store
 	return nil
 }
 
-// GreetAll says hello to every connected server; an hourly job.
+// GreetAll says hello to every connected server, then to acquaintances; an
+// hourly job.
 func (s *Backups) GreetAll(ctx context.Context) error {
 	if !s.Enabled() {
 		return nil
@@ -270,13 +297,14 @@ func (s *Backups) GreetAll(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, srv := range servers {
-		if err := s.greet(ctx, srv); err != nil {
-			// Expected while the other server is down; the next hour tries again.
-			s.logger.WarnContext(ctx, "a connected server did not answer", "server", srv.Name, "last_seen", srv.LastSeenAt, "error", err)
-		}
+	key, _, err := s.Self(ctx)
+	if err != nil {
+		return err
 	}
-	return nil
+	for _, srv := range servers {
+		s.greetAndMeet(ctx, key, srv)
+	}
+	return s.greetAcquaintances(ctx, key)
 }
 
 // greetSoon passes a change on at once; if that fails, the hourly job will.
@@ -294,17 +322,22 @@ func (s *Backups) greetSoon(ctx context.Context, peer []byte) {
 }
 
 func (s *Backups) greet(ctx context.Context, srv store.Server) error {
+	_, err := s.exchange(ctx, srv)
+	return err
+}
+
+func (s *Backups) exchange(ctx context.Context, srv store.Server) (hello, error) {
 	key, _, err := s.Self(ctx)
 	if err != nil {
-		return err
+		return hello{}, err
 	}
 	out, err := s.hello(ctx, srv.Key)
 	if err != nil {
-		return err
+		return hello{}, err
 	}
 	var in hello
 	if err := s.client.Post(ctx, key, srv.URL, srv.Key, PathHello, out, &in); err != nil {
-		return err
+		return hello{}, err
 	}
-	return s.learn(ctx, key, srv, in)
+	return in, s.learn(ctx, key, srv, in)
 }

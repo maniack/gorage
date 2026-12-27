@@ -161,6 +161,10 @@ func mountAPI(r chi.Router, h *handlers) {
 			r.Get("/kept/{id}/recoveries", h.listRecoveries)
 			r.Post("/kept/{id}/rescue-code", h.rescueCode)
 			r.Get("/server/backups", h.serverBackups)
+			r.Get("/servers", h.knownServers)
+			r.Put("/server/introduce", h.setIntroduce)
+			r.Put("/servers/{key}/block", h.blockServer(true))
+			r.Delete("/servers/{key}/block", h.blockServer(false))
 			r.Post("/server/backups", h.acceptBackup)
 		}
 

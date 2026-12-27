@@ -117,6 +117,7 @@ func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, b
 	b.peers = queue.NewScheduler(db.Pool, instanceID(), []queue.IntervalJob{
 		// Tells connected servers our address and which backups are live.
 		{Name: "server-greetings", Every: time.Hour, Run: backups.GreetAll},
+		{Name: "server-announcement", Every: time.Minute, Run: backups.Announce},
 		{Name: "backup-questions", Every: 5 * time.Minute, Run: backups.AskMembers},
 		{Name: "backup-merge", Every: time.Minute, Run: backups.MergeAll},
 		{Name: "backup-copies", Every: 5 * time.Minute, Run: backups.CopyAll},

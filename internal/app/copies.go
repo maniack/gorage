@@ -329,7 +329,7 @@ func (s *Backups) removeFiles(ctx context.Context, keys []string) {
 func (s *Backups) Cleanup(ctx context.Context) error {
 	keys, err := s.db.DropReplacedItems(ctx, s.now().Add(-keepReplaced))
 	s.removeFiles(ctx, keys)
-	return errors.Join(err, s.db.DeleteExpiredRescueSessions(ctx, s.now()))
+	return errors.Join(err, s.db.DeleteExpiredRescueSessions(ctx, s.now()), s.db.ForgetSilentServers(ctx, s.now().Add(-silentAfter)))
 }
 
 // DeleteCopy frees the space of a backup that is over. Only then: while

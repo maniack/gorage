@@ -30,6 +30,10 @@ type ServerIdentity struct {
 	Name        string
 	URL         string
 	CardVersion int64
+	Introduce   *bool // nil: the admin has not been asked
+	// The last version everybody was told about.
+	AnnouncedVersion int64
+	Farewell         bool
 }
 
 func (ServerIdentity) TableName() string { return "server_identity" }
@@ -44,6 +48,8 @@ type Server struct {
 	CreatedAt   time.Time
 	LastSeenAt  time.Time
 	Bot         *string
+	Introduce   bool
+	BlockedAt   *time.Time
 }
 
 // BackupLink connects a community with another server.
@@ -116,14 +122,23 @@ func (db *DB) ServerByKey(ctx context.Context, key []byte) (Server, error) {
 // SaveServer stores a verified card; an older one than we have only counts as
 // a sign of life.
 func (db *DB) SaveServer(ctx context.Context, s Server) error {
-	return translate(db.Gorm.WithContext(ctx).Exec(`
-		INSERT INTO servers (name, url, key, card_version, card, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+	g := db.Gorm.WithContext(ctx)
+	if err := g.Exec(`INSERT INTO server_addresses (url, server_key, left_at) SELECT url, key, CAST(? AS timestamptz) FROM servers WHERE key = ? AND card_version < ? AND url <> ?
+		ON CONFLICT (server_key, url) DO UPDATE SET left_at = EXCLUDED.left_at`, s.LastSeenAt, s.Key, s.CardVersion, s.URL).Error; err != nil {
+		return translate(err, "save former address")
+	}
+	if err := g.Exec(`
+		INSERT INTO servers (name, url, key, card_version, card, introduce, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (key) DO UPDATE SET
 			name         = CASE WHEN EXCLUDED.card_version > servers.card_version THEN EXCLUDED.name ELSE servers.name END,
 			url          = CASE WHEN EXCLUDED.card_version > servers.card_version THEN EXCLUDED.url ELSE servers.url END,
+			introduce    = CASE WHEN EXCLUDED.card_version > servers.card_version THEN EXCLUDED.introduce ELSE servers.introduce END,
 			card         = CASE WHEN EXCLUDED.card_version > servers.card_version THEN EXCLUDED.card ELSE servers.card END,
 			card_version = greatest(EXCLUDED.card_version, servers.card_version),
-			last_seen_at = greatest(EXCLUDED.last_seen_at, servers.last_seen_at)`, s.Name, s.URL, s.Key, s.CardVersion, s.Card, s.LastSeenAt, s.LastSeenAt).Error, "save server")
+			last_seen_at = greatest(EXCLUDED.last_seen_at, servers.last_seen_at)`, s.Name, s.URL, s.Key, s.CardVersion, s.Card, s.Introduce, s.LastSeenAt, s.LastSeenAt).Error; err != nil {
+		return translate(err, "save server")
+	}
+	return translate(g.Exec(`DELETE FROM server_addresses a USING servers s WHERE s.key = ? AND a.server_key = s.key AND a.url = s.url`, s.Key).Error, "save former address")
 }
 
 // LinkedServers are those with a live link.

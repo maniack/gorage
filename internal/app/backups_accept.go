@@ -18,6 +18,7 @@ type ServerBackups struct {
 	ReplyCode string                // this server's, in case it was not passed on
 	Kept      []store.BackupLinkRow // communities kept here for other servers
 	Requested []store.BackupLinkRow // owners here who ask for a backup
+	Introduce *bool                 // may others be told about this server; nil: not decided
 }
 
 func (s *Backups) ForServer(ctx context.Context, p Principal) (ServerBackups, error) {
@@ -36,7 +37,11 @@ func (s *Backups) ForServer(ctx context.Context, p Principal) (ServerBackups, er
 	if err != nil {
 		return ServerBackups{}, err
 	}
-	return ServerBackups{ReplyCode: federation.Fingerprint(publicKey(key)), Kept: kept, Requested: requested}, nil
+	id, err := s.identity(ctx)
+	if err != nil {
+		return ServerBackups{}, err
+	}
+	return ServerBackups{ReplyCode: federation.Fingerprint(publicKey(key)), Kept: kept, Requested: requested, Introduce: id.Introduce}, nil
 }
 
 // Offer is what the admin agrees to.
@@ -131,5 +136,5 @@ func (s *Backups) saveCard(ctx context.Context, db *store.DB, c federation.Card,
 	if err != nil {
 		return fmt.Errorf("encode card: %w", err)
 	}
-	return db.SaveServer(ctx, store.Server{Key: c.Key, Name: c.Name, URL: c.URL, CardVersion: c.Version, Card: raw, LastSeenAt: s.now()})
+	return db.SaveServer(ctx, store.Server{Key: c.Key, Name: c.Name, URL: c.URL, CardVersion: c.Version, Card: raw, Introduce: c.Introduce, LastSeenAt: s.now()})
 }

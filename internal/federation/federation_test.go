@@ -42,12 +42,12 @@ func TestCard(t *testing.T) {
 		}
 	}
 	for name, c := range map[string]Card{
-		"path in the address": {pub, "Bob", "https://bob.example/x", 1},
-		"password":            {pub, "Bob", "https://a:b@bob.example", 1},
-		"another scheme":      {pub, "Bob", "file://bob", 1},
-		"no name":             {pub, "", "https://bob.example", 1},
-		"invisible name":      {pub, "Bob\u202e", "https://bob.example", 1},
-		"no version":          {pub, "Bob", "https://bob.example", 0},
+		"path in the address": {pub, "Bob", "https://bob.example/x", 1, false},
+		"password":            {pub, "Bob", "https://a:b@bob.example", 1, false},
+		"another scheme":      {pub, "Bob", "file://bob", 1, false},
+		"no name":             {pub, "", "https://bob.example", 1, false},
+		"invisible name":      {pub, "Bob\u202e", "https://bob.example", 1, false},
+		"no version":          {pub, "Bob", "https://bob.example", 0, false},
 	} {
 		s, err := c.Sign(priv)
 		if err != nil {
