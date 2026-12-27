@@ -37,6 +37,7 @@ const tree = computed(() => buildTree(members.value?.filter((m) => m.status !== 
 // Suspensions and reinstatements are journaled: the dialog asks for the reason.
 const confirm = ref<{ member: Member; status: 'suspended' | 'active'; cascade: boolean; count: number; reason: string } | null>(null)
 const busy = ref(false)
+const heir = ref<Member | null>(null)
 
 async function apply(member: Member, body: { role?: Role; status?: MemberStatus; reason?: string }, cascade = false) {
   busy.value = true
@@ -53,12 +54,29 @@ async function apply(member: Member, body: { role?: Role; status?: MemberStatus;
   }
 }
 
+async function offerOwnership(member: Member) {
+  busy.value = true
+  try {
+    await api.offerOwnership(props.community.id, member.user_id)
+    ui.notify(t('ownership.offered'))
+    emit('changed')
+  } catch {
+    ui.notify(t('errors.generic'), 'error')
+  } finally {
+    busy.value = false
+    heir.value = null
+  }
+}
+
 function onAction(member: Member, action: string) {
   switch (action) {
     case 'promote':
       return apply(member, { role: 'moderator' })
     case 'demote':
       return apply(member, { role: 'member' })
+    case 'offer-ownership':
+      heir.value = member
+      return
     case 'reinstate':
       confirm.value = { member, status: 'active', cascade: false, count: 0, reason: '' }
       return
@@ -95,6 +113,17 @@ function onAction(member: Member, action: string) {
       </v-list>
     </v-card>
   </template>
+
+  <v-dialog :model-value="heir !== null" max-width="480" @update:model-value="heir = null">
+    <v-card v-if="heir" :title="$t('ownership.offerTitle', { name: heir.display_name })">
+      <v-card-text>{{ $t('ownership.offerText') }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn @click="heir = null">{{ $t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="busy" data-testid="confirm-ownership" @click="offerOwnership(heir)">{{ $t('ownership.offer') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 
   <v-dialog :model-value="confirm !== null" max-width="480" @update:model-value="confirm = null">
     <v-card v-if="confirm" :title="$t(confirm.status === 'active' ? 'members.reinstateTitle' : 'members.suspendTitle', { name: confirm.member.display_name })">

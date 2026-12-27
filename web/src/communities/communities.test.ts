@@ -104,6 +104,61 @@ describe('communities', () => {
     expect(fake.calls.find((c) => c.method === 'PATCH')).toMatchObject({ path: '/api/v1/communities/7/members/6', body: { status: 'active' } })
   })
 
+  it('lets the owner offer their role and withdraw the offer', async () => {
+    let offer: Community['ownership_offer']
+    const { wrapper, fake } = await mountAt('/communities/7', {
+      routes: {
+        'GET /api/v1/communities/7': () => [200, community({ ownership_offer: offer })],
+        'GET /api/v1/communities/7/members': () => [200, { members }],
+        'POST /api/v1/communities/7/ownership-offer': () => {
+          offer = { user_id: 3, display_name: 'Clara', expires_at: '2027-01-03T00:00:00Z' }
+          return [204]
+        },
+        'DELETE /api/v1/communities/7/ownership-offer': () => {
+          offer = undefined
+          return [204]
+        },
+      },
+    })
+    const inBody = (id: string) => document.body.querySelector<HTMLElement>(byTestId(id))
+    await wrapper.findAll(byTestId('member'))[1]!.find(byTestId('member-actions')).trigger('click')
+    await vi.waitFor(() => expect(inBody('action-offer-ownership')).not.toBeNull())
+    inBody('action-offer-ownership')!.click()
+    await vi.waitFor(() => expect(inBody('confirm-ownership')).not.toBeNull())
+    expect(fake.calls.some((c) => c.method === 'POST')).toBe(false) // asks first
+    inBody('confirm-ownership')!.click()
+    await vi.waitFor(() => expect(wrapper.find(byTestId('ownership-offer')).text()).toContain('Clara'))
+    expect(fake.calls.find((c) => c.method === 'POST')?.body).toEqual({ user_id: 3 })
+    expect(wrapper.find(byTestId('ownership-accept')).exists()).toBe(false)
+    await wrapper.find(byTestId('ownership-withdraw')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('ownership-offer')).exists()).toBe(false))
+  })
+
+  it('makes a member the owner only when they accept', async () => {
+    let role: 'member' | 'owner' = 'member'
+    const { wrapper } = await mountAt('/communities/7', {
+      routes: {
+        'GET /api/v1/communities/7': () => [
+          200,
+          community({
+            membership: { role, status: 'active', joined_at: '' },
+            ownership_offer: role === 'member' ? { user_id: 2, display_name: 'Boris', expires_at: '2027-01-03T00:00:00Z' } : undefined,
+          }),
+        ],
+        'GET /api/v1/communities/7/members': () => [200, { members }],
+        'POST /api/v1/communities/7/ownership-offer/accept': () => {
+          role = 'owner'
+          return [204]
+        },
+      },
+    })
+    expect(wrapper.find(byTestId('tab-settings')).exists()).toBe(false)
+    expect(wrapper.find(byTestId('ownership-decline')).exists()).toBe(true)
+    await wrapper.find(byTestId('ownership-accept')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('tab-settings')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('ownership-offer')).exists()).toBe(false)
+  })
+
   it('tells a pending member to wait', async () => {
     const { wrapper } = await mountAt('/communities/7', {
       routes: { 'GET /api/v1/communities/7': () => [200, community({ membership: { role: 'member', status: 'pending', joined_at: '' } })] },

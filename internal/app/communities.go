@@ -37,6 +37,7 @@ type CommunityView struct {
 	MemberCount int
 	Membership  *store.Membership // nil for an admin who is not a member
 	Invites     InviteAllowance   // the caller's invite quota
+	Offer       *OwnershipOffer   // of the owner's role, for its two sides
 }
 
 // Mine lists the caller's communities (active and pending memberships).
@@ -90,6 +91,9 @@ func (s *Communities) Get(ctx context.Context, p Principal, id int64) (Community
 		v.Membership = &m
 	}
 	if v.Invites, err = s.allowance(ctx, s.db, c, a); err != nil {
+		return CommunityView{}, err
+	}
+	if v.Offer, err = s.ownershipOffer(ctx, a, c); err != nil {
 		return CommunityView{}, err
 	}
 	return v, nil

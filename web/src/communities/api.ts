@@ -15,6 +15,9 @@ export function communitiesApi(api: ApiClient) {
         `/communities/${id}/members/${userId}${cascade ? '?cascade=true' : ''}`,
         body,
       ),
+    offerOwnership: (id: number, userId: number) => api.post<void>(`/communities/${id}/ownership-offer`, { user_id: userId }),
+    cancelOwnership: (id: number) => api.delete<void>(`/communities/${id}/ownership-offer`),
+    acceptOwnership: (id: number) => api.post<void>(`/communities/${id}/ownership-offer/accept`),
     invites: (id: number) => api.get<{ invites: Invite[] }>(`/communities/${id}/invites`).then((r) => r.invites),
     createInvite: (id: number, body: { expires_in_hours: number; max_uses: number }) =>
       api.post<Invite>(`/communities/${id}/invites`, body),

@@ -66,6 +66,7 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 - [x] F4. Switching the main server and recovering data
 - [x] F5. Members' consent and readable copies
 - [x] F6. Introductions and the "Known servers" page
+- [x] F7. Handing the owner's role over (owner's addition)
 
 ---
 
@@ -308,6 +309,12 @@ FEDERATION §4. Negative paths: silence, withdrawal, a chat with one consent, a 
 FEDERATION §6.
 
 **Done when:** a test with three servers replays Dave's case: Alice's stops, Bob's changes its address, and Carol's shows the new one.
+
+## F7. Handing the owner's role over (added by the owner after F6)
+
+DESIGN §2, FEDERATION §2 and §5.
+
+**Done when:** tests cover the offer, its refusal, withdrawal and expiry, and a switch by the previous owner on a backup that has not heard of the change.
 
 ---
 
@@ -647,3 +654,12 @@ FEDERATION §6.
 - The old main server gave way two seconds after it was started again, became read-only and points to the new one. No unexpected warnings on either side.
 - Migrations 14–20 on the real (small) database: 60 ms.
 - **Not tried with real bots:** a switch while the main server is alive, a rescuer who is not the owner, a chat between two people. Covered by tests.
+
+### 2026-12-27 — step F7: handing the owner's role over
+
+- Owner's decisions: the other person has to accept; the previous owner stays as a moderator and a rescuer; an owner who has disappeared cannot be replaced; a switch by the previous owner on a backup with an old copy waits for the new owner.
+- Migration 21, `ownership_transfers`: the waiting offer and the accepted ones, needed to recognise such a switch. `ownership_offer` in the community's JSON for its two sides; notifications for the offer and both answers.
+- Changes of role and status now lock the community's row: otherwise a moderator's action at the moment of accepting could leave it without an active owner.
+- A change of owner makes the next copy due at once.
+- **Limits:** the history of changes does not travel to a new main server, so there a third backup with a copy older than the change gets no such question. Loading the dev seed again after a hand-over leaves two owners in the dev community.
+- `internal/app/leads.go` is over 440 lines; worth splitting into the backup's and the main server's side.

@@ -149,10 +149,25 @@
       "demote": "Remove moderator rights",
       "suspend": "Suspend",
       "suspend-tree": "Suspend with everyone they invited",
-      "reinstate": "Reinstate"
+      "reinstate": "Reinstate",
+      "offer-ownership": "Offer ownership"
     },
     "nearHint": "You see who invited you and whom you invited. The full list is visible to moderators.",
     "reinstateTitle": "Reinstate {name}?"
+  },
+  "ownership": {
+    "offerTitle": "Offer ownership to {name}?",
+    "offerText": "If they accept, they become the owner, and you stay as a moderator and a rescuer. The new owner can remove both roles. Until then nothing changes, and you can withdraw the offer. It is open for 7 days.",
+    "offer": "Offer",
+    "offered": "The offer has been sent",
+    "waiting": "You offered {name} to become the owner. Waiting for an answer until {date}.",
+    "withdraw": "Withdraw the offer",
+    "mineTitle": "The owner offers you to become the owner",
+    "mineText": "You will manage the settings, moderators and backup servers of the community. The previous owner stays as a moderator and a rescuer. The offer is open until {date}.",
+    "mineKey": "After that, make your own rescue key on the Backup page.",
+    "accept": "Become the owner",
+    "decline": "Decline",
+    "accepted": "You are the owner now"
   },
   "invites": {
     "createTitle": "Invite people",
@@ -615,13 +630,15 @@
     "uncopied": "These changes of yours did not get there. Repeat them on the new server:",
     "listing": "Listing “{title}”",
     "message": "Chat about “{title}”: messages {n}",
-    "deal": "Deal “{title}”"
+    "deal": "Deal “{title}”",
+    "ownership": "You became the owner. There, the previous owner still is; ask them to offer you the role again."
   },
   "claim": {
     "title": "“{server}” says it is the main server now",
     "text": "{by} confirmed it in Telegram on {date}: {url}. This server is alive, so nothing changes without your consent.",
     "refuse": "No, stay here",
-    "accept": "Yes, move there"
+    "accept": "Yes, move there",
+    "ownerOutdated": "That server has not heard that you are the owner now. If you agree, the previous owner will be the owner there until they hand the role over to you again."
   },
   "consent": {
     "title": "May the backup server “{server}” read your data?",

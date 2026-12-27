@@ -24,8 +24,10 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 |---|---|
 | Member | See listings visible to them, post own listings, message sellers, reserve, review, report, invite (if the community allows) |
 | Moderator | + hide listings, suspend members, resolve reports, approve pending members |
-| Owner | + community settings, appoint moderators |
+| Owner | + community settings, appoint moderators, hand the role over |
 | Instance admin | Create communities, global bans. Configured by Telegram ID (`--admin-tg-ids`) |
+
+**Handing the owner's role over.** A community has exactly one owner. The owner offers the role to an active member; nothing changes until that person accepts. The offer is open for 7 days, one at a time, and can be withdrawn or declined; only its two sides see it. The previous owner stays as a moderator and a rescuer (FEDERATION §2), and the new owner may remove both. The invitation tree does not change. There is no way to replace an owner who has disappeared: that would be taking a community over without its owner's consent.
 
 **Invites**
 - An invite link with expiry and max uses: `https://t.me/<bot>?startapp=inv_<code>` (opens the Mini App) or `https://<host>/join/<code>` (web).
@@ -77,6 +79,8 @@ communities      id, slug (unique), title, description, invite_policy, invite_qu
 memberships      community_id, user_id, role (member|moderator|owner),
                  status (pending|active|suspended), invited_by → users null, joined_at, suspended_at null
                  pk(community_id, user_id)
+ownership_transfers  id, community_id, from_user_id, to_user_id, offered_at, expires_at,
+                 accepted_at null (unanswered: one per community)
 invites          code (pk), community_id, created_by, expires_at, max_uses, uses, revoked_at
 
 listings         id, seller_id, title, description, category,
@@ -164,6 +168,9 @@ PATCH  /communities/{id}               owner
 GET    /communities/{id}/members       incl. invited_by (tree is built client-side)
 PATCH  /communities/{id}/members/{uid} role / status (+ reason for the journal); ?cascade=true suspends the subtree
 GET    /communities/{id}/journal       active members: moderation journal + whether its hash chain verifies
+POST   /communities/{id}/ownership-offer          owner: {user_id}; 409 while another offer waits
+DELETE /communities/{id}/ownership-offer          the owner withdraws, or the other side declines
+POST   /communities/{id}/ownership-offer/accept
 POST   /communities/{id}/invites
 GET    /communities/{id}/invites
 DELETE /invites/{code}

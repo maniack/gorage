@@ -77,7 +77,7 @@ export interface Recovery {
 }
 
 export interface Uncopied {
-  kind: 'listing' | 'message' | 'deal'
+  kind: 'listing' | 'message' | 'deal' | 'ownership'
   id: number
   title: string
   count: number
@@ -93,6 +93,7 @@ export interface Claim {
   by: string
   by_owner: boolean
   at: string
+  owner_outdated?: boolean // there, the previous owner still is the owner
 }
 
 export interface ServerBackups {

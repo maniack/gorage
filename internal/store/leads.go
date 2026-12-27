@@ -200,9 +200,9 @@ func (db *DB) WasDown(ctx context.Context, at, now time.Time, atLeast time.Durat
 // --- What did not reach the new main server
 
 type Uncopied struct {
-	Kind  string // listing, message, deal
-	ID    int64  // of the listing, conversation or deal
-	Title string // of the listing
+	Kind  string // listing, message, deal, ownership
+	ID    int64  // of the listing, conversation, deal or community
+	Title string // of the listing or the community
 	Count int
 }
 
@@ -219,6 +219,9 @@ func (db *DB) Uncopied(ctx context.Context, communityID, userID int64, since *ti
 		UNION ALL
 		SELECT 'deal', d.id, l.title, 1 FROM ls l JOIN deals d ON d.listing_id = l.id, t
 			WHERE @user IN (l.seller_id, d.buyer_id) AND greatest(d.created_at, d.closed_at, d.seller_confirmed_at, d.buyer_confirmed_at) > t.since
+		UNION ALL
+		SELECT 'ownership', c.id, c.title, 1 FROM communities c JOIN memberships m ON m.community_id = c.id AND m.role = 'owner', t
+			WHERE c.id = @community AND m.user_id = @user AND EXISTS (SELECT 1 FROM ownership_transfers o WHERE o.community_id = c.id AND o.accepted_at > t.since)
 		ORDER BY 1, 2`, map[string]any{"community": communityID, "user": userID, "since": since}).Scan(&out).Error
 	return out, translate(err, "list uncopied changes")
 }

@@ -90,10 +90,11 @@ describe('kept communities', () => {
   it('tells where a moved community is and what to repeat', async () => {
     const { wrapper } = await mountAt('/communities/7', {
       'GET /api/v1/communities/7': community({ moved: true }),
-      'GET /api/v1/communities/7/moved': () => [200, { server: { name: 'Bob', url: 'https://bob.example' }, uncopied: [{ kind: 'listing', id: 5, title: 'Oak table', count: 1 }] }],
+      'GET /api/v1/communities/7/moved': () => [200, { server: { name: 'Bob', url: 'https://bob.example' }, uncopied: [{ kind: 'listing', id: 5, title: 'Oak table', count: 1 }, { kind: 'ownership', id: 7, title: 'Maple House', count: 1 }] }],
     })
     await vi.waitFor(() => expect(wrapper.find(byTestId('moved')).text()).toContain('Bob'))
     expect(wrapper.find(byTestId('uncopied')).text()).toContain('Oak table')
+    expect(wrapper.findAll(byTestId('uncopied'))[1]!.text()).toContain('You became the owner')
     expect(wrapper.find(byTestId('tab-backups')).exists()).toBe(false)
   })
 
@@ -101,13 +102,14 @@ describe('kept communities', () => {
     let decided: unknown
     const { wrapper } = await mountAt('/communities/7', {
       'GET /api/v1/communities/7': community(),
-      'GET /api/v1/communities/7/lead-claim': () => [200, { server: { name: 'Bob', url: 'https://bob.example' }, by: 'Boris', by_owner: true, at: '2026-12-27T10:00:00Z' }],
+      'GET /api/v1/communities/7/lead-claim': () => [200, { server: { name: 'Bob', url: 'https://bob.example' }, by: 'Boris', by_owner: true, at: '2026-12-27T10:00:00Z', owner_outdated: true }],
       'POST /api/v1/communities/7/lead-claim': ({ body }) => {
         decided = body
         return [204]
       },
     })
     await vi.waitFor(() => expect(wrapper.find(byTestId('lead-claim')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('claim-owner-outdated')).exists()).toBe(true)
     await wrapper.find(byTestId('claim-refuse')).trigger('click')
     await vi.waitFor(() => expect(wrapper.find(byTestId('lead-claim')).exists()).toBe(false))
     expect(decided).toEqual({ accept: false })

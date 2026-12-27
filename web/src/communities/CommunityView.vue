@@ -15,6 +15,7 @@ import InvitesPanel from './InvitesPanel.vue'
 import JournalPanel from './JournalPanel.vue'
 import MembersPanel from './MembersPanel.vue'
 import ModerationPanel from '../moderation/ModerationPanel.vue'
+import OwnershipOffer from './OwnershipOffer.vue'
 import SettingsPanel from './SettingsPanel.vue'
 
 const props = defineProps<{ id: string }>()
@@ -53,6 +54,12 @@ const tab = computed({
   set: (v) => void router.replace({ query: { ...route.query, tab: v === 'members' ? undefined : v } }),
 })
 watch(() => props.id, load)
+
+// A new owner is asked for their own rescue key on the Backup page.
+async function becameOwner() {
+  await load()
+  if (backups.value) tab.value = 'backups'
+}
 </script>
 
 <template>
@@ -76,6 +83,7 @@ watch(() => props.id, load)
 
     <MovedBanner v-if="community.moved" :community-id="community.id" />
     <LeadClaim v-else-if="isOwner && backups" :community-id="community.id" @decided="load" />
+    <OwnershipOffer :community="community" :backups="backups" @changed="load" @accepted="becameOwner" />
     <ConsentCard v-if="backups" :community-id="community.id" :always="tab === 'backups'" />
 
     <v-alert v-if="pending" type="info" variant="tonal" data-testid="pending-notice">{{ $t('communities.pendingNotice') }}</v-alert>

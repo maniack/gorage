@@ -277,7 +277,15 @@ func (s *Backups) learnLead(ctx context.Context, self []byte, raw json.RawMessag
 		if err != nil {
 			return err
 		}
-		if role == "" {
+		// The backup may not have heard yet that they are not the owner any
+		// more. Then the new owner decides, however long this server was down.
+		former := false
+		if role != store.RoleOwner && here.MovedTo == nil {
+			if former, err = tx.OwnerChangedSinceCopy(ctx, here.CommunityID, card.Key, &proof.UserID); err != nil {
+				return err
+			}
+		}
+		if role == "" && !former {
 			return errors.New("lead: made by somebody who may not")
 		}
 		byOwner := role == store.RoleOwner
@@ -292,7 +300,7 @@ func (s *Backups) learnLead(ctx context.Context, self []byte, raw json.RawMessag
 			if err != nil {
 				return err
 			}
-			if !down {
+			if !down || former {
 				return s.claim(ctx, tx, here, store.LeadClaim{CommunityID: here.CommunityID, ServerKey: card.Key, Term: lead.Term, Lead: raw, ByTgID: proof.UserID, ByOwner: byOwner, SignedAt: proof.At}, card.Name)
 			}
 		}
@@ -349,6 +357,9 @@ type Claim struct {
 	store.LeadClaim
 	Server store.Server
 	ByName string
+	// The other server has not heard of the last change of owner: there, the
+	// previous one still is.
+	OwnerOutdated bool
 }
 
 // PendingClaim is for the owner; ErrNotFound if there is nothing to decide.
@@ -369,6 +380,9 @@ func (s *Backups) PendingClaim(ctx context.Context, p Principal, communityID int
 	}
 	out := Claim{LeadClaim: c}
 	if out.Server, err = s.db.ServerByKey(ctx, c.ServerKey); err != nil {
+		return Claim{}, err
+	}
+	if out.OwnerOutdated, err = s.db.OwnerChangedSinceCopy(ctx, communityID, c.ServerKey, nil); err != nil {
 		return Claim{}, err
 	}
 	if u, err := s.db.UserByTgID(ctx, c.ByTgID); err == nil {

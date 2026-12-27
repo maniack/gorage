@@ -95,6 +95,8 @@ export interface Community {
   // The caller's invite quota; absent when none applies to them.
   invites?: { allowance: number; used: number; left: number; next_at: string | null }
   moved?: boolean // another server leads it; read-only here
+  // The owner's role is offered to somebody; only its two sides see it.
+  ownership_offer?: { user_id: number; display_name: string; expires_at: string }
 }
 
 export interface Member {

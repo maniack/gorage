@@ -66,8 +66,8 @@ func (h *handlers) takeLead(w http.ResponseWriter, r *http.Request) {
 }
 
 type uncopiedJSON struct {
-	Kind  string `json:"kind"` // listing, message or deal
-	ID    int64  `json:"id"`   // of the listing, conversation or deal
+	Kind  string `json:"kind"` // listing, message, deal or ownership
+	ID    int64  `json:"id"`   // of the listing, conversation, deal or, for ownership, the community
 	Title string `json:"title"`
 	Count int    `json:"count"`
 }
@@ -105,7 +105,7 @@ func (h *handlers) leadClaim(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, h.logger, err)
 		return
 	}
-	writeJSON(w, r, http.StatusOK, map[string]any{"server": serverJSON{Name: c.Server.Name, URL: c.Server.URL}, "by": c.ByName, "by_owner": c.ByOwner, "at": c.SignedAt.UTC()})
+	writeJSON(w, r, http.StatusOK, map[string]any{"server": serverJSON{Name: c.Server.Name, URL: c.Server.URL}, "by": c.ByName, "by_owner": c.ByOwner, "at": c.SignedAt.UTC(), "owner_outdated": c.OwnerOutdated})
 }
 
 // POST /communities/{id}/lead-claim {"accept"}: the owner's decision.

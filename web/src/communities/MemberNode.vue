@@ -18,6 +18,8 @@ const actions = computed(() => {
   if (me?.role === 'owner' && m.value.status === 'active') out.push(m.value.role === 'moderator' ? 'demote' : 'promote')
   if (m.value.status === 'suspended') out.push('reinstate')
   else out.push('suspend', 'suspend-tree')
+  // One offer at a time; it is withdrawn at the top of the page.
+  if (me?.role === 'owner' && m.value.status === 'active' && !props.community.ownership_offer && !props.community.moved) out.push('offer-ownership')
   return out
 })
 </script>

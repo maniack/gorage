@@ -25,6 +25,8 @@ Example used below: *Maple House* lives on Alice's server and is backed up to Bo
 
 At least one rescuer is strongly recommended: without one, a community whose owner disappears with the server cannot be switched.
 
+**A new owner.** The owner can hand the role over (DESIGN §2). The previous owner stays a rescuer, so copying goes on with their key; the new owner makes their own and may then dismiss them. Backups get a fresh copy at once.
+
 ## 3. Connecting a backup server
 
 1. The owner asks for a backup; the main server's admin allows it.
@@ -68,6 +70,8 @@ Copies are renewed periodically: every five minutes if somebody has allowed the 
 **If the main server is alive, the lead passes only by mutual consent.** Telegram signs the opening of a link, not the press of a button, so a backup's admin could trick the owner into opening a prepared one. A main server that was running at the moment of the switch therefore does not give way by itself: it stays the main one and asks the owner, on its own pages, whether they did it. If it was running but cut off from the network, the owner confirms once it is reachable again.
 
 **The old server returns.** If it was down at the moment of the switch, for at least an hour, it checks the signature, becomes read-only and points to the new main server. Changes that had not been copied are shown to their authors to repeat; nothing is merged silently. Every switch has a number, the highest valid one wins, and the owner outranks a rescuer.
+
+**A backup that has not heard of a new owner.** If the main server dies between a change of owner and the next copy, the backup still takes the previous owner for the owner. A main server that comes back does not give way to a switch they made there, however long it was down: it asks the new owner. After a move to such a backup the previous owner is the owner there, and the new one is told to have the role handed over again.
 
 **A planned move** is the same button, confirmed on the working main server, with nothing lost.
 
@@ -114,4 +118,5 @@ It does not help if nobody had a backup, or if everyone who knew the new address
 | Switching | A person presses the button; until then the backup is read-only |
 | Member list | A backup sees it without asking each member; members are told |
 | Switching while the main server is alive | Only by mutual consent: the owner also confirms on the main server |
+| Replacing an owner who has disappeared | Not possible for now; a rescuer can still switch servers |
 | Several main servers at once | No: conflicts and forged consent cost more than a short pause |

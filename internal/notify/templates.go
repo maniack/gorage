@@ -31,6 +31,10 @@ const (
 	ReportNew     = "report_new"
 	ListingHidden = "listing_hidden"
 
+	OwnershipOffer    = "ownership_offer"    // to a member: the owner offers them the role
+	OwnershipAccepted = "ownership_accepted" // to the previous owner
+	OwnershipDeclined = "ownership_declined"
+
 	SuspiciousActivity = "suspicious_activity"
 
 	LeadClaim = "lead_claim" // to the owner: another server says it is the main one
@@ -113,6 +117,16 @@ func init() {
 		},
 		Path: func(d map[string]any) string { return fmt.Sprintf("/communities/%v?tab=backups", d["CommunityID"]) },
 	}
+	communityPath := func(d map[string]any) string { return fmt.Sprintf("/communities/%v", d["CommunityID"]) }
+	Specs[OwnershipOffer] = Spec{
+		Sample: func() map[string]any { return map[string]any{"Community": "Maple House", "CommunityID": 7} },
+		Path:   communityPath,
+	}
+	answered := func() map[string]any {
+		return map[string]any{"Community": "Maple House", "CommunityID": 7, "Member": "Boris"}
+	}
+	Specs[OwnershipAccepted] = Spec{Sample: answered, Path: communityPath}
+	Specs[OwnershipDeclined] = Spec{Sample: answered, Path: communityPath}
 	Specs[SuspiciousActivity] = Spec{
 		Sample: func() map[string]any {
 			return map[string]any{"Member": "Anna K.", "MemberID": 12, "Community": "Maple House", "Count": 150}

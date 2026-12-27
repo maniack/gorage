@@ -87,6 +87,10 @@ func (s *Communities) UpdateMember(ctx context.Context, p Principal, communityID
 func (s *Communities) updateMember(ctx context.Context, tx *store.DB, a access, communityID, userID int64, in MemberPatch) (MemberChange, error) {
 	var out MemberChange
 	err := func() error {
+		// The target may be accepting the owner's role right now.
+		if err := tx.LockCommunity(ctx, communityID); err != nil {
+			return err
+		}
 		target, err := tx.MembershipOf(ctx, communityID, userID)
 		if errors.Is(err, store.ErrNotFound) {
 			return ErrNotFound

@@ -30,7 +30,8 @@ const target = (u: Uncopied) =>
       <p class="mt-2 font-weight-medium">{{ $t('moved.uncopied') }}</p>
       <ul class="ml-4">
         <li v-for="u in moved.uncopied" :key="u.kind + u.id" data-testid="uncopied">
-          <router-link :to="target(u)">{{ $t(`moved.${u.kind}`, { title: u.title, n: u.count }) }}</router-link>
+          <template v-if="u.kind === 'ownership'">{{ $t('moved.ownership') }}</template>
+          <router-link v-else :to="target(u)">{{ $t(`moved.${u.kind}`, { title: u.title, n: u.count }) }}</router-link>
         </li>
       </ul>
     </template>

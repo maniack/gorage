@@ -48,3 +48,12 @@
 
 {{define "backup_ask"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. If this server disappears, the community goes on there. May it keep your listings, deals and chats readable, so that you can go on at once? Without your answer they are kept locked.{{end}}
 {{define "backup_ask.button"}}Decide{{end}}
+
+{{define "ownership_offer"}}The owner of <b>{{.Community}}</b> offers you to become its owner. Nothing changes until you accept; the offer is open for 7 days.{{end}}
+{{define "ownership_offer.button"}}Decide{{end}}
+
+{{define "ownership_accepted"}}<b>{{.Member}}</b> is the owner of <b>{{.Community}}</b> now. You stay as a moderator and a rescuer.{{end}}
+{{define "ownership_accepted.button"}}Open the community{{end}}
+
+{{define "ownership_declined"}}<b>{{.Member}}</b> declined to become the owner of <b>{{.Community}}</b>. You remain the owner.{{end}}
+{{define "ownership_declined.button"}}Open the community{{end}}

@@ -25,6 +25,8 @@ type communityJSON struct {
 	// quota applies to the caller.
 	Invites *allowanceJSON `json:"invites,omitempty"`
 	Moved   bool           `json:"moved"` // another server leads it; read-only here
+	// Only on a single community, for the owner and whom the role is offered to.
+	OwnershipOffer *ownershipOfferJSON `json:"ownership_offer,omitempty"`
 }
 
 type allowanceJSON struct {
@@ -97,6 +99,9 @@ func viewJSON(v app.CommunityView) communityJSON {
 	out := toCommunityJSON(v.Community, v.MemberCount, v.Membership)
 	if q := v.Invites; q.Limited {
 		out.Invites = &allowanceJSON{Allowance: q.Allowance, Used: q.Used, Left: q.Left, NextAt: q.NextAt}
+	}
+	if o := v.Offer; o != nil {
+		out.OwnershipOffer = &ownershipOfferJSON{UserID: o.UserID, DisplayName: o.DisplayName, ExpiresAt: o.ExpiresAt.UTC()}
 	}
 	return out
 }
