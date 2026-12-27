@@ -640,3 +640,10 @@ FEDERATION §6.
 - **Limits left:** a second backup hears of a switch only from the old main server, so with that one gone for good it still offers the switch itself (the higher term, then the owner, wins once they meet). Servers that were unreachable when an admin withdrew consent keep the old card for up to 90 days.
 - Tried with three real processes and databases: pairing, the first copy, consent, introductions; then Alice's stopped, Bob's moved, and Carol's showed the new address within a minute. Seen there: servers get to know each other at the hourly greeting, so if the one in between disappears within the first hour, they may not have met.
 - **Not covered:** switching and recovery with real bots (Telegram's signature needs one per server); so far only tests with a stand-in key, and the probe of F4.
+
+### 2026-12-27 — federation: trial with real bots
+
+- Two servers behind Cloudflare, each with its own bot. The owner connected them, declined to let the backup read their data, and made a rescue key. The main server was stopped (its uptime record moved back three hours to stand for a long outage); the owner switched to the backup in Telegram, asked for their data and opened it with `gorage rescue open`; the listing and its photo arrived.
+- The old main server gave way two seconds after it was started again, became read-only and points to the new one. No unexpected warnings on either side.
+- Migrations 14–20 on the real (small) database: 60 ms.
+- **Not tried with real bots:** a switch while the main server is alive, a rescuer who is not the owner, a chat between two people. Covered by tests.

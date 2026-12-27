@@ -1,6 +1,6 @@
 # gorage — federation
 
-Status: agreed design, implemented; not yet tried with real bots on two servers. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
+Status: agreed design, implemented; switching and recovery tried with real bots on two servers. Change only with the owner's agreement. Steps F1–F6 are in [PLAN.md](PLAN.md).
 
 ## 1. The idea
 
