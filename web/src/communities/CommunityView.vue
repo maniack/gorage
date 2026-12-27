@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import type { Community } from '../api/types'
+import ConsentCard from '../federation/ConsentCard.vue'
 import LeadClaim from '../federation/LeadClaim.vue'
 import MovedBanner from '../federation/MovedBanner.vue'
 import BackupsPanel from '../federation/BackupsPanel.vue'
@@ -75,6 +76,7 @@ watch(() => props.id, load)
 
     <MovedBanner v-if="community.moved" :community-id="community.id" />
     <LeadClaim v-else-if="isOwner && backups" :community-id="community.id" @decided="load" />
+    <ConsentCard v-if="backups" :community-id="community.id" :always="tab === 'backups'" />
 
     <v-alert v-if="pending" type="info" variant="tonal" data-testid="pending-notice">{{ $t('communities.pendingNotice') }}</v-alert>
 

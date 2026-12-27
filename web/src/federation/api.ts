@@ -1,9 +1,10 @@
 import type { ApiClient } from '../api/client'
-import type { Role } from '../api/types'
+import type { DealStatus, ListingStatus, PriceType, Role } from '../api/types'
 
 export interface ServerInfo {
   name: string
   url: string
+  bot?: string // username
 }
 
 export interface Backup {
@@ -17,6 +18,7 @@ export interface Backup {
   copied_at: string | null // the last complete copy
   copy_problem: 'no_keys' | 'unreachable' | 'full' | 'failed' | null
   size: number // bytes kept here for another server
+  consent?: boolean // may it read my data; absent without an answer
 }
 
 export interface BackupOffer {
@@ -40,12 +42,18 @@ export interface Kept {
   copied_at: string | null
   role: Role
   rescuer: boolean
+  allowed: boolean // I let this server read my data
   can_lead: boolean
   lead_param: string
   community_id: number | null // set once this server leads
   moved_to: ServerInfo | null
   recovery: '' | 'requested' | 'done' | 'refused'
   recover_param: string
+}
+
+export interface KeptMine {
+  listings: { title: string; status: ListingStatus; price_type: PriceType; price_amount: string | null; currency: string | null }[]
+  deals: { title: string; role: 'seller' | 'buyer'; status: DealStatus; agreed_price: string | null; currency: string | null; created_at: string; counterpart: { display_name: string; tg_username: string | null } | null }[]
 }
 
 export interface Recovery {
@@ -93,6 +101,8 @@ export function backupsApi(api: ApiClient) {
     setRescuer: (communityId: number, userId: number, on: boolean) =>
       on ? api.put<void>(`/communities/${communityId}/rescuers/${userId}`) : api.delete<void>(`/communities/${communityId}/rescuers/${userId}`),
     setRescueKey: (communityId: number, key: string) => api.put<void>(`/communities/${communityId}/rescue-key`, { public_key: key }),
+    consent: (id: number, allow: boolean) => api.put<void>(`/backups/${id}/consent`, { allow }),
+    mine: (id: number) => api.get<KeptMine>(`/kept/${id}/mine`),
     kept: () => api.get<{ kept: Kept[] }>('/kept').then((r) => r.kept),
     lead: (id: number, initData: string) => api.post<{ community_id: number }>(`/kept/${id}/lead`, { init_data: initData }).then((r) => r.community_id),
     recover: (id: number, initData: string) => api.post<void>(`/kept/${id}/recover`, { init_data: initData }),

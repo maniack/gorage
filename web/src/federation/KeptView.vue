@@ -10,6 +10,7 @@ import { useUiStore } from '../stores/ui'
 import { miniAppLaunch, openTelegram } from '../telegram/miniapp'
 import { proofLink } from '../telegram/startapp'
 import { backupsApi, type Kept } from './api'
+import KeptMineCard from './KeptMineCard.vue'
 import RescueCard from './RescueCard.vue'
 
 // Communities of mine that this server keeps for another one. Two actions
@@ -95,6 +96,7 @@ const recover = (k: Kept) =>
             </template>
           </template>
         </v-card-text>
+        <KeptMineCard v-if="k.allowed" :id="k.id" />
       </template>
 
       <!-- This server leads it now. -->

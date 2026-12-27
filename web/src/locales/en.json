@@ -506,7 +506,7 @@
   "backups": {
     "tab": "Backup",
     "title": "Backup server",
-    "about": "If this server disappears, the community continues on the backup server. Its admin sees the community's settings, journal and member list (Telegram ids, roles, who invited whom). Everything else is locked there: listings, chats, deals, photos.",
+    "about": "If this server disappears, the community continues on the backup server. Its admin sees the community's settings, journal and member list (Telegram ids, roles, who invited whom). Listings, chats, deals and photos are locked there, except those of members who allowed the server to read them.",
     "none": "There is no backup server. If this server disappears, the community's listings, deals and history disappear with it.",
     "add": "Connect a backup server",
     "connecting": "Connecting a server",
@@ -604,7 +604,10 @@
       "requested": "waiting",
       "done": "opened",
       "refused": "refused"
-    }
+    },
+    "myDeals": "My deals",
+    "myListings": "My listings",
+    "somebody": "Member"
   },
   "moved": {
     "chip": "moved",
@@ -619,5 +622,18 @@
     "text": "{by} confirmed it in Telegram on {date}: {url}. This server is alive, so nothing changes without your consent.",
     "refuse": "No, stay here",
     "accept": "Yes, move there"
+  },
+  "consent": {
+    "title": "May the backup server “{server}” read your data?",
+    "what": "If this server disappears, the community continues there. If you allow it, your profile, listings, deals and photos are ready there at once, and so are chats with others who allowed it.",
+    "risk": "The admin of that server will technically be able to read them, chats included. If you do not, they stay there under lock, and you would have to ask the owner to open them.",
+    "allow": "Allow",
+    "refuse": "Do not allow",
+    "withdraw": "Withdraw",
+    "allowed": "You allowed “{server}” to read your data.",
+    "refused": "Your data is under lock on “{server}”.",
+    "withdrawHint": "If you withdraw, new data goes there locked. What the server has already received it may keep.",
+    "bot": "Open that server's bot and press Start, so that it can write to you if the community moves there.",
+    "openBot": "Open the bot"
   }
 }

@@ -32,7 +32,7 @@ async function mountAt(path: string, routes: Record<string, Route>) {
 
 const lead = 'lead_' + 'a'.repeat(43)
 const back = 'back_' + 'b'.repeat(43)
-const kept = (extra: Partial<Kept> = {}): Kept => ({ id: 3, community: 'Maple House', server: { name: 'Alice', url: 'https://alice.example' }, copied_at: '2026-12-27T10:00:00Z', role: 'owner', rescuer: false, can_lead: true, lead_param: lead, community_id: null, moved_to: null, recovery: '', recover_param: back, ...extra })
+const kept = (extra: Partial<Kept> = {}): Kept => ({ id: 3, community: 'Maple House', server: { name: 'Alice', url: 'https://alice.example' }, copied_at: '2026-12-27T10:00:00Z', role: 'owner', rescuer: false, allowed: false, can_lead: true, lead_param: lead, community_id: null, moved_to: null, recovery: '', recover_param: back, ...extra })
 const community = (extra = {}): Route => () => [200, { id: 7, slug: 'm', title: 'Maple House', description: '', invite_policy: 'members', invite_quota: false, member_count: 4, created_at: '2026-01-01T00:00:00Z', membership: { role: 'owner', status: 'active', joined_at: '2026-01-01T00:00:00Z' }, ...extra }]
 
 describe('kept communities', () => {
@@ -111,5 +111,35 @@ describe('kept communities', () => {
     await wrapper.find(byTestId('claim-refuse')).trigger('click')
     await vi.waitFor(() => expect(wrapper.find(byTestId('lead-claim')).exists()).toBe(false))
     expect(decided).toEqual({ accept: false })
+  })
+
+  it('asks about reading my data until I answer, and lets me withdraw', async () => {
+    const answers: unknown[] = []
+    const backup = { id: 4, community: 'Maple House', status: 'connected', server: { name: 'Bob', url: 'https://bob.example', bot: 'bob_bot' }, last_seen_at: null, created_at: '2026-12-27T10:00:00Z', connected_at: null, copied_at: null, copy_problem: null, size: 0 }
+    const { wrapper, router } = await mountAt('/communities/7', {
+      'GET /api/v1/communities/7': community({ membership: { role: 'member', status: 'active', joined_at: '2026-01-01T00:00:00Z' } }),
+      'GET /api/v1/communities/7/backups': () => [200, { backups: [backup] }],
+      'PUT /api/v1/backups/4/consent': ({ body }) => {
+        answers.push(body)
+        return [204]
+      },
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('consent')).text()).toContain('Bob'))
+    await wrapper.find(byTestId('consent-allow')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('consent-bot')).attributes('href')).toBe('https://t.me/bob_bot?start=backup'))
+    await wrapper.find(byTestId('consent-refuse')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('consent')).exists()).toBe(false))
+    expect(answers).toEqual([{ allow: true }, { allow: false }])
+    await router.push('/communities/7?tab=backups')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('consent-allow')).exists()).toBe(true))
+  })
+
+  it('shows what I allowed before anybody switches', async () => {
+    const { wrapper } = await mountAt('/kept', {
+      'GET /api/v1/kept': () => [200, { kept: [kept({ allowed: true, can_lead: false })] }],
+      'GET /api/v1/kept/3/mine': () => [200, { listings: [{ title: 'Oak table', status: 'active', price_type: 'free', price_amount: null, currency: null }], deals: [{ title: 'Lamp', role: 'buyer', status: 'reserved', agreed_price: null, currency: null, created_at: '2026-12-27T10:00:00Z', counterpart: null }] }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('kept-mine')).text()).toContain('Oak table'))
+    expect(wrapper.find(byTestId('kept-mine')).text()).toContain('Member')
   })
 })
