@@ -638,3 +638,5 @@ FEDERATION §6.
 - Limits: 200 cards per answer, 10 new addresses tried per greeting, 100 servers per source, 1000 in all; forgotten after 90 days of silence.
 - Dave's case is a test with three servers (`TestFindAMovedServerThroughAnother`).
 - **Limits left:** a second backup hears of a switch only from the old main server, so with that one gone for good it still offers the switch itself (the higher term, then the owner, wins once they meet). Servers that were unreachable when an admin withdrew consent keep the old card for up to 90 days.
+- Tried with three real processes and databases: pairing, the first copy, consent, introductions; then Alice's stopped, Bob's moved, and Carol's showed the new address within a minute. Seen there: servers get to know each other at the hourly greeting, so if the one in between disappears within the first hour, they may not have met.
+- **Not covered:** switching and recovery with real bots (Telegram's signature needs one per server); so far only tests with a stand-in key, and the probe of F4.
