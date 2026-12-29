@@ -61,7 +61,7 @@ async function submit() {
     </v-btn>
     <template v-else>
       <v-btn color="primary" variant="flat" block :prepend-icon="mdiHandWaveOutline" data-testid="want" @click="ask('want')">{{ $t('chat.want') }}</v-btn>
-      <v-btn v-if="listing.price_type !== 'free'" variant="tonal" block :prepend-icon="mdiCashMultiple" data-testid="offer" @click="ask('offer')">
+      <v-btn v-if="listing.price_type === 'negotiable'" variant="tonal" block :prepend-icon="mdiCashMultiple" data-testid="offer" @click="ask('offer')">
         {{ $t('chat.makeOffer') }}
       </v-btn>
     </template>

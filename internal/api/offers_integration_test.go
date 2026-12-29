@@ -278,3 +278,20 @@ func TestBuyerIsWarnedAboutAnotherPrice(t *testing.T) {
 		})
 	}
 }
+
+func TestFixedPriceTakesNoOffers(t *testing.T) {
+	m := newMarket(t)
+	l := m.create(tgBoris, map[string]any{"title": "Lamp", "price_type": "fixed"})
+	path := fmt.Sprintf("/listings/%d/conversations", l.ID)
+	m.expect(m.do("POST", path, m.tok[tgClara], `{"offer_amount":"80"}`), 422)
+	conv := m.start(tgClara, l.ID, map[string]any{"body": "I take it"})
+	for _, tg := range []int64{tgClara, tgBoris} {
+		m.expect(m.say(tg, conv, `{"offer_amount":"80"}`), 422)
+	}
+	// The seller fixes the price while an offer waits.
+	n := m.create(tgBoris, map[string]any{"title": "Vase", "price_type": "negotiable"})
+	conv = m.start(tgClara, n.ID, map[string]any{"body": "hi"})
+	offer := m.offer(tgClara, conv, "80")
+	m.expect(m.edit(tgBoris, n.ID, map[string]any{"price_type": "fixed"}), 200)
+	m.expect(m.accept(tgBoris, conv, offer), 409)
+}

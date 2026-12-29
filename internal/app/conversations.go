@@ -239,6 +239,9 @@ func validateMessage(in MessageInput, l store.Listing) (store.Message, error) {
 		if l.PriceType == "free" || l.Currency == nil {
 			return store.Message{}, invalid("offer_amount", "free listings take no offers")
 		}
+		if l.PriceType != "negotiable" {
+			return store.Message{}, invalid("offer_amount", "the price is fixed")
+		}
 		d, err := decimal.NewFromString(strings.TrimSpace(*in.OfferAmount))
 		if err != nil || !d.IsPositive() || d.GreaterThan(maxPrice) {
 			return store.Message{}, invalid("offer_amount", "must be a positive decimal number")

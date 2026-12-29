@@ -48,7 +48,7 @@ func (s *Conversations) AcceptOffer(ctx context.Context, p Principal, conversati
 		if err != nil {
 			return err
 		}
-		if l.Status != store.ListingActive {
+		if l.Status != store.ListingActive || l.PriceType != "negotiable" { // the seller has fixed the price since
 			return ErrConflict
 		}
 		if msg.AcceptedAt != nil {

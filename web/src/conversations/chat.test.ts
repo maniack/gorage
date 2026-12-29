@@ -173,6 +173,19 @@ describe('chat', () => {
     await vi.waitFor(() => expect(posted).toEqual({ body: '', offer_amount: '3500.50' }))
   })
 
+  it('offers no bargaining at a fixed price', async () => {
+    const { wrapper } = await mountAt('/listings/5', { 'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_type: 'fixed' })] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('want')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('offer')).exists()).toBe(false)
+    wrapper.unmount()
+    const chat = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, conv({ listing: { ...conv().listing, price_type: 'fixed' } })],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: [], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(chat.wrapper.find(byTestId('composer')).exists()).toBe(true))
+    expect(chat.wrapper.find(byTestId('offer-toggle')).exists()).toBe(false)
+  })
+
   it('links to an existing chat instead of starting another', async () => {
     const { wrapper } = await mountAt('/listings/5', { 'GET /api/v1/listings/5': () => [200, fakeListing(5, { conversation_id: 3 })] })
     await vi.waitFor(() => expect(wrapper.find(byTestId('open-chat')).exists()).toBe(true))

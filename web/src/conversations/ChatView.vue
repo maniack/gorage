@@ -50,7 +50,7 @@ function warningText(ws: SafetyWarning[]): string {
     .map((w) => t(`chat.warning.${w}`))
     .join(' ')
 }
-const canOffer = computed(() => conv.value?.listing.price_type !== 'free')
+const canOffer = computed(() => conv.value?.listing.price_type === 'negotiable')
 const amountRule = (v: string) => !v || /^\d+(\.\d{1,4})?$/.test(v.trim()) || t('listings.amountHint')
 const currency = computed(() => conv.value?.listing.currency ?? '')
 
@@ -148,6 +148,12 @@ const agreed = ref('')
 const priceChanged = computed(() => !!conv.value?.agreed_amount && Number(agreed.value) !== Number(conv.value.agreed_amount))
 // Above the agreed price, or above the listing's if nothing was agreed on.
 const priceRaised = computed(() => Number(agreed.value) > Number(conv.value?.agreed_amount ?? conv.value?.listing.price_amount ?? Infinity))
+const priceHint = computed(() => {
+  const c = conv.value
+  if (priceRaised.value) return t('deal.priceTooHigh')
+  if (c?.agreed_amount) return t(priceChanged.value ? 'deal.priceDiffers' : 'deal.priceAgreed')
+  return t(canOffer.value ? 'deal.priceNotAgreed' : 'deal.priceFixed')
+})
 async function openReserve() {
   try {
     conv.value = await api.get(Number(props.id)) // agreed or changed since the page was opened
@@ -155,7 +161,7 @@ async function openReserve() {
     ui.notify(t('errors.generic'), 'error')
     return
   }
-  const lastOffer = [...messages.value].reverse().find((m) => !m.mine && m.offer_amount)
+  const lastOffer = canOffer.value ? [...messages.value].reverse().find((m) => !m.mine && m.offer_amount) : undefined
   agreed.value = conv.value.agreed_amount ?? lastOffer?.offer_amount ?? conv.value.listing.price_amount ?? ''
   reserving.value = true
 }
@@ -321,7 +327,7 @@ watch(() => props.id, load)
           v-model="agreed"
           :label="$t('deal.agreedLabel', { currency })"
           :rules="[amountRule]"
-          :hint="$t(priceRaised ? 'deal.priceTooHigh' : !conv?.agreed_amount ? 'deal.priceNotAgreed' : priceChanged ? 'deal.priceDiffers' : 'deal.priceAgreed')"
+          :hint="priceHint"
           persistent-hint
           inputmode="decimal"
           data-testid="reserve-price"
