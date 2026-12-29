@@ -7,6 +7,7 @@ import { ApiError } from '../api/client'
 import type { DevUser } from '../api/types'
 import UserAvatar from '../components/UserAvatar.vue'
 import { safeRedirect } from '../router-utils'
+import { track } from '../rum'
 import { useAuthStore } from '../stores/auth'
 import { useConfigStore } from '../stores/config'
 import { miniAppLaunch } from '../telegram/miniapp'
@@ -50,6 +51,12 @@ const authUrl = () => window.location.origin + router.resolve({ name: 'signin', 
 
 onMounted(async () => {
   const fields = widgetFields()
+  const target = safeRedirect(route.query.redirect)
+  track('signin_shown', {
+    where: inMiniApp ? 'miniapp' : 'browser',
+    to: target.startsWith('/join/') ? 'invite' : target.startsWith('/listings/') ? 'listing' : 'other',
+    widget_returned: String(fields !== null),
+  })
   if (fields) await signInTelegram(fields)
   try {
     const c = await cfg.load()
@@ -107,7 +114,7 @@ async function signIn(u: DevUser) {
             <TelegramLogin :bot="bot" :auth-url="authUrl()" />
             <p class="text-caption text-medium-emphasis text-center mt-2">{{ $t('signin.widgetHint') }}</p>
           </div>
-          <v-btn :href="appLink" :variant="smAndDown ? 'flat' : 'tonal'" color="primary" size="large" block :prepend-icon="mdiSend" data-testid="open-in-telegram">
+          <v-btn :href="appLink" :variant="smAndDown ? 'flat' : 'tonal'" color="primary" size="large" block :prepend-icon="mdiSend" data-testid="open-in-telegram" @click="track('signin_open_miniapp')">
             {{ $t('signin.openInTelegram') }}
           </v-btn>
         </div>

@@ -85,6 +85,32 @@ describe('Telegram in the browser', () => {
     expect(wrapper.find(byTestId('open-in-telegram')).attributes('href')).toBe('https://t.me/gorage_test_bot' + want)
   })
 
+  it('reports the sign-in steps to Faro without personal data', async () => {
+    const pushEvent = vi.fn()
+    vi.stubGlobal('faro', { api: { pushEvent } })
+    const { router } = await mountAt('/signin?redirect=/join/SECRETCODE&id=100003&first_name=Clara&auth_date=1766200000&hash=abc', { bot: 'gorage_test_bot', dev: false, currency: 'EUR' })
+    await waitForRoute(router, 'join')
+    // Events that earlier tests left waiting come first.
+    expect(pushEvent.mock.calls.slice(-2)).toEqual([
+      ['signin_shown', { where: 'browser', to: 'invite', widget_returned: 'true' }],
+      ['signin_ok', { method: 'widget' }],
+    ])
+  })
+
+  it('reports why a sign-in failed and that the widget did not load', async () => {
+    const pushEvent = vi.fn()
+    vi.stubGlobal('faro', { api: { pushEvent } })
+    const { wrapper } = await mountAt('/signin?id=1&hash=bad', {
+      bot: 'gorage_test_bot',
+      dev: false,
+      routes: { 'POST /api/v1/auth/telegram/widget': () => [401, { error: { code: 'unauthorized', message: 'bad signature' } }] },
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('telegram-login') + ' script').exists()).toBe(true))
+    wrapper.find(byTestId('telegram-login') + ' script').element.dispatchEvent(new Event('error'))
+    expect(pushEvent).toHaveBeenCalledWith('signin_failed', { method: 'widget', code: 'unauthorized' })
+    expect(pushEvent).toHaveBeenCalledWith('signin_widget_failed', { reason: 'script' })
+  })
+
   it('signs in with the fields the widget redirects back with', async () => {
     const { router, api } = await mountAt('/signin?redirect=/listings/5&id=100003&first_name=Clara&auth_date=1766200000&hash=abc', {
       bot: 'gorage_test_bot',

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { ApiError, createApiClient } from '../api/client'
 import type { DevUser, Me, MePatch, Session } from '../api/types'
+import { track } from '../rum'
 import { miniAppLaunch } from '../telegram/miniapp'
 import { useUiStore } from './ui'
 
@@ -107,20 +108,22 @@ export const useAuthStore = defineStore('auth', () => {
     return loading
   }
 
-  async function handleSignIn(p: Promise<Session>) {
+  async function handleSignIn(method: 'widget' | 'miniapp' | 'dev', p: Promise<Session>) {
     try {
       setSession(await p)
+      track('signin_ok', { method })
     } catch (e) {
+      track('signin_failed', { method, code: e instanceof ApiError ? e.code : 'unknown' })
       if (e instanceof ApiError && e.code === 'banned') banned.value = true
       throw e
     }
   }
 
   const devUsers = () => api.get<{ users: DevUser[] }>('/dev/users').then((r) => r.users)
-  const signInDev = (tgId: number) => handleSignIn(anonymous.post<Session>('/auth/dev', { tg_id: tgId }))
+  const signInDev = (tgId: number) => handleSignIn('dev', anonymous.post<Session>('/auth/dev', { tg_id: tgId }))
   // The widget's fields are posted as is: the signature covers them all.
-  const signInWidget = (fields: Record<string, string>) => handleSignIn(anonymous.post<Session>('/auth/telegram/widget', fields))
-  const signInWebApp = (initData: string) => handleSignIn(anonymous.post<Session>('/auth/telegram/webapp', { init_data: initData }))
+  const signInWidget = (fields: Record<string, string>) => handleSignIn('widget', anonymous.post<Session>('/auth/telegram/widget', fields))
+  const signInWebApp = (initData: string) => handleSignIn('miniapp', anonymous.post<Session>('/auth/telegram/webapp', { init_data: initData }))
 
   // refreshMe picks up server-side changes, e.g. bot_started after /start.
   async function refreshMe() {
