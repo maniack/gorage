@@ -148,14 +148,12 @@ async function archive() {
 </script>
 
 <template>
-  <h1 class="text-h5 mb-4">{{ id ? $t('listings.editTitle') : $t('listings.newTitle') }}</h1>
+  <h1 class="text-headline-small mb-4">{{ id ? $t('listings.editTitle') : $t('listings.newTitle') }}</h1>
   <v-progress-linear v-if="loading" indeterminate color="primary" />
   <LoadError v-else-if="failed" @retry="load" />
   <v-alert v-else-if="locked" type="info" variant="tonal" :title="$t('listings.lockedTitle')" data-testid="editor-locked">
     {{ $t('listings.lockedText') }}
-    <template #append>
-      <v-btn variant="tonal" :to="{ name: 'listing', params: { id } }">{{ $t('listings.backToListing') }}</v-btn>
-    </template>
+    <div class="mt-3"><v-btn variant="tonal" :to="{ name: 'listing', params: { id } }">{{ $t('listings.backToListing') }}</v-btn></div>
   </v-alert>
   <v-alert v-else-if="notMember" type="info" variant="tonal">{{ $t('listings.joinFirst') }}</v-alert>
 
@@ -213,12 +211,12 @@ async function archive() {
               </v-radio-group>
               <div v-if="visibility === 'communities'" class="ml-8 mb-2" data-testid="editor-communities">
                 <v-checkbox v-for="c in communities" :key="c.id" v-model="selected" :value="c.id" :label="c.title" density="compact" hide-details />
-                <div v-if="selected.length === 0" class="text-caption text-error">{{ $t('listings.pickCommunity') }}</div>
+                <div v-if="selected.length === 0" class="text-body-small text-error">{{ $t('listings.pickCommunity') }}</div>
               </div>
               <v-radio-group v-model="visibility" hide-details>
                 <v-radio value="instance" :label="$t('visibility.instance')" />
               </v-radio-group>
-              <div v-if="visibility === 'instance'" class="text-caption text-medium-emphasis ml-8">{{ $t('visibility.instanceHint') }}</div>
+              <div v-if="visibility === 'instance'" class="text-body-small text-medium-emphasis ml-8">{{ $t('visibility.instanceHint') }}</div>
             </div>
           </v-card-text>
         </v-card>

@@ -127,19 +127,15 @@ const priceWarning = computed(() => {
               <v-img v-if="deal.listing.cover_url" :src="deal.listing.cover_url" cover />
             </v-avatar>
           </template>
-          <v-list-item-title class="text-h6">{{ deal.listing.title }}</v-list-item-title>
+          <v-list-item-title class="text-title-large text-wrap">{{ deal.listing.title }}</v-list-item-title>
           <v-list-item-subtitle>
-            <template v-if="deal.agreed_price && deal.currency">{{ $t(deal.accepted_price || deal.consent_price ? 'deal.reservedAt' : 'deal.agreed') }}: <b>{{ formatPrice(deal.agreed_price, deal.currency, locale) }}</b> <ApproxPrice :amount="deal.agreed_price" :currency="deal.currency" /> · </template>
+            <template v-if="deal.agreed_price && deal.currency">{{ $t(deal.accepted_price || deal.consent_price ? 'deal.reservedAt' : 'deal.agreed') }}: <b>{{ formatPrice(deal.agreed_price, deal.currency, locale) }}</b><ApproxPrice class="ml-1" :amount="deal.agreed_price" :currency="deal.currency" /> · </template>
             {{ $t('deal.since', { date: formatDate(deal.created_at, locale) }) }}
           </v-list-item-subtitle>
-          <template #append>
-            <div class="d-flex flex-column align-end ga-1">
-              <v-chip :color="statusColor[deal.status]" variant="tonal" data-testid="deal-status">{{ $t(`deal.status.${deal.status}`) }}</v-chip>
-            </div>
-          </template>
         </v-list-item>
-        <v-card-text v-if="deal.auto_completed || deal.met || deal.status === 'cancelled'" class="pt-0">
-          <span v-if="deal.status === 'cancelled'" class="text-caption text-medium-emphasis" data-testid="deal-cancelled-by">
+        <v-card-text class="pt-0 d-flex flex-wrap align-center ga-2">
+          <v-chip size="small" :color="statusColor[deal.status]" variant="tonal" data-testid="deal-status">{{ $t(`deal.status.${deal.status}`) }}</v-chip>
+          <span v-if="deal.status === 'cancelled'" class="text-body-small text-medium-emphasis" data-testid="deal-cancelled-by">
             {{ $t(deal.cancelled_by_me ? 'deal.cancelledByMe' : 'deal.cancelledByThem') }}<template v-if="deal.cancelled_for_price">. {{ $t(deal.role === 'buyer' ? 'deal.notCounted' : 'deal.countedToYou') }}</template>
           </span>
           <v-chip v-if="deal.auto_completed" size="small" variant="tonal" :prepend-icon="mdiClockOutline" data-testid="deal-auto">{{ $t('deal.auto') }}</v-chip>
@@ -160,17 +156,16 @@ const priceWarning = computed(() => {
           <ExperiencedBadge v-if="deal.counterpart_experienced" class="mt-1" />
         </v-list-item>
         <v-card-text>
-          <template v-if="deal.contact">
-            <p class="mb-3">{{ $t('deal.contactText') }}</p>
-            <v-btn color="primary" variant="flat" :href="deal.contact.link" target="_blank" rel="noopener" :prepend-icon="mdiSend" data-testid="deal-contact">
+          <p class="mb-3" :class="{ 'text-medium-emphasis': !deal.contact }">{{ $t(deal.contact ? 'deal.contactText' : 'deal.contactHidden') }}</p>
+          <div class="d-flex flex-wrap ga-2">
+            <v-btn v-if="deal.contact" color="primary" variant="flat" :href="deal.contact.link" target="_blank" rel="noopener" :prepend-icon="mdiSend" data-testid="deal-contact">
               {{ $t('deal.writeTelegram') }}
             </v-btn>
-            <p v-if="!deal.contact.username" class="text-caption text-medium-emphasis mt-2">{{ $t('deal.noUsername') }}</p>
-          </template>
-          <p v-else class="text-medium-emphasis">{{ $t('deal.contactHidden') }}</p>
-          <v-btn v-if="deal.conversation_id" variant="tonal" class="mt-3" :prepend-icon="mdiMessageOutline" :to="{ name: 'conversation', params: { id: deal.conversation_id } }">
-            {{ $t('chat.open') }}
-          </v-btn>
+            <v-btn v-if="deal.conversation_id" variant="tonal" :prepend-icon="mdiMessageOutline" :to="{ name: 'conversation', params: { id: deal.conversation_id } }">
+              {{ $t('chat.open') }}
+            </v-btn>
+          </div>
+          <p v-if="deal.contact && !deal.contact.username" class="text-body-small text-medium-emphasis mt-2">{{ $t('deal.noUsername') }}</p>
         </v-card-text>
       </v-card>
     </v-col>
@@ -185,11 +180,11 @@ const priceWarning = computed(() => {
             {{ $t(deal.role === 'seller' ? 'deal.buyerConfirmed' : 'deal.sellerConfirmed') }}
           </v-alert>
           <template v-else>{{ $t(deal.role === 'seller' ? 'deal.sellerHint' : 'deal.buyerHint') }}</template>
-          <p class="text-caption text-medium-emphasis mt-2">{{ $t('deal.lockHint') }}</p>
+          <p class="text-body-small text-medium-emphasis mt-2">{{ $t('deal.lockHint') }}</p>
         </v-card-text>
         <v-card-text v-if="deal.code_works" class="pt-0">
           <HandoverCode :deal="deal" :scanned="scanned" @done="handedOver" />
-          <div class="text-caption text-medium-emphasis text-center mt-3">{{ $t('handover.or') }}</div>
+          <div class="text-body-small text-medium-emphasis text-center mt-3">{{ $t('handover.or') }}</div>
         </v-card-text>
         <v-card-actions class="px-4 pb-4 d-flex flex-column ga-2">
           <v-btn v-if="!myConfirm" block color="success" variant="flat" :prepend-icon="mdiCheckCircleOutline" :loading="busy" data-testid="deal-confirm" @click="act('confirm')">

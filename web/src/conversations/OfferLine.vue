@@ -13,7 +13,7 @@ const { locale } = useI18n()
 
 <template>
   <div class="offer mb-1" data-testid="message-offer">
-    <v-icon :icon="mdiCashMultiple" size="18" class="mr-1" /><span>{{ $t('chat.offer') }}:&nbsp;</span><b>{{ formatPrice(message.offer_amount!, currency, locale) }}</b>&nbsp;<ApproxPrice :amount="message.offer_amount" :currency="currency" />
+    <v-icon :icon="mdiCashMultiple" size="18" class="mr-1" /><span>{{ $t('chat.offer') }}:</span>{{ ' ' }}<b class="text-no-wrap">{{ formatPrice(message.offer_amount!, currency, locale) }}</b>{{ ' ' }}<ApproxPrice :amount="message.offer_amount" :currency="currency" />
   </div>
   <div v-if="standing && message.accepted_at" class="offer mb-1" data-testid="offer-accepted">
     <v-icon :icon="mdiCheck" size="18" class="mr-1" />{{ $t('chat.offerAccepted') }}
@@ -25,7 +25,6 @@ const { locale } = useI18n()
 
 <style scoped>
 .offer {
-  display: flex;
-  align-items: center;
+  white-space: normal;
 }
 </style>

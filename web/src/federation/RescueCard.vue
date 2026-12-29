@@ -42,7 +42,7 @@ async function getCode() {
 <template>
   <v-card class="mb-4" :title="$t('kept.requests')" data-testid="rescue-card">
     <v-card-text>
-      <p class="text-body-2">{{ $t('kept.requestsHint') }}</p>
+      <p class="text-body-medium">{{ $t('kept.requestsHint') }}</p>
     </v-card-text>
     <v-list v-if="list.length" lines="two">
       <v-list-item v-for="(r, i) in list" :key="i" :title="r.display_name" data-testid="recovery">
@@ -57,7 +57,7 @@ async function getCode() {
     <v-card-text>
       <CopyField v-if="command" :label="$t('kept.command')" :value="command" data-testid="rescue-command" />
       <v-btn v-else color="primary" variant="tonal" :loading="busy" data-testid="rescue-code" @click="getCode">{{ $t('kept.getCommand') }}</v-btn>
-      <p v-if="command" class="text-body-2 text-medium-emphasis mt-2">{{ $t('kept.commandHint') }}</p>
+      <p v-if="command" class="text-body-medium text-medium-emphasis mt-2">{{ $t('kept.commandHint') }}</p>
     </v-card-text>
   </v-card>
 </template>

@@ -41,8 +41,8 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <h1 class="text-h5 mb-1">{{ $t('dev.notifications') }}</h1>
-  <p class="text-body-2 text-medium-emphasis mb-4">{{ $t('dev.notificationsHint') }}</p>
+  <h1 class="text-headline-small mb-1">{{ $t('dev.notifications') }}</h1>
+  <p class="text-body-medium text-medium-emphasis mb-4">{{ $t('dev.notificationsHint') }}</p>
   <v-alert v-if="unavailable" type="info" variant="tonal">{{ $t('dev.unavailable') }}</v-alert>
   <v-progress-linear v-else-if="items === null" indeterminate color="primary" />
   <v-empty-state v-else-if="items.length === 0" :icon="mdiBellOutline" :title="$t('dev.empty')" />
@@ -51,14 +51,14 @@ onBeforeUnmount(() => clearInterval(timer))
       <template v-for="(n, i) in items" :key="i">
         <v-divider v-if="i > 0" />
         <v-list-item data-testid="dev-notification">
-          <v-list-item-title class="d-flex align-center ga-2">
+          <v-list-item-title class="d-flex flex-wrap align-center ga-2">
             <span class="font-weight-medium">→ {{ n.user_name }}</span>
             <v-chip size="x-small" variant="tonal">{{ n.template }}</v-chip>
             <v-chip size="x-small" variant="outlined">{{ n.language }}</v-chip>
             <v-spacer />
-            <span class="text-caption text-medium-emphasis">{{ formatDateTime(n.at, locale) }}</span>
+            <span class="text-body-small text-medium-emphasis">{{ formatDateTime(n.at, locale) }}</span>
           </v-list-item-title>
-          <div class="text-body-2 my-1">{{ htmlToText(n.text) }}</div>
+          <div class="text-body-medium my-1">{{ htmlToText(n.text) }}</div>
           <v-btn size="small" variant="tonal" color="primary" :to="n.button_path">{{ n.button_text }}</v-btn>
         </v-list-item>
       </template>

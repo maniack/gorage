@@ -60,15 +60,15 @@ const drop = (b: Backup) => run(() => api.disconnect(b.id))
 <template>
   <v-card class="mt-4" :title="$t('backups.serverTitle')" data-testid="server-backups">
     <v-card-text>
-      <p class="text-body-2 mb-4">{{ $t('backups.serverHint') }}</p>
+      <p class="text-body-medium mb-4">{{ $t('backups.serverHint') }}</p>
       <v-form v-if="!offer" @submit.prevent="use(false)">
         <v-text-field v-model="code" :label="$t('backups.code')" :error-messages="codeError" autocomplete="off" data-testid="offer-code" />
         <v-btn type="submit" color="primary" variant="flat" :disabled="!code.trim()" :loading="busy" data-testid="offer-look">{{ $t('backups.look') }}</v-btn>
       </v-form>
       <v-alert v-else-if="!offer.reply_code" type="info" variant="tonal" data-testid="offer">
         <div class="font-weight-medium">{{ $t('backups.offer', { community: offer.community, server: offer.server.name }) }}</div>
-        <div class="text-body-2">{{ offer.server.url }} · {{ $t('communities.members', offer.members) }}</div>
-        <div class="text-body-2 my-2">{{ $t('backups.offerHint') }}</div>
+        <div class="text-body-medium">{{ offer.server.url }} · {{ $t('communities.members', offer.members) }}</div>
+        <div class="text-body-medium my-2">{{ $t('backups.offerHint') }}</div>
         <v-btn color="primary" variant="flat" size="small" :loading="busy" data-testid="offer-accept" @click="use(true)">{{ $t('backups.accept') }}</v-btn>
         <v-btn variant="text" size="small" @click="offer = null">{{ $t('common.cancel') }}</v-btn>
       </v-alert>
@@ -109,7 +109,7 @@ const drop = (b: Backup) => run(() => api.disconnect(b.id))
     <v-card-text>
       <v-alert v-if="data?.introduce === null" type="info" variant="tonal" density="compact" class="mb-2" data-testid="introduce-ask">{{ $t('servers.introduceAsk') }}</v-alert>
       <IntroduceSwitch />
-      <router-link :to="{ name: 'servers' }" class="d-block mt-3 text-body-2">{{ $t('servers.title') }}</router-link>
+      <router-link :to="{ name: 'servers' }" class="d-block mt-3 text-body-medium">{{ $t('servers.title') }}</router-link>
     </v-card-text>
     <v-dialog :model-value="!!deleting" max-width="440" @update:model-value="deleting = null">
       <v-card v-if="deleting" :title="$t('backups.deleteTitle', { name: deleting.community })">

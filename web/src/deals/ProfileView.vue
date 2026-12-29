@@ -43,16 +43,16 @@ watch(() => props.id, load)
   <v-progress-linear v-else-if="!profile" indeterminate color="primary" />
   <template v-else>
     <ReportDialog v-model="reporting" target-type="user" :target-id="profile.id" />
-    <div class="d-flex flex-wrap align-center ga-4 mb-4">
+    <div class="d-flex flex-wrap align-start ga-4 mb-4">
       <UserAvatar :name="profile.display_name" :url="profile.avatar_url" size="72" />
       <div class="who flex-grow-1">
-        <h1 class="text-h5" data-testid="profile-name">
+        <h1 class="text-headline-small" data-testid="profile-name">
           {{ profile.display_name ?? $t('person.member') }}
           <v-chip v-if="profile.banned" color="error" size="small" variant="flat" class="ml-2" data-testid="profile-banned">{{ $t('profile.banned') }}</v-chip>
         </h1>
-        <div class="text-body-2 text-medium-emphasis">{{ $t('profile.since', { date: formatDate(profile.member_since, locale) }) }}</div>
+        <div class="text-body-medium text-medium-emphasis">{{ $t('profile.since', { date: formatDate(profile.member_since, locale) }) }}</div>
         <TrustChips v-if="profile.trust" :trust="profile.trust" listings vouching class="mt-1" />
-        <div v-if="!profile.display_name" class="text-caption text-medium-emphasis mt-1" data-testid="identity-hidden">{{ $t('trust.hiddenHint') }}</div>
+        <div v-if="!profile.display_name" class="text-body-small text-medium-emphasis mt-1" data-testid="identity-hidden">{{ $t('trust.hiddenHint') }}</div>
       </div>
       <div v-if="profile.id !== auth.me?.id" class="d-flex flex-wrap ga-2">
         <v-btn variant="text" size="small" :prepend-icon="mdiFlagOutline" data-testid="report-user" @click="reporting = true">{{ $t('report.userTitle') }}</v-btn>
@@ -62,8 +62,8 @@ watch(() => props.id, load)
     <v-row dense class="mb-4">
       <v-col v-for="(v, k) in { sold: profile.deals_as_seller, bought: profile.deals_as_buyer, positive: profile.positive, negative: profile.negative }" :key="k" cols="6" sm="3">
         <v-card class="text-center pa-3" :data-testid="'stat-' + k">
-          <div class="text-h5 font-weight-bold">{{ v }}</div>
-          <div class="text-caption text-medium-emphasis">{{ $t(`profile.${k}`) }}</div>
+          <div class="text-headline-small font-weight-bold">{{ v }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ $t(`profile.${k}`) }}</div>
         </v-card>
       </v-col>
     </v-row>
@@ -76,7 +76,7 @@ watch(() => props.id, load)
           <template #prepend>
             <v-icon :icon="r.positive ? mdiThumbUpOutline : mdiThumbDownOutline" :color="r.positive ? 'success' : 'error'" />
           </template>
-          <v-list-item-title>
+          <v-list-item-title class="text-wrap">
             <template v-if="r.author.display_name">{{ r.author.display_name }} <span class="text-medium-emphasis">({{ $t(`chat.role.${r.author_was}`) }})</span></template>
             <template v-else>{{ $t(`person.${r.author_was}`) }}</template>
             <span class="text-medium-emphasis"> · «{{ r.listing }}»</span>

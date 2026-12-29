@@ -20,16 +20,16 @@ const price = computed(() => listingPrice(props.listing, locale.value, t('price.
       <v-img v-if="listing.cover_url" :src="listing.cover_url" cover class="cover-img" alt="" data-testid="listing-cover" />
       <v-icon v-else :icon="categoryIcon(listing.category)" size="48" color="primary" />
       <v-chip v-if="listing.status !== 'active'" size="small" class="status-chip" :color="listing.status === 'reserved' ? 'warning' : undefined" variant="flat">
-        {{ $t(`listingStatus.${listing.status}`) }}
+        {{ $t(`listingState.${listing.status}`) }}
       </v-chip>
       <FavoriteButton v-if="!listing.is_mine" :listing="listing" class="favorite" @changed="(on) => emit('favorite', on)" />
     </div>
     <v-card-item class="pb-1">
-      <div class="text-subtitle-1 font-weight-bold" data-testid="listing-price">{{ price }}</div>
-      <ApproxPrice class="text-body-2" :amount="listing.price_amount" :currency="listing.currency" />
-      <div class="text-body-2 listing-title" data-testid="listing-title">{{ listing.title }}</div>
+      <div class="text-title-medium font-weight-bold" data-testid="listing-price">{{ price }}</div>
+      <ApproxPrice class="text-body-medium" :amount="listing.price_amount" :currency="listing.currency" />
+      <div class="text-body-medium listing-title" data-testid="listing-title">{{ listing.title }}</div>
     </v-card-item>
-    <v-card-text class="pt-0 mt-auto text-caption text-medium-emphasis">
+    <v-card-text class="pt-0 mt-auto text-body-small text-medium-emphasis">
       {{ $t(`category.${listing.category}`) }} · {{ listing.is_mine ? $t('listings.yours') : trustLine(t, listing.seller) }}
     </v-card-text>
   </v-card>

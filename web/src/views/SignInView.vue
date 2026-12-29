@@ -100,7 +100,7 @@ async function signIn(u: DevUser) {
       <img src="/logo.png" alt="" width="112" height="112" data-testid="signin-logo" />
     </div>
     <v-card-item class="text-center">
-      <v-card-title class="text-h5">{{ $t('signin.title') }}</v-card-title>
+      <v-card-title class="text-headline-small">{{ $t('signin.title') }}</v-card-title>
       <v-card-subtitle>{{ $t('signin.tagline') }}</v-card-subtitle>
     </v-card-item>
     <v-card-text>
@@ -112,15 +112,15 @@ async function signIn(u: DevUser) {
         <div v-if="bot" class="mb-4 d-flex ga-4" :class="smAndDown ? 'flex-column-reverse' : 'flex-column'">
           <div>
             <TelegramLogin :bot="bot" :auth-url="authUrl()" />
-            <p class="text-caption text-medium-emphasis text-center mt-2">{{ $t('signin.widgetHint') }}</p>
+            <p class="text-body-small text-medium-emphasis text-center mt-2">{{ $t('signin.widgetHint') }}</p>
           </div>
           <v-btn :href="appLink" :variant="smAndDown ? 'flat' : 'tonal'" color="primary" size="large" block :prepend-icon="mdiSend" data-testid="open-in-telegram" @click="track('signin_open_miniapp')">
             {{ $t('signin.openInTelegram') }}
           </v-btn>
         </div>
         <template v-if="devUsers.length > 0">
-          <div class="text-subtitle-1 font-weight-medium">{{ $t('signin.devTitle') }}</div>
-          <div class="text-body-2 text-medium-emphasis mb-2">{{ $t('signin.devHint') }}</div>
+          <div class="text-title-medium font-weight-medium">{{ $t('signin.devTitle') }}</div>
+          <div class="text-body-medium text-medium-emphasis mb-2">{{ $t('signin.devHint') }}</div>
           <v-list lines="two" class="pa-0" data-testid="dev-users">
             <v-list-item
               v-for="u in devUsers"
@@ -145,7 +145,7 @@ async function signIn(u: DevUser) {
           {{ $t(inMiniApp ? 'signin.miniAppFailed' : 'signin.unavailable') }}
         </v-alert>
       </template>
-      <p class="text-caption text-center mt-4"><router-link :to="{ name: 'privacy' }" class="text-medium-emphasis" data-testid="privacy-link">{{ $t('nav.privacy') }}</router-link></p>
+      <p class="text-body-small text-center mt-4"><router-link :to="{ name: 'privacy' }" class="text-medium-emphasis" data-testid="privacy-link">{{ $t('nav.privacy') }}</router-link></p>
     </v-card-text>
   </v-card>
 </template>

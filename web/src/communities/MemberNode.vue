@@ -29,7 +29,7 @@ const actions = computed(() => {
     <template #prepend>
       <UserAvatar :name="m.display_name" :url="m.avatar_url" size="36" />
     </template>
-    <v-list-item-title>
+    <v-list-item-title class="text-wrap">
       {{ m.display_name }}
       <span v-if="m.user_id === auth.me?.id" class="text-medium-emphasis">({{ $t('members.you') }})</span>
     </v-list-item-title>
@@ -50,7 +50,7 @@ const actions = computed(() => {
   <MemberNode v-for="c in node.children" :key="c.member.user_id" :node="c" :depth="depth + 2" :community="community" :busy="busy" @action="(x, a) => emit('action', x, a)" @suspend-invite="(uid) => emit('suspendInvite', uid)" />
   <template v-for="g in node.invites" :key="g.uid">
     <v-list-item density="compact" :style="{ paddingInlineStart: `${16 + (depth + 1) * 16}px` }" class="text-medium-emphasis" data-testid="invite-group">
-      <v-list-item-title class="text-body-2 text-wrap">
+      <v-list-item-title class="text-body-medium text-wrap">
         <v-icon :icon="mdiLinkVariant" size="16" class="mr-1" />{{ $t('members.invite') }} <span class="text-mono">#{{ g.uid }}</span>
       </v-list-item-title>
       <template v-if="isModerator(community.membership)" #append>

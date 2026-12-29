@@ -52,7 +52,7 @@ function target(e: JournalEntry): string {
 
   <v-card v-else :title="$t('journal.title')" data-testid="journal">
     <v-card-text class="pt-0">
-      <p class="text-body-2 text-medium-emphasis mb-3">{{ $t('journal.intro') }}</p>
+      <p class="text-body-medium text-medium-emphasis mb-3">{{ $t('journal.intro') }}</p>
       <v-alert
         :type="journal.verified ? 'success' : 'error'"
         variant="tonal"
@@ -68,12 +68,12 @@ function target(e: JournalEntry): string {
       <v-list-item v-for="e in journal.entries" :key="e.id">
         <div class="d-flex align-center flex-wrap ga-2 mb-1">
           <v-chip size="small" variant="tonal" :color="colors[e.action]">{{ $t(`journal.action.${e.action}`) }}</v-chip>
-          <span class="text-caption text-medium-emphasis">{{ formatDateTime(e.created_at, locale) }}</span>
+          <span class="text-body-small text-medium-emphasis">{{ formatDateTime(e.created_at, locale) }}</span>
         </div>
-        <div class="text-body-2">
+        <div class="text-body-medium">
           {{ target(e) }}<template v-if="e.target.invitees">, {{ $t('journal.invitees', e.target.invitees) }}</template>
         </div>
-        <div class="text-body-2 mt-1" :class="e.reason ? '' : 'text-medium-emphasis'">«{{ e.reason || $t('journal.noReason') }}»</div>
+        <div class="text-body-medium mt-1" :class="e.reason ? '' : 'text-medium-emphasis'">«{{ e.reason || $t('journal.noReason') }}»</div>
       </v-list-item>
     </v-list>
   </v-card>

@@ -39,7 +39,7 @@ async function signOut() {
 <template>
   <v-card class="mx-auto" max-width="480" data-testid="closing">
     <v-card-item>
-      <v-card-title class="text-h5 text-wrap">{{ held ? $t('closing.heldTitle') : $t('closing.title', { date }) }}</v-card-title>
+      <v-card-title class="text-headline-small text-wrap">{{ held ? $t('closing.heldTitle') : $t('closing.title', { date }) }}</v-card-title>
     </v-card-item>
     <v-card-text>
       <p v-if="held" class="mb-3" data-testid="closing-held">{{ $t('closing.held', { date: held }) }}</p>
@@ -52,7 +52,7 @@ async function signOut() {
       <v-btn color="primary" variant="flat" size="large" block :loading="busy" data-testid="closing-restore" @click="restore">{{ $t('closing.restore') }}</v-btn>
       <ExportButton block />
       <v-btn variant="text" block @click="signOut">{{ $t('menu.signOut') }}</v-btn>
-      <router-link :to="{ name: 'privacy' }" class="text-caption text-medium-emphasis">{{ $t('nav.privacy') }}</router-link>
+      <router-link :to="{ name: 'privacy' }" class="text-body-small text-medium-emphasis">{{ $t('nav.privacy') }}</router-link>
     </v-card-actions>
   </v-card>
 </template>

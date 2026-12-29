@@ -45,8 +45,8 @@ function created(c: Community) {
 </script>
 
 <template>
-  <div class="d-flex align-center mb-4">
-    <h1 class="text-h5">{{ $t('nav.communities') }}</h1>
+  <div class="d-flex flex-wrap align-center ga-2 mb-4">
+    <h1 class="text-headline-small">{{ $t('nav.communities') }}</h1>
     <v-spacer />
     <v-btn v-if="auth.me?.is_admin" color="primary" variant="flat" :prepend-icon="mdiPlus" data-testid="new-community" @click="creating = true">
       {{ $t('communities.new') }}
@@ -80,7 +80,7 @@ function created(c: Community) {
     </v-col>
   </v-row>
 
-  <p v-if="cfg.config?.federation" class="mt-6 text-body-2"><router-link :to="{ name: 'servers' }" data-testid="servers-link">{{ $t('servers.title') }}</router-link></p>
+  <p v-if="cfg.config?.federation" class="mt-6 text-body-medium"><router-link :to="{ name: 'servers' }" data-testid="servers-link">{{ $t('servers.title') }}</router-link></p>
 
   <CreateCommunityDialog v-model="creating" @created="created" />
 </template>

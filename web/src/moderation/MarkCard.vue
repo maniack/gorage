@@ -41,7 +41,7 @@ const signed = (v: number) => (v > 0 ? '+' : '−') + Math.abs(v)
           </tbody>
         </table>
       </template>
-      <p class="text-caption text-medium-emphasis mt-3">{{ $t('mark.hint') }}</p>
+      <p class="text-body-small text-medium-emphasis mt-3">{{ $t('mark.hint') }}</p>
     </v-card-text>
   </v-card>
 </template>

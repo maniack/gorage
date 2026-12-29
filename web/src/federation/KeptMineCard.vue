@@ -27,7 +27,7 @@ onMounted(async () => {
     </template>
     <template v-if="mine.listings.length">
       <v-list-subheader>{{ $t('kept.myListings') }}</v-list-subheader>
-      <v-list-item v-for="(l, i) in mine.listings" :key="'l' + i" :title="l.title" :subtitle="$t(`listingStatus.${l.status}`)" />
+      <v-list-item v-for="(l, i) in mine.listings" :key="'l' + i" :title="l.title" :subtitle="$t(`listingState.${l.status}`)" />
     </template>
   </v-list>
 </template>

@@ -35,7 +35,7 @@ function move(by: number) {
 </script>
 
 <template>
-  <div class="text-body-2" data-testid="price-history">
+  <div class="text-body-medium" data-testid="price-history">
     <template v-if="steps.length">
       <div class="d-flex flex-wrap justify-space-between ga-2 mb-2" aria-live="polite">
         <span class="text-medium-emphasis">{{ $t('listings.priceHistory') }}</span>
@@ -66,12 +66,12 @@ function move(by: number) {
           <div v-if="shown" class="cross" :style="{ left: `${shown.x0 * 100}%` }" />
           <div class="dot" :style="{ left: `${(shown ? shown.x0 : 1) * 100}%`, top: `${(shown ?? steps.at(-1)!).y * 100}%` }" />
         </div>
-        <div class="scale text-caption text-medium-emphasis d-flex flex-column justify-space-between">
+        <div class="scale text-body-small text-medium-emphasis d-flex flex-column justify-space-between">
           <span>{{ price(highest) }}</span>
           <span>{{ price(lowest) }}</span>
         </div>
       </div>
-      <div class="d-flex justify-space-between text-caption text-medium-emphasis" data-testid="price-dates">
+      <div class="d-flex justify-space-between text-body-small text-medium-emphasis" data-testid="price-dates">
         <span>{{ formatDate(shownSince(listing), locale) }}</span>
         <span>{{ open ? $t('listings.today') : formatDate(listing.updated_at, locale) }}</span>
       </div>

@@ -252,6 +252,14 @@
     "instance": "Everyone on this instance",
     "instanceHint": "Members of every community here can see it."
   },
+  "listingState": {
+    "draft": "Draft",
+    "active": "Active",
+    "reserved": "Reserved",
+    "sold": "Sold",
+    "archived": "Archived",
+    "hidden": "Hidden by a moderator"
+  },
   "listingStatus": {
     "draft": "Drafts",
     "active": "Active",

@@ -54,7 +54,7 @@ async function remove() {
 <template>
   <v-card class="mt-4" :title="$t('settings.data')" data-testid="my-data">
     <v-card-text>
-      <div class="text-body-2 mb-3">
+      <div class="text-body-medium mb-3">
         {{ $t('settings.dataText') }}
         <router-link :to="{ name: 'privacy' }">{{ $t('nav.privacy') }}</router-link>
       </div>

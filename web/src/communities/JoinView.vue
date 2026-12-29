@@ -64,7 +64,7 @@ async function join() {
         <p class="mb-2">{{ $t('join.invitedBy', { name: preview.inviter_name }) }}</p>
         <p v-if="preview.community.description" class="text-medium-emphasis mb-2">{{ preview.community.description }}</p>
         <v-alert v-if="preview.community.requires_approval && !status" type="info" variant="tonal" density="compact">{{ $t('join.approvalNote') }}</v-alert>
-        <p v-if="preview.backups?.length && !status" class="text-caption text-medium-emphasis mt-2" data-testid="join-backups">
+        <p v-if="preview.backups?.length && !status" class="text-body-small text-medium-emphasis mt-2" data-testid="join-backups">
           {{ $t('join.backups', { servers: preview.backups.join(', ') }) }} <router-link :to="{ name: 'privacy' }">{{ $t('nav.privacy') }}</router-link>
         </p>
         <v-alert v-if="joinedPending || status === 'pending'" type="success" variant="tonal" data-testid="join-pending">{{ $t('join.pending') }}</v-alert>

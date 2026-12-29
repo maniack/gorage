@@ -120,11 +120,11 @@ function unqueue(i: number) {
     </div>
     <button v-if="count < MAX_PHOTOS" type="button" class="photo-tile add-tile" data-testid="photo-add" @click="input?.click()">
       <v-icon :icon="mdiCameraPlusOutline" size="32" />
-      <span class="text-caption">{{ $t('photos.add') }}</span>
+      <span class="text-body-small">{{ $t('photos.add') }}</span>
     </button>
     <input ref="input" type="file" :accept="PHOTO_TYPES.join(',')" multiple hidden data-testid="photo-input" @change="choose" />
   </div>
-  <div class="text-caption text-medium-emphasis mt-2">{{ $t('photos.hint', { n: MAX_PHOTOS }) }}</div>
+  <div class="text-body-small text-medium-emphasis mt-2">{{ $t('photos.hint', { n: MAX_PHOTOS }) }}</div>
 </template>
 
 <style scoped>

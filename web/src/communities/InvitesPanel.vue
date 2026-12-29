@@ -85,7 +85,7 @@ const stateColor: Record<string, string> = { active: 'success', expired: 'grey',
     <v-card-text>
       <v-alert v-if="quota" :type="quota.left ? 'info' : 'warning'" variant="tonal" density="compact" class="mb-4" data-testid="invite-quota">
         <div class="font-weight-medium">{{ $t('invites.quota', { left: quota.left, allowance: quota.allowance }) }}</div>
-        <div class="text-body-2">
+        <div class="text-body-medium">
           {{ $t('invites.quotaHint') }}
           <template v-if="!quota.left && quota.next_at">{{ $t('invites.quotaNext', { date: formatDate(quota.next_at, locale) }) }}</template>
         </div>
@@ -131,7 +131,7 @@ const stateColor: Record<string, string> = { active: 'success', expired: 'grey',
   <LoadError v-if="failed" @retry="load" />
   <v-card v-else-if="invites && invites.length" :title="moderator ? $t('invites.allTitle') : $t('invites.mineTitle')">
     <v-list lines="two" data-testid="invites">
-      <v-list-item v-for="i in invites" :key="i.code" data-testid="invite">
+      <v-list-item v-for="i in invites" :key="i.code" class="stack-append" data-testid="invite">
         <v-list-item-title class="text-mono text-wrap">#{{ i.uid }}<span class="d-none d-sm-inline"> · …/join/{{ i.code }}</span></v-list-item-title>
         <v-list-item-subtitle>
           {{ $t('invites.uses', { uses: i.uses, max: i.max_uses }) }} ·

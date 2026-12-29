@@ -65,7 +65,7 @@ async function submit() {
         {{ $t('chat.makeOffer') }}
       </v-btn>
     </template>
-    <div class="text-caption text-medium-emphasis">{{ $t('chat.privacy') }}</div>
+    <div class="text-body-small text-medium-emphasis">{{ $t('chat.privacy') }}</div>
   </div>
 
   <v-dialog v-model="open" max-width="480">

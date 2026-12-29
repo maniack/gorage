@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import RatesCredit from './components/RatesCredit.vue'
 import UserAvatar from './components/UserAvatar.vue'
 import BotBanner from './telegram/BotBanner.vue'
 import { NAV_ITEMS } from './navigation'
@@ -132,17 +133,17 @@ async function signOut() {
                 :aria-label="t(item.label)"
               >
                 <template v-if="lgAndUp">{{ t(item.label) }}</template>
-                <v-icon v-else :icon="item.icon" />
-                <v-badge v-if="item.name === 'conversations' && inbox.unread" :content="inbox.unread" color="primary" :inline="lgAndUp" :floating="!lgAndUp" data-testid="nav-unread" />
+                <v-badge v-if="lgAndUp && item.name === 'conversations' && inbox.unread" :content="inbox.unread" color="primary" inline data-testid="nav-unread" />
+                <v-badge v-if="!lgAndUp" :model-value="item.name === 'conversations' && inbox.unread > 0" :content="inbox.unread" color="primary" data-testid="nav-unread"><v-icon :icon="item.icon" /></v-badge>
               </v-btn>
             </template>
           </v-tooltip>
         </nav>
-        <v-spacer />
+        <v-spacer v-if="!mdAndUp" />
         <v-text-field
           v-if="mdAndUp"
           v-model="query"
-          class="app-search mx-4"
+          class="app-search ml-auto mr-4 pl-4"
           :placeholder="t('search.placeholder')"
           :prepend-inner-icon="mdiMagnify"
           variant="solo-filled"
@@ -201,19 +202,17 @@ async function signOut() {
     </v-app-bar>
 
     <v-main>
-      <v-container class="py-6" max-width="960">
+      <v-container class="py-6" :class="{ 'above-fab': chrome && !mdAndUp }" max-width="960">
         <BotBanner v-if="chrome" />
         <RouterView />
-        <!-- The link is a condition of the free rates API. -->
-        <footer v-if="chrome && rates.available" class="text-caption text-medium-emphasis text-center mt-8" data-testid="fx-attribution">
-          {{ t('fx.approximate') }}
-          <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" class="text-medium-emphasis">Rates By Exchange Rate API</a>
-        </footer>
+        <!-- On phones, which have no footer. -->
+        <div v-if="!mdAndUp" class="text-body-small text-center mt-8"><RatesCredit v-if="chrome" /></div>
       </v-container>
       <!-- Phones have the bottom bar there. -->
-      <footer v-if="mdAndUp" class="about border-t text-caption text-medium-emphasis" data-testid="about">
+      <footer v-if="mdAndUp" class="about border-t text-body-small text-medium-emphasis" data-testid="about">
         <span>{{ t('app.title') }} © {{ years }} maniack</span>
         <router-link :to="{ name: 'privacy' }" class="text-medium-emphasis">{{ t('nav.privacy') }}</router-link>
+        <RatesCredit v-if="chrome" />
         <span v-if="version" :title="cfg.config?.version" data-testid="version">{{ version }}</span>
       </footer>
     </v-main>

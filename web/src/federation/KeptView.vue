@@ -73,7 +73,7 @@ const recover = (k: Kept) =>
 </script>
 
 <template>
-  <h1 class="text-h5 mb-4">{{ $t('kept.title') }}</h1>
+  <h1 class="text-headline-small mb-4">{{ $t('kept.title') }}</h1>
   <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!kept" indeterminate color="primary" />
   <v-empty-state v-else-if="!kept.length" :title="$t('kept.empty')" />
@@ -93,7 +93,7 @@ const recover = (k: Kept) =>
               <v-btn color="primary" variant="flat" :loading="busy" data-testid="lead-now" @click="lead(k)">{{ $t('kept.leadNow') }}</v-btn>
             </v-alert>
             <template v-else>
-              <p class="mt-4 mb-2 text-body-2">{{ $t('kept.leadHint') }}</p>
+              <p class="mt-4 mb-2 text-body-medium">{{ $t('kept.leadHint') }}</p>
               <v-btn v-if="bot" color="primary" variant="tonal" :href="proofLink(bot, k.lead_param)" data-testid="lead" @click="reopen($event, k.lead_param)">{{ $t('kept.lead') }}</v-btn>
             </template>
           </template>
@@ -114,7 +114,7 @@ const recover = (k: Kept) =>
               <v-btn color="primary" variant="flat" :loading="busy" data-testid="recover-now" @click="recover(k)">{{ $t('kept.recoverNow') }}</v-btn>
             </v-alert>
             <template v-else>
-              <p class="mb-2 text-body-2">{{ $t('kept.recoverHint') }}</p>
+              <p class="mb-2 text-body-medium">{{ $t('kept.recoverHint') }}</p>
               <v-btn v-if="bot" color="primary" variant="tonal" :href="proofLink(bot, k.recover_param)" data-testid="recover" @click="reopen($event, k.recover_param)">{{ $t('kept.recover') }}</v-btn>
             </template>
           </template>

@@ -64,6 +64,6 @@ function openBot(e: MouseEvent, bot: string) {
       <v-btn v-if="!b.consent" color="primary" variant="flat" size="small" :loading="busy" data-testid="consent-allow" @click="answer(b, true)">{{ $t('consent.allow') }}</v-btn>
       <v-btn v-if="b.consent !== false" variant="outlined" size="small" :loading="busy" data-testid="consent-refuse" @click="answer(b, false)">{{ $t(b.consent ? 'consent.withdraw' : 'consent.refuse') }}</v-btn>
     </div>
-    <p v-if="b.consent" class="text-body-2 mt-2">{{ $t('consent.withdrawHint') }}</p>
+    <p v-if="b.consent" class="text-body-medium mt-2">{{ $t('consent.withdrawHint') }}</p>
   </v-alert>
 </template>

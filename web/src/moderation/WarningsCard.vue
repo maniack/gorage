@@ -56,7 +56,7 @@ async function run(fn: () => Promise<void>) {
     <v-list v-if="data.warnings.length" lines="two">
       <v-list-item v-for="w in data.warnings" :key="w.id" :prepend-icon="mdiAlertOutline" data-testid="warning">
         <div class="reason">{{ w.reason }}</div>
-        <div class="text-caption text-medium-emphasis">{{ w.community ?? $t('warnings.server') }} · {{ formatDate(w.created_at, locale) }}</div>
+        <div class="text-body-small text-medium-emphasis">{{ w.community ?? $t('warnings.server') }} · {{ formatDate(w.created_at, locale) }}</div>
         <v-btn v-if="w.withdrawable" size="small" variant="text" :loading="busy" data-testid="warning-withdraw" @click="run(() => api.withdrawWarning(w.id))">{{ $t('warnings.withdraw') }}</v-btn>
       </v-list-item>
     </v-list>

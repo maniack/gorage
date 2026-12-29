@@ -234,11 +234,11 @@ watch(() => props.id, load)
         <template v-if="conv.counterpart.display_name">&nbsp;({{ $t(`chat.role.${counterpartRole}`) }})</template>
         <TrustChips v-if="conv.counterpart.trust && !conv.counterpart.display_name" :trust="conv.counterpart.trust" class="mt-1" />
       </v-list-item-subtitle>
-      <template v-if="conv.listing.status !== 'active'" #append>
-        <v-chip size="small" variant="tonal">{{ $t(`listingStatus.${conv.listing.status}`) }}</v-chip>
-      </template>
     </v-list-item>
-    <div v-if="conv.counterpart.trust?.experienced" class="px-4 pb-3"><ExperiencedBadge /></div>
+    <div v-if="conv.listing.status !== 'active' || conv.counterpart.trust?.experienced" class="px-4 pb-3 d-flex flex-wrap ga-2">
+      <v-chip v-if="conv.listing.status !== 'active'" size="small" variant="tonal">{{ $t(`listingState.${conv.listing.status}`) }}</v-chip>
+      <ExperiencedBadge v-if="conv.counterpart.trust?.experienced" />
+    </div>
     <div v-if="conv.deal_id || (conv.role === 'seller' && conv.listing.status === 'active')" class="px-4 pb-3 d-flex ga-2 flex-wrap">
       <v-btn v-if="conv.deal_id" color="primary" variant="tonal" size="small" :prepend-icon="mdiHandshakeOutline" :to="{ name: 'deal', params: { id: conv.deal_id } }" data-testid="open-deal">
         {{ $t('deal.open') }}
@@ -253,7 +253,7 @@ watch(() => props.id, load)
       <div v-if="older" class="text-center mb-3">
         <v-btn size="small" variant="text" @click="loadOlder">{{ $t('chat.older') }}</v-btn>
       </div>
-      <div v-if="conv.role === 'buyer'" class="text-caption text-medium-emphasis text-center mb-3">{{ $t('chat.privacy') }}</div>
+      <div v-if="conv.role === 'buyer'" class="text-body-small text-medium-emphasis text-center mb-3">{{ $t('chat.privacy') }}</div>
       <div v-for="m in messages" :key="m.id" class="d-flex mb-2" :class="m.mine ? 'justify-end' : 'justify-start'" data-testid="message">
         <div class="bubble" :class="m.mine ? 'mine' : 'theirs'">
           <OfferLine
@@ -276,7 +276,7 @@ watch(() => props.id, load)
     </div>
 
     <v-divider />
-    <div v-if="conv.closed" class="pa-4 text-body-2 text-medium-emphasis text-center" data-testid="chat-closed">{{ $t('chat.closed') }}</div>
+    <div v-if="conv.closed" class="pa-4 text-body-medium text-medium-emphasis text-center" data-testid="chat-closed">{{ $t('chat.closed') }}</div>
     <v-form v-else class="pa-3" @submit.prevent="send">
       <v-expand-transition>
         <v-text-field
@@ -361,6 +361,11 @@ watch(() => props.id, load)
   background: rgb(var(--v-theme-primary));
   color: rgb(var(--v-theme-on-primary));
   border-bottom-right-radius: 4px;
+}
+/* The muted text colour is meant for the page, not for the coloured bubble. */
+.bubble.mine :deep(.text-medium-emphasis) {
+  color: inherit !important;
+  opacity: 0.85;
 }
 .bubble.theirs {
   background: rgba(var(--v-theme-on-surface), 0.07);

@@ -90,20 +90,20 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
           <v-chip v-bind="tip" class="mt-2" size="small" color="success" variant="tonal" :prepend-icon="mdiCameraOutline" data-testid="own-photos">{{ $t('trust.ownPhotos') }}</v-chip>
         </template>
       </v-tooltip>
-      <div v-if="listing.description" class="mt-4 text-body-1 description" data-testid="listing-description">{{ listing.description }}</div>
+      <div v-if="listing.description" class="mt-4 text-body-large description" data-testid="listing-description">{{ listing.description }}</div>
     </v-col>
     <v-col cols="12" md="5">
       <v-card>
         <v-card-item>
           <div class="d-flex align-start">
-            <div class="flex-grow-1">
+            <div class="flex-grow-1 title">
               <v-chip v-if="listing.status !== 'active'" size="small" class="mb-2" :color="listing.status === 'reserved' ? 'warning' : undefined">
-                {{ $t(`listingStatus.${listing.status}`) }}
+                {{ $t(`listingState.${listing.status}`) }}
               </v-chip>
-              <h1 class="text-h5" data-testid="listing-title">{{ listing.title }}</h1>
-              <div class="text-h5 font-weight-bold mt-1" data-testid="listing-price">{{ price }}</div>
+              <h1 class="text-headline-small" data-testid="listing-title">{{ listing.title }}</h1>
+              <div class="text-headline-small font-weight-bold mt-1" data-testid="listing-price">{{ price }}</div>
               <ApproxPrice :amount="listing.price_amount" :currency="listing.currency" />
-              <div v-if="listing.price_type === 'negotiable'" class="text-body-2 text-medium-emphasis">{{ $t('priceType.negotiable') }}</div>
+              <div v-if="listing.price_type === 'negotiable'" class="text-body-medium text-medium-emphasis">{{ $t('priceType.negotiable') }}</div>
             </div>
             <FavoriteButton v-if="!listing.is_mine" :listing="listing" size="default" @changed="(on) => (listing!.favorite = on)" />
             <v-menu v-if="!listing.is_mine" location="bottom end">
@@ -117,31 +117,41 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
           </div>
         </v-card-item>
         <v-card-text v-if="listing.price_history?.length" class="pt-2"><PriceHistory :listing="listing" /></v-card-text>
-        <v-list density="compact">
-          <v-list-item :title="$t(`category.${listing.category}`)" :subtitle="$t('listings.category')" />
-          <v-list-item :title="$t(`condition.${listing.condition}`)" :subtitle="$t('listings.condition')" />
-          <v-list-item
-            :prepend-icon="listing.visibility === 'instance' ? mdiEarth : mdiAccountGroupOutline"
-            :title="listing.visibility === 'instance' ? $t('visibility.instance') : (listing.communities ?? []).map((c) => c.title).join(', ')"
-            :subtitle="$t('listings.visibleTo')"
-          />
-          <v-list-item :title="formatDate(listing.bumped_at, locale)" :subtitle="$t('listings.published')" />
-        </v-list>
+        <v-card-text class="pt-2">
+        <dl class="facts" data-testid="listing-facts">
+          <div>
+            <dt class="text-body-small text-medium-emphasis">{{ $t('listings.category') }}</dt>
+            <dd>{{ $t(`category.${listing.category}`) }}</dd>
+          </div>
+          <div>
+            <dt class="text-body-small text-medium-emphasis">{{ $t('listings.condition') }}</dt>
+            <dd>{{ $t(`condition.${listing.condition}`) }}</dd>
+          </div>
+          <div>
+            <dt class="text-body-small text-medium-emphasis">{{ $t('listings.visibleTo') }}</dt>
+            <dd><v-icon :icon="listing.visibility === 'instance' ? mdiEarth : mdiAccountGroupOutline" size="18" class="mr-1" />{{ listing.visibility === 'instance' ? $t('visibility.instance') : (listing.communities ?? []).map((c) => c.title).join(', ') }}</dd>
+          </div>
+          <div>
+            <dt class="text-body-small text-medium-emphasis">{{ $t('listings.published') }}</dt>
+            <dd>{{ formatDate(listing.bumped_at, locale) }}</dd>
+          </div>
+        </dl>
+        </v-card-text>
         <v-divider />
-        <v-list-item class="py-3" :to="{ name: 'profile', params: { id: listing.seller.id } }" data-testid="listing-seller">
+        <v-list-item class="seller py-3" :to="{ name: 'profile', params: { id: listing.seller.id } }" data-testid="listing-seller">
           <template #prepend><UserAvatar :name="listing.seller.display_name" :url="listing.seller.avatar_url" /></template>
           <v-list-item-title>{{ listing.seller.display_name ?? $t('person.seller') }}</v-list-item-title>
           <v-list-item-subtitle v-if="listing.is_mine || listing.seller.display_name">{{ listing.is_mine ? $t('listings.yours') : $t('listings.seller') }}</v-list-item-subtitle>
           <ExperiencedBadge v-if="listing.seller.trust?.experienced" class="mt-1" />
           <TrustChips v-if="!listing.is_mine && listing.seller.trust" :trust="listing.seller.trust" listings vouching class="mt-1" />
-          <div v-if="!listing.is_mine && !listing.seller.display_name" class="text-caption text-medium-emphasis mt-1" data-testid="identity-hidden">{{ $t('trust.hiddenHint') }}</div>
+          <div v-if="!listing.is_mine && !listing.seller.display_name" class="text-body-small text-medium-emphasis mt-1" data-testid="identity-hidden">{{ $t('trust.hiddenHint') }}</div>
         </v-list-item>
         <v-card-actions v-if="listing.is_mine && (listing.status === 'draft' || listing.status === 'active')" class="px-4 pb-4">
           <v-btn color="primary" variant="flat" block :prepend-icon="mdiPencilOutline" :to="{ name: 'listing-edit', params: { id: listing.id } }" data-testid="edit-listing">
             {{ $t('listings.edit') }}
           </v-btn>
         </v-card-actions>
-        <v-card-text v-if="listing.is_mine && (listing.status === 'reserved' || listing.status === 'sold')" class="pb-0 text-caption text-medium-emphasis d-flex" data-testid="listing-locked">
+        <v-card-text v-if="listing.is_mine && (listing.status === 'reserved' || listing.status === 'sold')" class="pb-0 text-body-small text-medium-emphasis d-flex" data-testid="listing-locked">
           <v-icon :icon="mdiLockOutline" size="16" class="mr-1" />{{ $t('listings.lockedText') }}
         </v-card-text>
         <v-card-text v-if="listing.is_mine && listing.status !== 'reserved'" class="pt-0"><DeleteListing :listing="listing" /></v-card-text>
@@ -149,7 +159,7 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
           <v-btn block color="primary" variant="tonal" :to="{ name: 'deal', params: { id: listing.deal_id } }" data-testid="listing-deal">{{ $t('deal.open') }}</v-btn>
         </v-card-text>
         <v-card-text v-else-if="!listing.is_mine && listing.status === 'reserved'">
-          <p class="text-body-2 mb-2">{{ $t('deal.reservedNote') }}</p>
+          <p class="text-body-medium mb-2">{{ $t('deal.reservedNote') }}</p>
           <v-btn block :variant="listing.waitlisted ? 'tonal' : 'flat'" color="primary" :loading="waiting" data-testid="waitlist" @click="toggleWaitlist">
             {{ listing.waitlisted ? $t('deal.leaveWaitlist') : $t('deal.joinWaitlist') }}
           </v-btn>
@@ -169,12 +179,23 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
   background: rgba(var(--v-theme-primary), 0.08);
 }
 .thumb {
+  padding: 0;
+  border: 0;
+  background: none;
   border-radius: 6px;
-  outline: 2px solid transparent;
+  outline: 3px solid transparent;
+  outline-offset: -3px;
   flex: none;
 }
 .thumb.active {
   outline-color: rgb(var(--v-theme-primary));
+}
+.seller :deep(.v-list-item__prepend) {
+  align-self: start;
+}
+.title {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .description {
   white-space: pre-line;

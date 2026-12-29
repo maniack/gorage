@@ -75,8 +75,8 @@ async function becameOwner() {
 
   <template v-else>
     <div class="mb-4">
-      <h1 class="text-h5" data-testid="community-name">{{ community.title }}</h1>
-      <div class="text-body-2 text-medium-emphasis">
+      <h1 class="text-headline-small" data-testid="community-name">{{ community.title }}</h1>
+      <div class="text-body-medium text-medium-emphasis">
         {{ $t('communities.members', community.member_count) }} · {{ $t(`policy.${community.invite_policy}.title`) }}
         <template v-if="community.membership"> · {{ $t(`role.${community.membership.role}`) }}</template>
       </div>

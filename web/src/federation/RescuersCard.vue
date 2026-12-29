@@ -75,9 +75,9 @@ const saveKey = () =>
 
 <template>
   <v-card class="mb-4" :title="$t('backups.rescuers')">
-    <v-card-text class="text-body-2">{{ $t('backups.rescuersHint') }}</v-card-text>
+    <v-card-text class="text-body-medium">{{ $t('backups.rescuersHint') }}</v-card-text>
     <v-list>
-      <v-list-item v-for="r in rescuers" :key="r.user_id" :prepend-icon="mdiKeyOutline" :title="r.display_name" data-testid="rescuer">
+      <v-list-item v-for="r in rescuers" :key="r.user_id" :prepend-icon="mdiKeyOutline" :title="r.display_name" class="stack-append" data-testid="rescuer">
         <v-list-item-subtitle>
           {{ $t(`role.${r.role}`) }} · {{ r.key_added_at ? $t('backups.keyAdded', { date: formatDate(r.key_added_at, locale) }) : $t('backups.noKey') }}
         </v-list-item-subtitle>
@@ -86,14 +86,14 @@ const saveKey = () =>
         </template>
       </v-list-item>
     </v-list>
-    <v-card-text v-if="isOwner && candidates.length" class="d-flex ga-2 align-center">
-      <v-select v-model="chosen" :items="candidates" :label="$t('backups.appointWho')" hide-details density="comfortable" variant="outlined" data-testid="rescuer-select" />
+    <v-card-text v-if="isOwner && candidates.length" class="d-flex flex-wrap ga-2 align-center">
+      <v-select v-model="chosen" :items="candidates" :label="$t('backups.appointWho')" hide-details density="comfortable" variant="outlined" class="who" data-testid="rescuer-select" />
       <v-btn color="primary" variant="tonal" :disabled="chosen === null" :loading="busy" data-testid="rescuer-appoint" @click="appoint">{{ $t('backups.appoint') }}</v-btn>
     </v-card-text>
     <v-card-text v-if="me">
       <v-btn v-if="me.key_added_at && !editing" variant="text" size="small" @click="editing = true">{{ $t('backups.replaceKey') }}</v-btn>
       <v-form v-else data-testid="rescue-key-form" @submit.prevent="saveKey">
-        <p class="text-body-2 mb-1">{{ $t('backups.keyHow') }}</p>
+        <p class="text-body-medium mb-1">{{ $t('backups.keyHow') }}</p>
         <pre class="command mb-3">gorage rescue-key create --server {{ serverCode }} rescue.key</pre>
         <v-textarea v-model="publicKey" :label="$t('backups.publicKey')" placeholder="age1…" rows="2" :error-messages="keyError" autocomplete="off" spellcheck="false" data-testid="rescue-key" />
         <v-btn type="submit" color="primary" variant="flat" :disabled="!publicKey.trim()" :loading="busy">{{ $t('common.save') }}</v-btn>
@@ -103,6 +103,9 @@ const saveKey = () =>
 </template>
 
 <style scoped>
+.who {
+  flex: 1 1 220px;
+}
 .command {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: pre-wrap;

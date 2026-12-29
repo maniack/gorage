@@ -116,7 +116,7 @@ function onAction(member: Member, action: string) {
   <template v-else>
     <v-card v-if="moderator && pending.length" class="mb-4" :title="$t('members.pendingTitle')" data-testid="pending-members">
       <v-list>
-        <v-list-item v-for="m in pending" :key="m.user_id" :title="m.display_name" :subtitle="$t('members.waiting')">
+        <v-list-item v-for="m in pending" :key="m.user_id" class="stack-append" :title="m.display_name" :subtitle="$t('members.waiting')">
           <template #prepend><UserAvatar :name="m.display_name" :url="m.avatar_url" /></template>
           <template #append>
             <v-btn color="primary" variant="flat" size="small" class="mr-2" :disabled="busy" data-testid="approve" @click="apply(m, { status: 'active' })">
@@ -129,7 +129,7 @@ function onAction(member: Member, action: string) {
     </v-card>
 
     <v-card :title="$t('members.treeTitle')" :subtitle="moderator ? $t('members.treeHint') : undefined">
-      <v-card-text v-if="!moderator" class="pt-0 text-body-2 text-medium-emphasis" data-testid="members-near-hint">{{ $t('members.nearHint') }}</v-card-text>
+      <v-card-text v-if="!moderator" class="pt-0 text-body-medium text-medium-emphasis" data-testid="members-near-hint">{{ $t('members.nearHint') }}</v-card-text>
       <v-list density="comfortable" data-testid="member-tree">
         <MemberNode v-for="n in tree" :key="n.member.user_id" :node="n" :depth="0" :community="community" :busy="busy" @action="onAction" @suspend-invite="askSuspendInvite" />
       </v-list>

@@ -59,7 +59,7 @@ describe('approximate prices', () => {
   it('shows foreign prices in the preferred currency, with the attribution', async () => {
     await mountAt('/', { rates: { RUB: '1', EUR: '0.01' } })
     expect(approx()).toEqual(['≈ RUB 18,000']) // not for RUB, GEL (no rate) or free
-    expect(wrapper!.get('[data-testid="fx-attribution"] a').attributes('href')).toBe('https://www.exchangerate-api.com')
+    expect(wrapper!.get('[data-testid="fx-attribution"]').attributes('href')).toBe('https://www.exchangerate-api.com')
   })
 
   it('shows it on the listing page', async () => {

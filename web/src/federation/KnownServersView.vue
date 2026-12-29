@@ -41,8 +41,8 @@ async function block(s: KnownServer) {
 </script>
 
 <template>
-  <h1 class="text-h5 mb-2">{{ $t('servers.title') }}</h1>
-  <p class="text-body-2 mb-4">{{ $t('servers.about') }}</p>
+  <h1 class="text-headline-small mb-2">{{ $t('servers.title') }}</h1>
+  <p class="text-body-medium mb-4">{{ $t('servers.about') }}</p>
   <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!servers" indeterminate color="primary" />
   <template v-else>

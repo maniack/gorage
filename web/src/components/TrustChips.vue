@@ -28,15 +28,15 @@ const { locale } = useI18n()
       <v-chip v-if="listings" size="x-small" variant="tonal">{{ $t('trust.listings', trust.listings) }}</v-chip>
     </div>
     <template v-if="vouching">
-      <div v-if="trust.tenure" class="text-caption mt-1 d-flex align-center" data-testid="trust-tenure">
+      <div v-if="trust.tenure" class="text-body-small mt-1 d-flex align-center" data-testid="trust-tenure">
         <v-icon :icon="mdiCalendarOutline" size="14" class="mr-1" />
         <span>{{ $t('trust.tenure', { community: trust.tenure.community, date: formatDate(trust.tenure.since, locale) }) }}</span>
       </div>
-      <div v-if="trust.cancelled" class="text-caption mt-1 d-flex align-center" data-testid="trust-cancelled">
+      <div v-if="trust.cancelled" class="text-body-small mt-1 d-flex align-center" data-testid="trust-cancelled">
         <v-icon :icon="mdiCloseCircleOutline" size="14" class="mr-1" />
         <span :class="trust.cancelled * 3 > trust.reservations ? 'text-error' : ''">{{ $t('trust.cancellations', { n: trust.cancelled, total: trust.reservations }) }}</span>
       </div>
-      <div v-if="trust.voucher" class="text-caption mt-1 d-flex align-center" data-testid="trust-voucher">
+      <div v-if="trust.voucher" class="text-body-small mt-1 d-flex align-center" data-testid="trust-voucher">
         <v-icon :icon="mdiShieldCheckOutline" size="14" class="mr-1" />
         <span>
           {{ $t('trust.voucher', { deals: trust.voucher.deals ? $t('trust.dealsShort', trust.voucher.deals) : $t('trust.noDealsShort') }) }}<template
@@ -45,7 +45,7 @@ const { locale } = useI18n()
           >
         </span>
       </div>
-      <div v-if="trust.invitees.count" class="text-caption mt-1 d-flex align-center" data-testid="trust-invitees">
+      <div v-if="trust.invitees.count" class="text-body-small mt-1 d-flex align-center" data-testid="trust-invitees">
         <v-icon :icon="mdiAccountMultipleOutline" size="14" class="mr-1" />
         <span>
           {{ $t('trust.invites', { n: $t('trust.inviteesPeople', trust.invitees.count) }) }}, {{ $t('trust.inviteesDeals', { n: trust.invitees.deals }) }},

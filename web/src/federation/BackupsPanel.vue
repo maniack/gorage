@@ -91,7 +91,7 @@ const disconnect = (id: number) =>
   <v-progress-linear v-else-if="!backups" indeterminate color="primary" />
   <template v-else>
     <v-card class="mb-4" :title="$t('backups.title')">
-      <v-card-text class="text-body-2">{{ $t(connected.length ? 'backups.about' : 'backups.none') }}</v-card-text>
+      <v-card-text class="text-body-medium">{{ $t(connected.length ? 'backups.about' : 'backups.none') }}</v-card-text>
       <v-list v-if="connected.length" lines="two">
         <v-list-item v-for="b in connected" :key="b.id" :prepend-icon="mdiServerNetwork" data-testid="backup">
           <v-list-item-title>{{ b.server?.name }}</v-list-item-title>
@@ -122,7 +122,7 @@ const disconnect = (id: number) =>
         <div>
           <div class="font-weight-medium mb-2">{{ $t('backups.step1') }}</div>
           <CopyField v-if="code" :label="$t('backups.code')" :value="code" data-testid="backup-code" />
-          <div v-if="code" class="text-body-2 text-medium-emphasis mt-1">{{ $t('backups.codeUntil', { date: formatDateTime(codeUntil, locale) }) }}</div>
+          <div v-if="code" class="text-body-medium text-medium-emphasis mt-1">{{ $t('backups.codeUntil', { date: formatDateTime(codeUntil, locale) }) }}</div>
           <v-btn :variant="code ? 'text' : 'flat'" color="primary" class="mt-2" :loading="busy" data-testid="backup-make-code" @click="makeCode(pending.id)">
             {{ $t(code || pending.status === 'offered' ? 'backups.newCode' : 'backups.makeCode') }}
           </v-btn>

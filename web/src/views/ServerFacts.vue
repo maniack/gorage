@@ -13,24 +13,28 @@ const href = computed(() => (contact.value.startsWith('https://') ? contact.valu
 
 <template>
   <v-card v-if="cfg.config" class="mb-4" :title="t('privacy.server')" data-testid="server-facts">
-    <v-list density="compact" class="pb-3">
-      <v-list-item :title="cfg.config.admin_name || t('privacy.unnamed')" :subtitle="t('privacy.admin')" />
-      <v-list-item :subtitle="t('privacy.contact')">
-        <template #title>
-          <a v-if="contact" :href="href" target="_blank" rel="noopener noreferrer" data-testid="admin-contact">{{ contact }}</a>
-          <template v-else>{{ t('privacy.noContact') }}</template>
-        </template>
-      </v-list-item>
-      <v-list-item v-if="cfg.config.chat_retention_days" :title="t('privacy.days', cfg.config.chat_retention_days)" :subtitle="t('privacy.chats')" />
-      <v-list-item v-if="cfg.config.ban_retention_days" :title="t('privacy.days', cfg.config.ban_retention_days)" :subtitle="t('privacy.bans')" />
-    </v-list>
+    <v-card-text>
+      <dl class="facts">
+        <div>
+          <dt class="text-body-small text-medium-emphasis">{{ t('privacy.admin') }}</dt>
+          <dd>{{ cfg.config.admin_name || t('privacy.unnamed') }}</dd>
+        </div>
+        <div>
+          <dt class="text-body-small text-medium-emphasis">{{ t('privacy.contact') }}</dt>
+          <dd>
+            <a v-if="contact" :href="href" target="_blank" rel="noopener noreferrer" data-testid="admin-contact">{{ contact }}</a>
+            <template v-else>{{ t('privacy.noContact') }}</template>
+          </dd>
+        </div>
+        <div v-if="cfg.config.chat_retention_days">
+          <dt class="text-body-small text-medium-emphasis">{{ t('privacy.chats') }}</dt>
+          <dd>{{ t('privacy.days', cfg.config.chat_retention_days) }}</dd>
+        </div>
+        <div v-if="cfg.config.ban_retention_days">
+          <dt class="text-body-small text-medium-emphasis">{{ t('privacy.bans') }}</dt>
+          <dd>{{ t('privacy.days', cfg.config.ban_retention_days) }}</dd>
+        </div>
+      </dl>
+    </v-card-text>
   </v-card>
 </template>
-
-<style scoped>
-/* The explanations are the point here: never cut them. */
-:deep(.v-list-item-subtitle) {
-  -webkit-line-clamp: unset;
-  white-space: normal;
-}
-</style>

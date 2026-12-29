@@ -773,3 +773,6 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - Search also finds parts of words, English word forms, "ё" as "е" and category names (`internal/store/search.go`, `internal/catalog/names.go`). Still by date, not by relevance; typing mistakes are not corrected.
 - A fixed price takes no offers, on the server too; waiting offers cannot be accepted once the seller fixes the price.
 - The desktop footer has the copyright and the version (`version` in `GET /config`).
+- Layout pass over every screen and dialog (about 75) on a phone and a desktop, with long names and prices. Vuetify 4 has no `text-h5`, `text-body-2` and the like, and they failed silently: headings and small print had the browser's sizes. Replaced by the new names; `web/src/styles/classes.test.ts` keeps the old ones out. Titles and names wrap instead of being cut, status chips and row buttons go below the text on phones, labels stand above the values.
+- A listing's own status ("Reserved") is worded apart from the tabs of "My listings" (plural in Russian).
+- The credit of the rates API is in the desktop footer, without the "approximate" sentence (it is the link's tooltip now, "≈" says the same); phones keep it at the end of the page. `ChatView.vue` is still over 300 lines.

@@ -79,7 +79,7 @@ const currency = computed({
 </script>
 
 <template>
-  <h1 class="text-h5 mb-4">{{ $t('nav.settings') }}</h1>
+  <h1 class="text-headline-small mb-4">{{ $t('nav.settings') }}</h1>
   <v-alert v-if="failed" type="error" variant="tonal" class="mb-4">{{ failed }}</v-alert>
 
   <v-card class="mb-4" :title="$t('settings.account')">
@@ -97,7 +97,7 @@ const currency = computed({
       <v-row align="center" class="mb-2">
         <v-col cols="12" sm="5">
           <div class="font-weight-medium">{{ $t('settings.displayName') }}</div>
-          <div class="text-body-2 text-medium-emphasis">{{ $t('settings.displayNameHint') }}</div>
+          <div class="text-body-medium text-medium-emphasis">{{ $t('settings.displayNameHint') }}</div>
         </v-col>
         <v-col cols="12" sm="7">
           <v-text-field
@@ -121,7 +121,7 @@ const currency = computed({
       <v-row align="center">
         <v-col cols="12" sm="5">
           <div class="font-weight-medium">{{ $t('settings.avatar') }}</div>
-          <div class="text-body-2 text-medium-emphasis">
+          <div class="text-body-medium text-medium-emphasis">
             {{ auth.me.has_telegram_photo || auth.me.avatar_consent ? $t('settings.avatarHint') : $t('settings.noTelegramPhoto') }}
           </div>
         </v-col>
@@ -146,7 +146,7 @@ const currency = computed({
       <v-row align="center" class="mb-2">
         <v-col cols="12" sm="5">
           <div class="font-weight-medium">{{ $t('settings.language') }}</div>
-          <div class="text-body-2 text-medium-emphasis">{{ $t('settings.languageHint') }}</div>
+          <div class="text-body-medium text-medium-emphasis">{{ $t('settings.languageHint') }}</div>
         </v-col>
         <v-col cols="12" sm="7">
           <v-btn-toggle v-model="language" mandatory divided variant="outlined" color="primary" density="comfortable" data-testid="language">
@@ -158,7 +158,7 @@ const currency = computed({
       <v-row align="center" class="mb-2">
         <v-col cols="12" sm="5">
           <div class="font-weight-medium">{{ $t('settings.currency') }}</div>
-          <div class="text-body-2 text-medium-emphasis">{{ $t('settings.currencyHint') }}</div>
+          <div class="text-body-medium text-medium-emphasis">{{ $t('settings.currencyHint') }}</div>
         </v-col>
         <v-col cols="12" sm="7">
           <CurrencySelect v-model="currency" :label="''" />
@@ -168,10 +168,10 @@ const currency = computed({
       <v-row align="center">
         <v-col cols="12" sm="5">
           <div class="font-weight-medium">{{ $t('settings.theme') }}</div>
-          <div class="text-body-2 text-medium-emphasis">{{ $t('settings.themeHint') }}</div>
+          <div class="text-body-medium text-medium-emphasis">{{ $t('settings.themeHint') }}</div>
         </v-col>
         <v-col cols="12" sm="7">
-          <v-btn-toggle v-model="ui.theme" mandatory divided variant="outlined" color="primary" density="comfortable" data-testid="theme">
+          <v-btn-toggle v-model="ui.theme" mandatory divided variant="outlined" color="primary" density="comfortable" class="themes" data-testid="theme">
             <v-btn v-for="(icon, t) in themeIcons" :key="t" :value="t" :prepend-icon="icon" :data-testid="'theme-' + t">
               {{ $t(`settings.themes.${t}`) }}
             </v-btn>
@@ -183,9 +183,9 @@ const currency = computed({
 
   <v-card v-if="startLink && auth.me" class="mt-4" :title="$t('settings.notifications')" data-testid="notifications-card">
     <v-card-text>
-      <div v-if="auth.me.bot_started" class="text-body-2" data-testid="bot-on">{{ $t('settings.botOn') }}</div>
+      <div v-if="auth.me.bot_started" class="text-body-medium" data-testid="bot-on">{{ $t('settings.botOn') }}</div>
       <template v-else>
-        <div class="text-body-2 mb-3" data-testid="bot-off">{{ $t('telegram.bannerText') }}</div>
+        <div class="text-body-medium mb-3" data-testid="bot-off">{{ $t('telegram.bannerText') }}</div>
         <v-btn :href="startLink" target="_blank" rel="noopener" color="primary" variant="tonal" data-testid="settings-start-bot" @click="openBot">
           {{ $t('telegram.startBot') }}
         </v-btn>
@@ -197,3 +197,12 @@ const currency = computed({
   <DeletionRequests v-if="auth.me?.is_admin" />
   <ServerBackups v-if="auth.me?.is_admin && cfg.config?.federation" />
 </template>
+
+<style scoped>
+/* The three labels fit a phone only without the icons. */
+@media (max-width: 599px) {
+  .themes :deep(.v-btn__prepend) {
+    display: none;
+  }
+}
+</style>

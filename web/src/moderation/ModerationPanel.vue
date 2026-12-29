@@ -79,7 +79,7 @@ const canSuspend = (r: Report) =>
 <template>
   <v-card v-if="pending.length" class="mb-4" :title="$t('members.pendingTitle')" data-testid="moderation-pending">
     <v-list>
-      <v-list-item v-for="m in pending" :key="m.user_id" :title="m.display_name" :subtitle="$t('members.waiting')">
+      <v-list-item v-for="m in pending" :key="m.user_id" class="stack-append" :title="m.display_name" :subtitle="$t('members.waiting')">
         <template #prepend><UserAvatar :name="m.display_name" :url="m.avatar_url" /></template>
         <template #append>
           <v-btn color="primary" variant="flat" size="small" class="mr-2" :disabled="busy" @click="decide(m, true)">{{ $t('members.approve') }}</v-btn>
@@ -90,7 +90,7 @@ const canSuspend = (r: Report) =>
   </v-card>
 
   <div class="d-flex align-center mb-3">
-    <h2 class="text-h6">{{ $t('moderation.reports') }}</h2>
+    <h2 class="text-title-large">{{ $t('moderation.reports') }}</h2>
     <v-spacer />
     <v-btn-toggle v-model="status" mandatory divided variant="outlined" density="compact" color="primary">
       <v-btn value="open" data-testid="reports-open">{{ $t('moderation.open') }}</v-btn>
@@ -108,7 +108,7 @@ const canSuspend = (r: Report) =>
         <router-link v-else :to="{ name: 'profile', params: { id: r.target_id } }">{{ r.user?.name }}</router-link>
       </v-card-title>
       <v-card-subtitle>
-        <template v-if="r.listing">{{ $t('moderation.seller') }}: <router-link :to="{ name: 'profile', params: { id: r.listing.seller_id } }">{{ r.listing.seller_name }}</router-link> · {{ $t(`listingStatus.${r.listing.status}`) }}</template>
+        <template v-if="r.listing">{{ $t('moderation.seller') }}: <router-link :to="{ name: 'profile', params: { id: r.listing.seller_id } }">{{ r.listing.seller_name }}</router-link> · {{ $t(`listingState.${r.listing.status}`) }}</template>
         <template v-else>{{ $t('moderation.userReport') }}</template>
         <template v-if="r.member_status === 'suspended'"> · {{ $t('status.suspended') }}</template>
       </v-card-subtitle>
@@ -118,7 +118,7 @@ const canSuspend = (r: Report) =>
     </v-card-item>
     <v-card-text>
       <blockquote class="reason mb-2" data-testid="report-reason-text">{{ r.reason }}</blockquote>
-      <div class="text-caption text-medium-emphasis">
+      <div class="text-body-small text-medium-emphasis">
         {{ r.reporter.display_name ?? $t('person.member') }} · {{ formatDateTime(r.created_at, locale) }}
         <template v-if="r.resolver_name"> · {{ $t('moderation.resolvedBy', { name: r.resolver_name }) }}</template>
       </div>

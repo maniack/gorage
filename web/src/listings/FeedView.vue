@@ -82,12 +82,12 @@ function setAmount(key: 'min' | 'max', v: string) {
               clearable @update:model-value="(v) => setAmount('max', v ?? '')" />
           </v-col>
         </v-row>
-        <div class="text-caption text-medium-emphasis mt-2">{{ $t('listings.rangeHint') }}</div>
+        <div class="text-body-small text-medium-emphasis mt-2">{{ $t('listings.rangeHint') }}</div>
       </v-card-text>
     </v-card>
   </v-expand-transition>
 
-  <div v-if="query.q" class="text-h6 mb-3" data-testid="search-title">{{ $t('home.searchTitle', { q: query.q }) }}</div>
+  <div v-if="query.q" class="text-title-large mb-3" data-testid="search-title">{{ $t('home.searchTitle', { q: query.q }) }}</div>
 
   <ListingGrid :query="query">
     <template #empty>

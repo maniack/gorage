@@ -14,7 +14,7 @@ onMounted(() => void inbox.refresh())
 </script>
 
 <template>
-  <h1 class="text-h5 mb-4">{{ $t('nav.messages') }}</h1>
+  <h1 class="text-headline-small mb-4">{{ $t('nav.messages') }}</h1>
   <LoadError v-if="inbox.items === null && inbox.failed" @retry="inbox.refresh" />
   <v-progress-linear v-else-if="inbox.items === null" indeterminate color="primary" />
   <v-empty-state v-else-if="inbox.items.length === 0" :icon="mdiMessageOutline" :title="$t('chat.emptyTitle')" :text="$t('chat.emptyText')" />
@@ -26,11 +26,11 @@ onMounted(() => void inbox.refresh())
             <v-img v-if="c.listing.cover_url" :src="c.listing.cover_url" cover />
           </v-avatar>
         </template>
-        <v-list-item-title class="d-flex align-center ga-2">
+        <v-list-item-title class="d-flex flex-wrap align-center column-gap">
           <span class="text-truncate" :class="{ 'font-weight-bold': c.unread > 0 }">{{ c.listing.title }}</span>
-          <span class="text-caption text-medium-emphasis flex-shrink-0">· {{ listingPrice(c.listing, locale, t('price.free')) }}</span>
+          <span class="text-body-small text-medium-emphasis text-no-wrap">{{ listingPrice(c.listing, locale, t('price.free')) }}</span>
         </v-list-item-title>
-        <v-list-item-subtitle>
+        <v-list-item-subtitle class="last">
           <UserAvatar :name="c.counterpart.display_name" :url="c.counterpart.avatar_url" size="18" class="mr-1" />
           <template v-if="c.counterpart.display_name">
             <span class="font-weight-medium">{{ c.counterpart.display_name }}</span>
@@ -42,7 +42,7 @@ onMounted(() => void inbox.refresh())
         </v-list-item-subtitle>
         <template #append>
           <div class="d-flex flex-column align-end ga-1 ml-2">
-            <span class="text-caption text-medium-emphasis">{{ formatShort(c.last_message_at, locale) }}</span>
+            <span class="text-body-small text-medium-emphasis">{{ formatShort(c.last_message_at, locale) }}</span>
             <v-badge v-if="c.unread" :content="c.unread" color="primary" inline data-testid="unread-badge" />
           </div>
         </template>
@@ -50,3 +50,13 @@ onMounted(() => void inbox.refresh())
     </v-list>
   </v-card>
 </template>
+
+<style scoped>
+/* The price moves below a long title instead of squeezing it. */
+.column-gap {
+  column-gap: 8px;
+}
+.last {
+  -webkit-line-clamp: 2;
+}
+</style>

@@ -57,7 +57,7 @@ async function signOut() {
 <template>
   <v-card class="mx-auto" max-width="520" data-testid="banned">
     <v-card-item>
-      <v-card-title class="text-h5 text-wrap">{{ $t('banned.title') }}</v-card-title>
+      <v-card-title class="text-headline-small text-wrap">{{ $t('banned.title') }}</v-card-title>
     </v-card-item>
     <v-card-text>
       <p v-if="auth.me?.banned?.reason" class="mb-3" data-testid="ban-reason"><b>{{ $t('journal.reasonLabel') }}:</b> {{ auth.me.banned.reason }}</p>
