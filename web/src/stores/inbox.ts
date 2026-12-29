@@ -8,6 +8,8 @@ import { useAuthStore } from './auth'
 export const useInboxStore = defineStore('inbox', () => {
   const api = conversationsApi(useAuthStore().api)
   const items = ref<Conversation[] | null>(null)
+  // The last load failed; items keep what was loaded before.
+  const failed = ref(false)
   const unread = computed(() => (items.value ?? []).reduce((n, c) => n + c.unread, 0))
   let loading: Promise<void> | null = null
 
@@ -16,8 +18,11 @@ export const useInboxStore = defineStore('inbox', () => {
       .list()
       .then((list) => {
         items.value = list
+        failed.value = false
       })
-      .catch(() => undefined)
+      .catch(() => {
+        failed.value = true
+      })
       .finally(() => {
         loading = null
       })
@@ -26,7 +31,8 @@ export const useInboxStore = defineStore('inbox', () => {
 
   function clear() {
     items.value = null
+    failed.value = false
   }
 
-  return { items, unread, refresh, clear }
+  return { items, failed, unread, refresh, clear }
 })

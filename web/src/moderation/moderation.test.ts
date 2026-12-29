@@ -65,6 +65,19 @@ describe('moderation', () => {
     vi.unstubAllGlobals()
   })
 
+  it('offers a retry when the reports cannot be loaded', async () => {
+    let status = 500
+    const { wrapper } = await mountAt('/communities/7?tab=moderation', {
+      'GET /api/v1/communities/7': () => [200, community],
+      'GET /api/v1/communities/7/members': () => [200, { members: [] }],
+      'GET /api/v1/communities/7/reports?status=open': () => (status === 200 ? [200, { reports: [report] }] : [status, { error: { code: 'internal', message: 'x' } }]),
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('load-failed')).exists()).toBe(true))
+    status = 200
+    await wrapper.find(byTestId('load-retry')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('report'))).toHaveLength(1))
+  })
+
   it('reports a listing to the chosen community', async () => {
     let sent: unknown
     const { wrapper } = await mountAt('/listings/5', {

@@ -22,6 +22,10 @@ const router = useRouter()
 const { t } = useI18n()
 const { mdAndUp, lgAndUp } = useDisplay()
 
+// Where the floating button would cover the page's own controls: the editor
+// itself and the chat's send button.
+const FAB_HIDDEN = ['listing-new', 'listing-edit', 'conversation']
+
 // Sign-in and first-run screens get only the brand bar.
 const chrome = computed(() => auth.signedIn && !route.meta.bare)
 
@@ -199,7 +203,7 @@ async function signOut() {
     </v-snackbar>
 
     <v-fab
-      v-if="chrome && !mdAndUp && route.name !== 'listing-new' && route.name !== 'listing-edit'"
+      v-if="chrome && !mdAndUp && !FAB_HIDDEN.includes(String(route.name))"
       :icon="mdiPlus"
       color="primary"
       app
@@ -212,7 +216,9 @@ async function signOut() {
 
     <v-bottom-navigation v-if="chrome && !mdAndUp && NAV_ITEMS.length > 1" grow data-testid="bottom-nav">
       <v-btn v-for="item in NAV_ITEMS" :key="item.name" :to="{ name: item.name }" :exact="item.name === 'home'" active-color="primary">
-        <v-icon :icon="item.icon" />
+        <v-badge :model-value="item.name === 'conversations' && inbox.unread > 0" :content="inbox.unread" color="primary" data-testid="nav-unread">
+          <v-icon :icon="item.icon" />
+        </v-badge>
         <span>{{ t(item.label) }}</span>
       </v-btn>
     </v-bottom-navigation>

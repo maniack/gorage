@@ -70,7 +70,8 @@
     "none": "No such currency"
   },
   "errors": {
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "retry": "Try again"
   },
   "search": {
     "placeholder": "Search",
@@ -266,7 +267,6 @@
     "favorite": "Add to favourites",
     "unfavorite": "Remove from favourites",
     "yours": "Your listing",
-    "retry": "Try again",
     "allCommunities": "All",
     "filters": "Filters",
     "category": "Category",

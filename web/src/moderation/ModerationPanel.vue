@@ -3,6 +3,7 @@ import { mdiAccountCancelOutline, mdiCheck, mdiEyeOffOutline, mdiImageMultipleOu
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Community, Member, Report } from '../api/types'
+import LoadError from '../components/LoadError.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { communitiesApi } from '../communities/api'
 import { formatDateTime } from '../format'
@@ -21,6 +22,7 @@ const communities = communitiesApi(auth.api)
 const status = ref<'open' | 'closed'>('open')
 const reports = ref<Report[] | null>(null)
 const pending = ref<Member[]>([])
+const failed = ref(false)
 const busy = ref(false)
 // Every decision goes through a dialog asking for the reason that the
 // community journal publishes.
@@ -29,9 +31,14 @@ const ask = (report: Report, action: ModAction) => (confirm.value = { report, ac
 
 async function load() {
   reports.value = null
-  const [r, members] = await Promise.all([api.queue(props.community.id, status.value), communities.members(props.community.id)])
-  reports.value = r
-  pending.value = members.filter((m) => m.status === 'pending')
+  failed.value = false
+  try {
+    const [r, members] = await Promise.all([api.queue(props.community.id, status.value), communities.members(props.community.id)])
+    reports.value = r
+    pending.value = members.filter((m) => m.status === 'pending')
+  } catch {
+    failed.value = true
+  }
 }
 onMounted(load)
 watch(status, load)
@@ -91,7 +98,8 @@ const canSuspend = (r: Report) =>
     </v-btn-toggle>
   </div>
 
-  <v-progress-linear v-if="reports === null" indeterminate color="primary" />
+  <LoadError v-if="failed" @retry="load" />
+  <v-progress-linear v-else-if="reports === null" indeterminate color="primary" />
   <v-card v-else-if="reports.length === 0" class="pa-6 text-center text-medium-emphasis">{{ $t(status === 'open' ? 'moderation.emptyOpen' : 'moderation.emptyClosed') }}</v-card>
   <v-card v-for="r in reports ?? []" :key="r.id" class="mb-3" data-testid="report">
     <v-card-item>

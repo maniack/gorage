@@ -13,10 +13,10 @@ import { fakeApi, fakeListing, type Route } from '../test/fakeApi'
 let wrapper: VueWrapper | undefined
 const byTestId = (id: string) => `[data-testid="${id}"]`
 
-async function mountAt(path: string, routes: Record<string, Route>) {
+async function mountAt(path: string, routes: Record<string, Route>, width = 1280) {
   const fake = fakeApi({ currency: 'EUR', routes })
   localStorage.setItem('gorage.session', 'stored')
-  window.innerWidth = 1280
+  window.innerWidth = width
   vuetify.display.update()
   i18n.global.locale.value = 'en'
   const pinia = createPinia()
@@ -63,6 +63,46 @@ describe('chat', () => {
     wrapper?.unmount()
     document.body.innerHTML = ''
     vi.unstubAllGlobals()
+  })
+
+  it('shows the unread badge in the bottom bar on phones', async () => {
+    const { wrapper } = await mountAt('/', { 'GET /api/v1/conversations': () => [200, { conversations: [conv({ unread: 2 }), conv({ id: 4, unread: 1 })] }] }, 390)
+    await vi.waitFor(() => expect(wrapper.find(`${byTestId('bottom-nav')} ${byTestId('nav-unread')}`).text()).toBe('3'))
+  })
+
+  it('does not cover the send button with the floating one on phones', async () => {
+    const { wrapper, router } = await mountAt('/conversations', { 'GET /api/v1/conversations/3': () => [200, conv()], 'GET /api/v1/conversations/3/messages': () => [200, { messages: [], next_cursor: null }] }, 390)
+    expect(wrapper.find(byTestId('post-listing-fab')).exists()).toBe(true)
+    await router.push('/conversations/3')
+    await waitForRoute(router, 'conversation')
+    expect(wrapper.find(byTestId('post-listing-fab')).exists()).toBe(false)
+  })
+
+  it('offers a retry when the inbox cannot be loaded', async () => {
+    let status = 500
+    const { wrapper } = await mountAt('/conversations', {
+      'GET /api/v1/conversations': () => (status === 200 ? [200, { conversations: [conv()] }] : [status, { error: { code: 'internal', message: 'x' } }]),
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('load-failed')).exists()).toBe(true))
+    expect(wrapper.find('.v-main .v-progress-linear').exists()).toBe(false)
+
+    status = 200
+    await wrapper.find(byTestId('load-retry')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('conversation-item'))).toHaveLength(1))
+    expect(wrapper.find(byTestId('load-failed')).exists()).toBe(false)
+  })
+
+  it('keeps the loaded inbox when a refresh fails', async () => {
+    let status = 200
+    const { wrapper } = await mountAt('/conversations', {
+      'GET /api/v1/conversations': () => (status === 200 ? [200, { conversations: [conv()] }] : [status, { error: { code: 'internal', message: 'x' } }]),
+    })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('conversation-item'))).toHaveLength(1))
+    status = 500
+    useLiveStore().dispatch({ event: 'message', data: '{}' })
+    await flushPromises()
+    expect(wrapper.findAll(byTestId('conversation-item'))).toHaveLength(1)
+    expect(wrapper.find(byTestId('load-failed')).exists()).toBe(false)
   })
 
   it('starts a conversation with “I want it” and opens the chat', async () => {

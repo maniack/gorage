@@ -663,3 +663,11 @@ DESIGN §2, FEDERATION §2 and §5.
 - A change of owner makes the next copy due at once.
 - **Limits:** the history of changes does not travel to a new main server, so there a third backup with a copy older than the change gets no such question. Loading the dev seed again after a hand-over leaves two owners in the dev community.
 - `internal/app/leads.go` is over 440 lines; worth splitting into the backup's and the main server's side.
+
+### 2026-12-29 — web: fixes from a review of the UI and of production logs
+
+- Phones: the unread badge is in the bottom bar too; the floating "+" no longer covers the chat's send button; the inbox shows a short date, so titles are readable.
+- The inbox and the Moderation tab showed a progress bar forever when loading failed; now a message with a retry (`components/LoadError.vue`). A failed refresh keeps the inbox that is already shown.
+- The brand colour in the light theme is darker (`#a84f12`) and the dark theme has dark text on orange: at least 4.5:1, checked by a test. The logo is unchanged.
+- Logs of the running server, 2026-12-27 to 29: no 5xx, panics or restarts; little traffic and no photo uploads, so a weak check.
+- **Follow-ups (not done):** `GET /communities/{id}/lead-claim` answers 404 for "no claim", which is noise in metrics and the console (API contract, the owner decides); after the event stream reconnects, the badge and an open chat are not refreshed until the next event; other screens show a load error without a retry; `job done` at INFO is most of the log; SPA pages are counted as `route="unmatched"`.

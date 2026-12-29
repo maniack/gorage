@@ -63,7 +63,7 @@ function setFavorite(l: Listing, on: boolean) {
       <slot v-if="items.length === 0" name="empty" />
     </template>
     <template #error="{ props: retry }">
-      <v-btn variant="tonal" color="primary" v-bind="retry">{{ $t('listings.retry') }}</v-btn>
+      <v-btn variant="tonal" color="primary" v-bind="retry">{{ $t('errors.retry') }}</v-btn>
     </template>
   </v-infinite-scroll>
 </template>

@@ -2,8 +2,9 @@
 import { mdiMessageOutline } from '@mdi/js'
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import LoadError from '../components/LoadError.vue'
 import UserAvatar from '../components/UserAvatar.vue'
-import { formatDateTime } from '../format'
+import { formatShort } from '../format'
 import { listingPrice } from '../listings/price'
 import { useInboxStore } from '../stores/inbox'
 
@@ -14,7 +15,8 @@ onMounted(() => void inbox.refresh())
 
 <template>
   <h1 class="text-h5 mb-4">{{ $t('nav.messages') }}</h1>
-  <v-progress-linear v-if="inbox.items === null" indeterminate color="primary" />
+  <LoadError v-if="inbox.items === null && inbox.failed" @retry="inbox.refresh" />
+  <v-progress-linear v-else-if="inbox.items === null" indeterminate color="primary" />
   <v-empty-state v-else-if="inbox.items.length === 0" :icon="mdiMessageOutline" :title="$t('chat.emptyTitle')" :text="$t('chat.emptyText')" />
   <v-card v-else>
     <v-list lines="two" data-testid="conversations">
@@ -34,13 +36,13 @@ onMounted(() => void inbox.refresh())
             <span class="font-weight-medium">{{ c.counterpart.display_name }}</span>
             ({{ $t(`chat.role.${c.role === 'buyer' ? 'seller' : 'buyer'}`) }}):
           </template>
-          <span v-else class="font-weight-medium">{{ $t(`person.${c.role === 'buyer' ? 'seller' : 'buyer'}`) }}:</span>
+          <span v-else class="font-weight-medium mr-1">{{ $t(`person.${c.role === 'buyer' ? 'seller' : 'buyer'}`) }}:</span>
           <template v-if="c.last_message.mine">{{ $t('chat.you') }}: </template>
           <template v-if="c.last_message.offer_amount">{{ $t('chat.offerShort') }} · </template>{{ c.last_message.body }}
         </v-list-item-subtitle>
         <template #append>
-          <div class="d-flex flex-column align-end ga-1">
-            <span class="text-caption text-medium-emphasis">{{ formatDateTime(c.last_message_at, locale) }}</span>
+          <div class="d-flex flex-column align-end ga-1 ml-2">
+            <span class="text-caption text-medium-emphasis">{{ formatShort(c.last_message_at, locale) }}</span>
             <v-badge v-if="c.unread" :content="c.unread" color="primary" inline data-testid="unread-badge" />
           </div>
         </template>
