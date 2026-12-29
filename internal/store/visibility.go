@@ -16,8 +16,9 @@ package store
 //     active membership somewhere on the instance;
 //   - hidden listings: only the seller and active moderators/owners of a
 //     community the listing belongs to (for instance listings: any community
-//     the seller is a member of).
-const visibleTo = `(
+//     the seller is a member of);
+//   - deleted listings: nobody.
+const visibleTo = `(l.deleted_at IS NULL AND (
 	l.seller_id = @viewer
 	OR (
 		l.status IN ('active', 'reserved', 'sold', 'hidden')
@@ -41,4 +42,4 @@ const visibleTo = `(
 					SELECT 1 FROM listing_communities lc WHERE lc.listing_id = l.id AND lc.community_id = mm.community_id))))
 		)
 	)
-)`
+))`

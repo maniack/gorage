@@ -22,6 +22,7 @@ export interface ApiClient {
   patch<T>(path: string, body?: unknown, init?: RequestInit): Promise<T>
   put<T>(path: string, body?: unknown, init?: RequestInit): Promise<T>
   delete<T>(path: string, init?: RequestInit): Promise<T>
+  file(path: string): Promise<Blob>
 }
 
 export interface ClientOptions {
@@ -49,7 +50,7 @@ function defaultSleep(ms: number, signal?: AbortSignal | null): Promise<void> {
 
 export function createApiClient(token: TokenSource, opts: ClientOptions = {}): ApiClient {
   const fetchImpl = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
-  async function request<T>(method: string, path: string, body?: unknown, init: RequestInit = {}): Promise<T> {
+  async function request<T>(method: string, path: string, body?: unknown, init: RequestInit = {}, file = false): Promise<T> {
     const headers = new Headers(init.headers)
     headers.set('Accept', 'application/json')
     const t = token()
@@ -75,6 +76,7 @@ export function createApiClient(token: TokenSource, opts: ClientOptions = {}): A
       await (opts.sleep ?? defaultSleep)(wait, init.signal)
     }
 
+    if (file && res.ok) return (await res.blob()) as T
     if (res.status === 204) return undefined as T
     const isJSON = res.headers.get('Content-Type')?.includes('application/json') ?? false
     const data: unknown = isJSON ? await res.json().catch(() => undefined) : undefined
@@ -96,5 +98,6 @@ export function createApiClient(token: TokenSource, opts: ClientOptions = {}): A
     patch: (path, body, init) => request('PATCH', path, body, init),
     put: (path, body, init) => request('PUT', path, body, init),
     delete: (path, init) => request('DELETE', path, undefined, init),
+    file: (path) => request<Blob>('GET', path, undefined, {}, true),
   }
 }

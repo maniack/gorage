@@ -16,6 +16,7 @@ import { dealsApi } from '../deals/api'
 import ReportDialog from '../moderation/ReportDialog.vue'
 import FavoriteButton from './FavoriteButton.vue'
 import { listingPrice } from './price'
+import DeleteListing from './DeleteListing.vue'
 import PriceHistory from './PriceHistory.vue'
 import LoadError from '../components/LoadError.vue'
 
@@ -141,6 +142,7 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
         <v-card-text v-if="listing.is_mine && (listing.status === 'reserved' || listing.status === 'sold')" class="pb-0 text-caption text-medium-emphasis d-flex" data-testid="listing-locked">
           <v-icon :icon="mdiLockOutline" size="16" class="mr-1" />{{ $t('listings.lockedText') }}
         </v-card-text>
+        <v-card-text v-if="listing.is_mine && listing.status !== 'reserved'" class="pt-0"><DeleteListing :listing="listing" /></v-card-text>
         <v-card-text v-if="listing.deal_id" class="pt-0">
           <v-btn block color="primary" variant="tonal" :to="{ name: 'deal', params: { id: listing.deal_id } }" data-testid="listing-deal">{{ $t('deal.open') }}</v-btn>
         </v-card-text>

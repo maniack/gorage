@@ -25,6 +25,9 @@
     "back": "Back to the feed"
   },
   "settings": {
+    "data": "My data",
+    "dataText": "An archive with everything the server keeps about you: profile, listings with photos, chats, deals and reviews. If the download does not start inside Telegram, open the site in a browser.",
+    "export": "Download my data",
     "language": "Language",
     "theme": "Theme",
     "themes": {
@@ -271,6 +274,11 @@
     "for_parts": "For parts"
   },
   "listings": {
+    "delete": "Delete",
+    "deleteTitle": "Delete the listing?",
+    "deleteText": "The photos, description, earlier prices and chats will be erased for good. If there was a deal, its record and title stay, and after a completed deal the chat with the buyer too.",
+    "deleted": "The listing has been deleted",
+    "deleteRefused": "The listing cannot be deleted now: it is reserved, or moderators are looking into it.",
     "priceHistory": "Price history",
     "today": "today",
     "earlierPrices": "Earlier prices",

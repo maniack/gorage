@@ -99,7 +99,7 @@ func lived(t *testing.T) *server {
 	s.exec(`INSERT INTO listing_price_history (listing_id, price_type, price_amount, currency, replaced_at, shown)
 		SELECT id, 'fixed', 4500.50, 'RUB', now(), true FROM listings WHERE title = 'Дрель Bosch ударная'
 		UNION ALL SELECT id, 'free', NULL, NULL, now() + interval '1 second', false FROM listings WHERE title = 'Дрель Bosch ударная'`)
-	s.exec(`UPDATE listings SET price_was_shown = true WHERE title = 'Дрель Bosch ударная'`)
+	s.exec(`UPDATE listings SET price_was_shown = true, deleted_at = now() WHERE title = 'Дрель Bosch ударная'`)
 	maple := s.community("maple-house")
 	s.exec(`INSERT INTO reports (reporter_id, target_type, target_id, community_id, reason)
 		SELECT r.id, 'user', t.id, $1, 'rude' FROM users r, users t WHERE r.tg_id = $2 AND t.tg_id = $3`, maple, clara, dmitry)

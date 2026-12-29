@@ -28,6 +28,13 @@ type Message struct {
 	AcceptedAt     *time.Time // offers only: the other side agreed
 }
 
+// completedWithBuyer: the listing was sold to the buyer of conversation c.
+const completedWithBuyer = `EXISTS (SELECT 1 FROM deals kd WHERE kd.listing_id = c.listing_id AND kd.buyer_id = c.buyer_id AND kd.status = 'completed')`
+
+// chatOpen: the listing l is visible, or it was deleted after its sale to
+// the buyer: the chat is theirs too.
+const chatOpen = `(` + visibleTo + ` OR (l.deleted_at IS NOT NULL AND ` + completedWithBuyer + `))`
+
 // ConversationFor returns a conversation if viewer is its seller or buyer
 // and can see its listing (the shared visibility predicate), else
 // ErrNotFound. It also returns the listing's seller.
@@ -38,7 +45,7 @@ func (db *DB) ConversationFor(ctx context.Context, id, viewer int64) (Conversati
 	}
 	err := db.Gorm.WithContext(ctx).Raw(`
 		SELECT c.*, l.seller_id FROM conversations c JOIN listings l ON l.id = c.listing_id
-		WHERE c.id = @id AND (c.buyer_id = @viewer OR l.seller_id = @viewer) AND `+visibleTo,
+		WHERE c.id = @id AND (c.buyer_id = @viewer OR l.seller_id = @viewer) AND `+chatOpen,
 		map[string]any{"id": id, "viewer": viewer}).Scan(&rows).Error
 	if err != nil {
 		return Conversation{}, 0, translate(err, "get conversation")
@@ -136,7 +143,7 @@ func (db *DB) Inbox(ctx context.Context, viewer int64, limit int) ([]Conversatio
 		FROM conversations c
 		JOIN listings l ON l.id = c.listing_id`+personJoin(counterpartExpr, "cp_")+`
 		JOIN LATERAL (SELECT m.body, m.offer_amount, m.author_id FROM messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) lm ON true
-		WHERE (c.buyer_id = @viewer OR l.seller_id = @viewer) AND `+visibleTo+`
+		WHERE (c.buyer_id = @viewer OR l.seller_id = @viewer) AND `+chatOpen+`
 		ORDER BY c.last_message_at DESC, c.id DESC
 		LIMIT @limit`, map[string]any{"viewer": viewer, "limit": limit}).Scan(&out).Error
 	return out, translate(err, "list conversations")

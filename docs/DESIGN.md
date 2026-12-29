@@ -54,9 +54,9 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 
 **Personal data rights (owner's decision; planned, PLAN G1–G4).**
 - **Export:** a member downloads their own data as an archive: JSON and their photos. Other people's names stay hidden by the usual rules.
-- **Deleting a listing:** without deals, everything goes (photos, prices, chats). With a deal, the description and photos go and the deal stays for the other side. A reserved listing cannot be deleted.
+- **Deleting a listing:** without deals, everything goes (photos, prices, chats). With a deal, the description and photos go; the deal and the title stay for the other side, and the chat with the buyer of a completed deal. The title also stays if moderators hid the listing, since that counts as a violation. A listing that is reserved or has an open report cannot be deleted (409).
 - **Deleting an account:** the member chooses a delay of 7, 14 or 30 days. The account is hidden at once and can be restored until then. After that the profile, the link to Telegram, photos, sessions, favourites and listings are erased. The other side's deals and reviews keep a nameless "Member". The text of their messages is erased; offered amounts stay. An owner first hands the community over; open reservations are closed first.
-- **Banned people** cannot evade a ban by deleting the account: a keyed hash of the Telegram id is kept (Telegram ids are few enough to try them all against a plain hash). It is still personal data, so it has a retention period, a server setting.
+- **Banned people** cannot evade a ban by deleting the account: a keyed hash of the Telegram id is kept for a year (Telegram ids are few enough to try them all against a plain hash). It is still personal data, so it has a retention period, a server setting.
 - **Old chats** are erased a year after the listing was closed; the period is a server setting.
 - The administrator's name and contact are server settings, shown on `/privacy`.
 
@@ -100,7 +100,7 @@ listings         id, seller_id, title, description, category,
                  visibility (communities|instance),
                  status (draft|active|reserved|sold|archived|hidden),
                  search tsvector (generated), created_at, updated_at, bumped_at,
-                 published_at null (the first time), price_was_shown (drafts: the current price was published before)
+                 published_at null (the first time), deleted_at null, price_was_shown (drafts: the current price was published before)
 listing_price_history  id, listing_id, price_type, price_amount, currency, replaced_at, shown
                  (prices the seller has changed; the current one is in listings)
 listing_communities  listing_id, community_id                 pk(listing_id, community_id)
@@ -196,6 +196,8 @@ GET    /listings?community=&q=&category=&price_type=&min=&max=&mine=&favorites=&
 POST   /listings
 GET    /listings/{id}                  incl. price_history: earlier published prices, for everyone who sees the listing; never those only a draft had
 PATCH  /listings/{id}
+DELETE /listings/{id}
+GET    /me/export                      ZIP: data.json and photos, everything kept about the caller
 POST   /listings/{id}/photos           multipart
 DELETE /listings/{id}/photos/{pid}
 PATCH  /listings/{id}/photos           reorder

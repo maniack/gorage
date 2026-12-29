@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencySelect from '../components/CurrencySelect.vue'
 import UserAvatar from '../components/UserAvatar.vue'
+import MyData from './MyData.vue'
 import ServerBackups from '../federation/ServerBackups.vue'
 import { LOCALES, type Locale } from '../i18n'
 import { useAuthStore } from '../stores/auth'
@@ -189,5 +190,6 @@ const currency = computed({
       </template>
     </v-card-text>
   </v-card>
+  <MyData />
   <ServerBackups v-if="auth.me?.is_admin && cfg.config?.federation" />
 </template>

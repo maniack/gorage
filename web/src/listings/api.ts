@@ -15,6 +15,7 @@ export function listingsApi(api: ApiClient) {
     get: (id: number) => api.get<Listing>(`/listings/${id}`),
     create: (body: ListingInput) => api.post<Listing>('/listings', body),
     update: (id: number, body: Partial<ListingInput>) => api.patch<Listing>(`/listings/${id}`, body),
+    remove: (id: number) => api.delete<void>(`/listings/${id}`),
     uploadPhoto: (id: number, file: Blob) => {
       const form = new FormData()
       form.append('photo', file)

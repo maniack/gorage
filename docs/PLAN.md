@@ -67,7 +67,7 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 - [x] F5. Members' consent and readable copies
 - [x] F6. Introductions and the "Known servers" page
 - [x] F7. Handing the owner's role over (owner's addition)
-- [ ] G1. Data export; deleting a listing (owner's addition)
+- [x] G1. Data export; deleting a listing (owner's addition)
 - [ ] G2. Deleting an account, with a delay of 7, 14 or 30 days
 - [ ] G3. Retention: old chats, hashes of banned people; server settings
 - [ ] G4. Policy: administrator's contact, legal bases, rights
@@ -722,3 +722,11 @@ Open, the owner decides: a backup server gets the member list (Telegram ids, who
 - `/privacy` shows `docs/privacy/{ru,en}.md`. A small Vite plugin renders them with `marked` (MIT, build only), so the browser gets HTML and no parser. The Docker build context now includes `docs/privacy`.
 - The text was checked against the code. It says openly that chats are not end-to-end encrypted, that an account cannot be deleted or exported from the app, and that most data has no retention limit.
 - The page names no operator: it says "the server's administrator". Contact details would need a setting.
+
+### 2026-12-29 — step G1: data export, deleting a listing
+
+- Migration 26 (`listings.deleted_at`): a listing with deals, or hidden by moderators, keeps its row without content; the visibility predicate excludes it. Everything else is deleted for real, files included.
+- Deleting is refused while a report is open: otherwise a fraudster could erase the evidence first.
+- `GET /me/export` (`internal/store/personal.go`). `TestExportCoversEveryTable` fails when a new table refers to people and nobody decided whether it belongs in the export. Reports about the person are not included; the policy says so.
+- In Telegram's own browser the download may not start; the page says to use an ordinary one.
+- Decided by the owner: hashes of banned people are kept for a year, as a setting.

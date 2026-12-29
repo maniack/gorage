@@ -122,11 +122,16 @@ A community may have backup servers in case the main one fails. To recognise peo
 ## What you can do
 
 - Change your name, show or hide your photo.
-- Choose which communities see a listing, and archive it.
+- Choose which communities see a listing, archive it or delete it.
+- Download an archive of your data in the settings.
 - Allow or forbid a backup server to read your data.
 - Sign out: the session on this device stops working at once.
 
-There is no button yet to delete your account or download your data. A listing cannot be deleted either, only archived. Ask the server's administrator, who is responsible for the data kept here.
+Deleting a listing erases its description, photos, earlier prices and chats. If it had a deal, the record of it and the title stay: the other side needs them. After a completed deal the chat with the buyer stays too. The title also stays if moderators hid the listing. A reserved listing, or one with an unresolved report, cannot be deleted.
+
+The archive does not include other people's reports about you: ask the server's administrator about them.
+
+There is no button yet to delete your account. Ask the server's administrator, who is responsible for the data kept here.
 
 ## What this does not protect from
 

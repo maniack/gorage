@@ -92,6 +92,8 @@ type Listing struct {
 	UpdatedAt   time.Time  `json:"updated_at" db:"updated_at"`
 	BumpedAt    time.Time  `json:"bumped_at" db:"bumped_at"`
 	PublishedAt *time.Time `json:"published_at,omitempty" db:"published_at"`
+	// Deleted by its seller: only the title is left, for the sake of its deals.
+	DeletedAt *time.Time `json:"deleted_at,omitempty" db:"deleted_at"`
 	// The current price was published before the listing became a draft.
 	PriceWasShown bool `json:"price_was_shown,omitempty" db:"price_was_shown"`
 	// Oldest first; without the current price.

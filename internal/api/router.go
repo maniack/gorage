@@ -123,6 +123,9 @@ func mountAPI(r chi.Router, h *handlers) {
 			r.Get("/events", h.streamEvents)
 		}
 		r.Patch("/me", h.patchMe)
+		if h.photos != nil {
+			r.With(h.readLimit).Get("/me/export", h.exportMe)
+		}
 
 		r.Get("/fx/rates", h.fxRates)
 
@@ -176,6 +179,7 @@ func mountAPI(r chi.Router, h *handlers) {
 		r.Post("/listings", h.createListing)
 		r.With(h.readLimit).Get("/listings/{id}", h.getListing)
 		r.Patch("/listings/{id}", h.patchListing)
+		r.Delete("/listings/{id}", h.deleteListing)
 		r.Put("/listings/{id}/favorite", h.favorite(true))
 		r.Delete("/listings/{id}/favorite", h.favorite(false))
 		r.Post("/listings/{id}/photos", h.uploadPhoto)

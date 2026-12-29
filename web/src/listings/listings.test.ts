@@ -275,4 +275,42 @@ describe('photos', () => {
     await vi.waitFor(() => expect(wrapper.find(byTestId('listing-price')).exists()).toBe(true))
     expect(wrapper.find(byTestId('price-history')).exists()).toBe(false)
   })
+
+  it('deletes an own listing after a confirmation, and explains a refusal', async () => {
+    let status = 409
+    const { wrapper, router } = await mountAt('/listings/5', {
+      'GET /api/v1/listings/5': () => [200, fakeListing(5, { is_mine: true })],
+      'DELETE /api/v1/listings/5': () => (status === 204 ? [204] : [status, { error: { code: 'conflict', message: 'x' } }]),
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('delete-listing')).exists()).toBe(true))
+    await wrapper.find(byTestId('delete-listing')).trigger('click')
+    await flushPromises()
+    const confirm = () => (document.querySelector(byTestId('delete-confirm')) as HTMLElement).click()
+    confirm()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('cannot be deleted now'))
+    status = 204
+    confirm()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('my-listings'))
+  })
+
+  it.each([
+    ['of somebody else', { is_mine: false }],
+    ['that is reserved', { is_mine: true, status: 'reserved' }],
+  ] as const)('offers no deletion of a listing %s', async (_, extra) => {
+    const { wrapper } = await mountAt('/listings/5', { 'GET /api/v1/listings/5': () => [200, fakeListing(5, extra)] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('listing-title')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('delete-listing')).exists()).toBe(false)
+  })
+
+  it('downloads my data from the settings', async () => {
+    const createObjectURL = vi.fn((_: Blob) => 'blob:x')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const { wrapper } = await mountAt('/settings', { 'GET /api/v1/me/export': () => [200, 'zip'] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('export-data')).exists()).toBe(true))
+    await wrapper.find(byTestId('export-data')).trigger('click')
+    await vi.waitFor(() => expect(click).toHaveBeenCalled())
+    expect(createObjectURL.mock.calls[0]![0].size).toBeGreaterThan(0)
+    click.mockRestore()
+  })
 })
