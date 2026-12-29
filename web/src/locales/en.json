@@ -33,7 +33,9 @@
     "deleteOwner": "You own a community with other members. Hand it over first.",
     "deleteDeals": "You have open reservations. Complete or cancel them first.",
     "data": "My data",
-    "dataText": "An archive with everything the server keeps about you: profile, listings with photos, chats, deals and reviews. If the download does not start inside Telegram, open the site in a browser.",
+    "dataText": "An archive with your data: profile, listings with photos, chats, deals, reviews and more. The policy says what is not in it. If the download does not start inside Telegram, open the site in a browser.",
+    "mark": "“Experienced member” mark",
+    "markHint": "The server calculates it from your record. We do not show whether you have it. Switch it off, and it will be neither calculated nor shown to others.",
     "export": "Download my data",
     "language": "Language",
     "theme": "Theme",
@@ -120,7 +122,7 @@
     },
     "approval": {
       "title": "Invite with approval",
-      "text": "Any member can invite; a moderator approves each newcomer."
+      "text": "Any member can invite; a moderator approves each new member."
     }
   },
   "communities": {
@@ -193,7 +195,7 @@
   "invites": {
     "createTitle": "Invite people",
     "hint": "Share the link; whoever opens it can join.",
-    "approvalHint": "Share the link; a moderator will approve each newcomer.",
+    "approvalHint": "Share the link; a moderator will approve each new member.",
     "validFor": "Valid for",
     "day": "1 day",
     "week": "7 days",
@@ -353,6 +355,25 @@
     "warnText": "The member gets the reason. Nothing is blocked, but the warning counts against their trust.",
     "where": "Where",
     "reasonHint": "Also goes into the community's journal, so write no names"
+  },
+  "mark": {
+    "title": "“Experienced member” mark",
+    "none": "No mark now.",
+    "optedOut": "This member has switched the mark off, so nothing is calculated.",
+    "total": "Total (the mark needs {threshold})",
+    "hint": "Only you see this. If the member asks, tell them whether they have the mark and what it consists of. A change shows up a few days later.",
+    "reason": {
+      "deals": "Deals with different people",
+      "met": "Confirmed in person",
+      "good_reviews": "Good reviews",
+      "time": "Time on the server",
+      "invitees": "Active invitees",
+      "bad_reviews": "Bad reviews",
+      "cancelled": "Cancellations",
+      "hidden": "Hidden listings",
+      "warnings": "Warnings",
+      "bad_invitees": "Invitees' violations"
+    }
   },
   "listings": {
     "delete": "Delete",
@@ -590,9 +611,9 @@
     }
   },
   "trust": {
-    "reliable": "Reliable member",
-    "reliableHint": "Calculated automatically from the record on this server. It is no judgement of the person and no guarantee: pay when you see the item. Having no mark does not mean that a member is bad.",
-    "newcomer": "New member",
+    "experienced": "Experienced member",
+    "experiencedHint": "Calculated automatically from the record on this server. It is no judgement of the person and no guarantee: pay when you see the item. Having no mark does not mean that a member is bad.",
+    "newcomer": "Joined recently",
     "noDeals": "No deals yet",
     "deals": "{n} deal | {n} deals",
     "rating": "{rating}% of {n}",

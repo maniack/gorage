@@ -93,9 +93,10 @@ page as whoever answers for people's data; set them on every server that others 
 erased `--chat-retention` (8760h, a year) after their listing was closed; `--ban-retention` (8760h)
 is how long a ban outlives a deleted account.
 
-Members with a good record are marked as reliable. What counts, and how much, is in
-`--trust-weights` and `--trust-threshold`. The defaults are public like this code: set your own, and
-do not tell the members.
+Members with a good record are marked as experienced. What counts, and how much, is in
+`--trust-weights` and `--trust-threshold`. The defaults are public like this code, so set your own if
+the mark is to be hard to game. The policy tells members what counts; an administrator sees the points
+on a profile and must explain them to a member who asks.
 
 Traces are exported over OTLP/HTTP when `--otlp-endpoint` is set (the full URL, e.g.
 `http://collector:4318/v1/traces`); `--trace-sample-ratio` (0.1) is the share of requests recorded.

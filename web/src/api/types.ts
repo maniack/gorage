@@ -11,6 +11,7 @@ export interface Me {
   has_telegram_photo: boolean
   preferred_currency: string | null
   language: 'ru' | 'en'
+  mark_opt_out?: boolean // no "experienced member" mark, please
   bot_started: boolean
   is_admin: boolean
   created_at: string
@@ -51,12 +52,12 @@ export interface DevUser {
   language: 'ru' | 'en'
 }
 
-export type MePatch = Partial<Pick<Me, 'preferred_currency' | 'language' | 'display_name' | 'avatar_consent'>>
+export type MePatch = Partial<Pick<Me, 'preferred_currency' | 'language' | 'display_name' | 'avatar_consent' | 'mark_opt_out'>>
 
 // Trust card: always shown, even when the identity is hidden (DESIGN §2).
 export interface Trust {
   deals: number // completed and confirmed by both sides, as seller or buyer
-  reliable?: boolean // the mark; only next to a listing, in a chat and in a deal
+  experienced?: boolean // the mark; only next to a listing, in a chat and in a deal
   auto_deals: number // completed by timeout on one side's word
   met_deals?: number // of deals: confirmed by the code at the hand-over
   cancelled: number // reservations the person cancelled…
@@ -272,7 +273,7 @@ export interface Deal {
   cancelled_by_me: boolean
   listing: { id: number; title: string; status: ListingStatus; cover_url: string | null }
   counterpart: Person
-  counterpart_reliable?: boolean // the mark
+  counterpart_experienced?: boolean // the mark
   contact: { name: string; username: string | null; link: string } | null
   conversation_id: number | null
   reviews: { author_id: number; positive: boolean; text: string; created_at: string }[]
@@ -363,4 +364,13 @@ export interface Warnings {
   warnings: Warning[]
   can_warn_in: { id: number; title: string }[]
   can_warn_on_server: boolean
+}
+
+// Why somebody has the "experienced member" mark or not; for instance admins.
+export interface Mark {
+  marked: boolean
+  opted_out: boolean
+  total: number
+  threshold: number
+  points: Record<string, number>
 }

@@ -53,11 +53,11 @@ type dealJSON struct {
 		Status   string  `json:"status"`
 		CoverURL *string `json:"cover_url"`
 	} `json:"listing"`
-	Counterpart         personJSON   `json:"counterpart"`
-	CounterpartReliable bool         `json:"counterpart_reliable,omitempty"` // the mark
-	Contact             *contactJSON `json:"contact"`                        // only while reserved or completed
-	ConversationID      *int64       `json:"conversation_id"`
-	Reviews             []reviewJSON `json:"reviews"`
+	Counterpart            personJSON   `json:"counterpart"`
+	CounterpartExperienced bool         `json:"counterpart_experienced,omitempty"` // the mark
+	Contact                *contactJSON `json:"contact"`                           // only while reserved or completed
+	ConversationID         *int64       `json:"conversation_id"`
+	Reviews                []reviewJSON `json:"reviews"`
 }
 
 func (h *handlers) dealJSON(r *http.Request, v app.DealView, viewer int64) (dealJSON, error) {
@@ -77,7 +77,7 @@ func (h *handlers) dealJSON(r *http.Request, v app.DealView, viewer int64) (deal
 	out.AgreedPrice, out.Currency = priced.PriceAmount, priced.Currency
 	out.FreeCancelUntil, out.CancelledForPrice = utcPtr(v.FreeCancelUntil), d.CancelledForPrice
 	out.CodeWorks, out.Met = d.CodeWorks(), d.Met
-	out.CounterpartReliable = v.Reliable && d.Status != store.DealCancelled
+	out.CounterpartExperienced = v.Experienced && d.Status != store.DealCancelled
 	if v.Role == "buyer" && d.CodeWorks() {
 		out.HandoverCode = d.HandoverCode
 	}

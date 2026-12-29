@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { ApiError } from '../api/client'
 import type { Listing } from '../api/types'
 import ApproxPrice from '../components/ApproxPrice.vue'
-import ReliableBadge from '../components/ReliableBadge.vue'
+import ExperiencedBadge from '../components/ExperiencedBadge.vue'
 import TrustChips from '../components/TrustChips.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { formatDate } from '../format'
@@ -132,7 +132,7 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
           <template #prepend><UserAvatar :name="listing.seller.display_name" :url="listing.seller.avatar_url" /></template>
           <v-list-item-title>{{ listing.seller.display_name ?? $t('person.seller') }}</v-list-item-title>
           <v-list-item-subtitle v-if="listing.is_mine || listing.seller.display_name">{{ listing.is_mine ? $t('listings.yours') : $t('listings.seller') }}</v-list-item-subtitle>
-          <ReliableBadge v-if="listing.seller.trust?.reliable" class="mt-1" />
+          <ExperiencedBadge v-if="listing.seller.trust?.experienced" class="mt-1" />
           <TrustChips v-if="!listing.is_mine && listing.seller.trust" :trust="listing.seller.trust" listings vouching class="mt-1" />
           <div v-if="!listing.is_mine && !listing.seller.display_name" class="text-caption text-medium-emphasis mt-1" data-testid="identity-hidden">{{ $t('trust.hiddenHint') }}</div>
         </v-list-item>

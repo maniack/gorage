@@ -52,7 +52,7 @@ type Person struct {
 	Positive      int64
 	Negative      int64
 	Since         time.Time
-	Trusted       bool // the "reliable member" mark; not for the person themselves
+	Trusted       bool // the "experienced member" mark; not for the person themselves
 
 	// Vouching (DESIGN §2): the inviter's record, in a community shared with
 	// the viewer; nil without one (founders, admins outside the community).

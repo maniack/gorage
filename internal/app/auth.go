@@ -189,6 +189,7 @@ type MePatch struct {
 	PreferredCurrency *string
 	Language          *string
 	DisplayName       *string
+	MarkOptOut        *bool // no "experienced member" mark, please
 }
 
 // UpdateMe validates and applies p.
@@ -206,7 +207,7 @@ func (a *Auth) UpdateMe(ctx context.Context, userID int64, p MePatch) (Principal
 		}
 		p.DisplayName = &name
 	}
-	user, err := a.db.UpdateUserSettings(ctx, userID, store.UserSettings{PreferredCurrency: p.PreferredCurrency, Language: p.Language, DisplayName: p.DisplayName})
+	user, err := a.db.UpdateUserSettings(ctx, userID, store.UserSettings{PreferredCurrency: p.PreferredCurrency, Language: p.Language, DisplayName: p.DisplayName, MarkOptOut: p.MarkOptOut})
 	if errors.Is(err, store.ErrNotFound) {
 		return Principal{}, ErrNotFound
 	}

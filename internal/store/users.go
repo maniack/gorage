@@ -38,6 +38,7 @@ type User struct {
 	BanReason         string
 	Trusted           bool // the mark; read it with DB.Trusted
 	TrustedDue        *time.Time
+	MarkOptOut        bool       // the person objects to the mark
 	DeleteAt          *time.Time // the person asked to erase the account; hidden until then
 }
 
@@ -94,6 +95,7 @@ type UserSettings struct {
 	Language          *string
 	DisplayName       *string
 	AvatarConsent     *bool
+	MarkOptOut        *bool
 	AvatarKey         **string // set to update; *AvatarKey == nil clears it
 }
 
@@ -109,6 +111,9 @@ func (db *DB) UpdateUserSettings(ctx context.Context, id int64, s UserSettings) 
 	if s.DisplayName != nil {
 		updates["display_name"] = *s.DisplayName
 		updates["name_custom"] = true
+	}
+	if s.MarkOptOut != nil {
+		updates["mark_opt_out"] = *s.MarkOptOut
 	}
 	if s.AvatarConsent != nil {
 		updates["avatar_consent"] = *s.AvatarConsent

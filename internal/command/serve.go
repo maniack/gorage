@@ -77,7 +77,8 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	if err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
-	bg, err := newBackground(cfg, db, deals, rates, backups, accounts, app.NewTrustMarks(db, rules), reg, logger)
+	marks := app.NewTrustMarks(db, rules)
+	bg, err := newBackground(cfg, db, deals, rates, backups, accounts, marks, reg, logger)
 	if err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
@@ -98,7 +99,7 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	photos := app.NewPhotos(db, listings, blobs, signer, logger)
 	deps := api.Deps{Logger: logger, Metrics: api.NewMetrics(reg), Web: webui.Dist(),
 		Auth: app.NewAuth(db, authCfg), Communities: communities, Moderation: app.NewModeration(db, communities, cfg.AdminTgIDs),
-		Avatars: app.NewAvatars(db, blobs, signer, logger), FX: rates, Backups: backups, Accounts: accounts,
+		Avatars: app.NewAvatars(db, blobs, signer, logger), FX: rates, Backups: backups, Accounts: accounts, Marks: marks,
 		Guard: app.NewGuard(db, app.GuardConfig{ReadsPerMinute: cfg.ReadRate, Burst: cfg.ReadBurst, ScrapeThreshold: cfg.ScrapeThreshold}, logger), Listings: listings, Photos: photos, Conversations: app.NewConversations(db), Deals: deals,
 		Hub: bg.hub, DevSink: bg.devSink, Public: api.PublicConfig{TelegramBot: cfg.TelegramBot, Dev: cfg.Dev, Federation: backups.Enabled(),
 			AdminName: cfg.AdminName, AdminContact: cfg.AdminContact, ChatRetentionDays: days(cfg.ChatRetention), BanRetentionDays: days(cfg.BanRetention)}}

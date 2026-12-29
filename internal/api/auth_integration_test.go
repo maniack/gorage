@@ -158,6 +158,8 @@ func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
 	accounts := app.NewAccounts(db, blobs, app.Retention{Chats: 365 * 24 * time.Hour, Bans: 365 * 24 * time.Hour}, cfg.AdminTgIDs, logger)
 	accounts.SetClock(c.Now)
 	deps.Accounts = accounts
+	deps.Marks = app.NewTrustMarks(db, app.DefaultTrustRules())
+	deps.Marks.SetClock(c.Now)
 	srv.Config.Handler = NewRouter(deps)
 	srv.Start()
 	t.Cleanup(func() {

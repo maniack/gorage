@@ -17,12 +17,12 @@ type personJSON struct {
 }
 
 type trustJSON struct {
-	// The "reliable member" mark: only next to a listing, in a chat and in a
+	// The "experienced member" mark: only next to a listing, in a chat and in a
 	// deal, and never to the person themselves.
-	Reliable  bool  `json:"reliable,omitempty"`
-	Deals     int64 `json:"deals"`      // completed and confirmed by both sides
-	AutoDeals int64 `json:"auto_deals"` // completed by timeout, one side's word
-	MetDeals  int64 `json:"met_deals"`  // of deals: confirmed by the code at the hand-over
+	Experienced bool  `json:"experienced,omitempty"`
+	Deals       int64 `json:"deals"`      // completed and confirmed by both sides
+	AutoDeals   int64 `json:"auto_deals"` // completed by timeout, one side's word
+	MetDeals    int64 `json:"met_deals"`  // of deals: confirmed by the code at the hand-over
 	// Cancellations (DESIGN "Transparency"): reservations the person cancelled out of all they were party to.
 	Cancelled    int64       `json:"cancelled"`
 	Reservations int64       `json:"reservations"`
@@ -78,7 +78,7 @@ func (h *handlers) person(p store.Person, viewer int64, admin bool) personJSON {
 // partner is person for somebody the caller deals with, or may: with the mark.
 func (h *handlers) partner(p store.Person, viewer int64, admin bool) personJSON {
 	out := h.person(p, viewer, admin)
-	out.Trust.Reliable = p.Trusted && p.ID != viewer
+	out.Trust.Experienced = p.Trusted && p.ID != viewer
 	return out
 }
 

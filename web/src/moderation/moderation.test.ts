@@ -150,6 +150,20 @@ describe('moderation', () => {
     await vi.waitFor(() => expect(wrapper.find(byTestId('warning')).exists()).toBe(false))
   })
 
+  it('explains the mark to an administrator', async () => {
+    const routes = {
+      'GET /api/v1/users/5': () => [200, { id: 5, display_name: 'Clara', avatar_url: null, trust: fakeTrust(), member_since: '2026-01-01T00:00:00Z', banned: false, deals_as_seller: 0, deals_as_buyer: 0, positive: 0, negative: 0, reviews: [] }] as [number, unknown],
+      'GET /api/v1/users/5/mark': () => [200, { marked: true, opted_out: false, total: 62.5, threshold: 60, points: { deals: 70, warnings: -7.5 } }] as [number, unknown],
+    }
+    const { wrapper } = await mountAt('/users/5', routes, { admin: true })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('mark')).exists()).toBe(true))
+    const text = wrapper.find(byTestId('mark')).text()
+    expect(text).toContain('+70')
+    expect(text).toContain('−7.5')
+    expect(text).not.toContain('Bad reviews')
+    expect(wrapper.find(byTestId('mark-total')).text()).toContain('62.5')
+  })
+
   it('shows nothing about warnings to those who have no say', async () => {
     const { wrapper } = await mountAt('/users/5', {
       'GET /api/v1/users/5': () => [200, { id: 5, display_name: 'Clara', avatar_url: null, trust: fakeTrust(), member_since: '2026-01-01T00:00:00Z', banned: false, deals_as_seller: 0, deals_as_buyer: 0, positive: 0, negative: 0, reviews: [] }],

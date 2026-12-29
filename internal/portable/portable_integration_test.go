@@ -449,7 +449,7 @@ func TestExportOfUnknownCommunity(t *testing.T) {
 // notExported are columns that stay behind on purpose. A new column fails
 // this test until somebody decides whether people would miss it.
 var notExported = map[string]string{
-	"users":                 "id tg_photo_url bot_started banned_at ban_reason delete_at delete_held_until trusted trusted_due avatar_consent avatar_key", // the last two travel as the avatar
+	"users":                 "id tg_photo_url bot_started banned_at ban_reason delete_at delete_held_until trusted trusted_due mark_opt_out avatar_consent avatar_key", // the last two travel as the avatar
 	"communities":           "id term lead lead_by_owner moved_to moved_at",
 	"memberships":           "community_id invite_uid", // invites are not copied
 	"listings":              "id search visibility",

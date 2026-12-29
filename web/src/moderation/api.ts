@@ -1,5 +1,5 @@
 import type { ApiClient } from '../api/client'
-import type { DeletionRequest, Journal, Report, WaitingDeletion, Warnings } from '../api/types'
+import type { DeletionRequest, Journal, Mark, Report, WaitingDeletion, Warnings } from '../api/types'
 
 export type ModAction = 'hide_listing' | 'warn_user' | 'suspend_user' | 'dismiss'
 
@@ -20,6 +20,7 @@ export function moderationApi(api: ApiClient) {
     warnings: (userId: number) => api.get<Warnings>(`/users/${userId}/warnings`),
     warn: (userId: number, communityId: number | null, reason: string) => api.post<void>(`/users/${userId}/warnings`, { reason, ...(communityId ? { community_id: communityId } : {}) }),
     withdrawWarning: (id: number) => api.delete<void>(`/warnings/${id}`),
+    mark: (userId: number) => api.get<Mark>(`/users/${userId}/mark`),
     unban: (userId: number) => api.delete<void>(`/users/${userId}/ban`),
   }
 }

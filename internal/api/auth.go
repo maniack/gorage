@@ -107,6 +107,7 @@ type userJSON struct {
 	HasTelegramPhoto  bool       `json:"has_telegram_photo"`
 	PreferredCurrency *string    `json:"preferred_currency"`
 	Language          string     `json:"language"`
+	MarkOptOut        bool       `json:"mark_opt_out"` // says nothing about whether there was a mark
 	BotStarted        bool       `json:"bot_started"`
 	IsAdmin           bool       `json:"is_admin"`
 	CreatedAt         time.Time  `json:"created_at"`
@@ -139,7 +140,7 @@ func (h *handlers) meJSON(p app.Principal) userJSON {
 		Banned: ban,
 		ID:     u.ID, TgID: u.TgID, TgUsername: u.TgUsername, DisplayName: u.DisplayName, NameCustom: u.NameCustom,
 		AvatarURL: avatar, AvatarConsent: u.AvatarConsent, HasTelegramPhoto: app.HasTelegramPhoto(u),
-		PreferredCurrency: trimCurrency(u.PreferredCurrency), Language: u.Language, BotStarted: u.BotStarted,
+		PreferredCurrency: trimCurrency(u.PreferredCurrency), Language: u.Language, BotStarted: u.BotStarted, MarkOptOut: u.MarkOptOut,
 		IsAdmin: p.IsAdmin, CreatedAt: u.CreatedAt.UTC(), DeleteAt: u.DeleteAt, DeleteHeldUntil: utcPtr(u.DeleteHeldUntil),
 	}
 }
@@ -256,13 +257,14 @@ func (h *handlers) getMe(w http.ResponseWriter, r *http.Request) {
 	h.respondMe(w, r, principal(r.Context()).User, nil)
 }
 
-// PATCH /me: {"preferred_currency"?, "language"?, "display_name"?, "avatar_consent"?}
+// PATCH /me: {"preferred_currency"?, "language"?, "display_name"?, "avatar_consent"?, "mark_opt_out"?}
 func (h *handlers) patchMe(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		PreferredCurrency *string `json:"preferred_currency"`
 		Language          *string `json:"language"`
 		DisplayName       *string `json:"display_name"`
 		AvatarConsent     *bool   `json:"avatar_consent"`
+		MarkOptOut        *bool   `json:"mark_opt_out"`
 	}
 	if !decodeJSON(w, r, &body) {
 		return
@@ -272,6 +274,7 @@ func (h *handlers) patchMe(w http.ResponseWriter, r *http.Request) {
 		PreferredCurrency: body.PreferredCurrency,
 		Language:          body.Language,
 		DisplayName:       body.DisplayName,
+		MarkOptOut:        body.MarkOptOut,
 	})
 	if err == nil && body.AvatarConsent != nil && h.avatars != nil {
 		var u store.User

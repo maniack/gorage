@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -43,7 +44,7 @@ func ParseTrustWeights(r *store.TrustRules, list string) error {
 	return nil
 }
 
-// TrustMarks keeps the "reliable member" marks up to date.
+// TrustMarks keeps the "experienced member" marks up to date.
 type TrustMarks struct {
 	db    *store.DB
 	rules store.TrustRules
@@ -60,4 +61,17 @@ func (s *TrustMarks) SetClock(now func() time.Time) { s.now = now }
 // Update recomputes the marks; a job.
 func (s *TrustMarks) Update(ctx context.Context) error {
 	return s.db.UpdateTrustMarks(ctx, s.rules, s.now())
+}
+
+// Explain gives an instance admin the mark of somebody else, with the points
+// behind it and the threshold, to answer their questions.
+func (s *TrustMarks) Explain(ctx context.Context, p Principal, userID int64) (store.TrustScore, float64, error) {
+	if !p.IsAdmin || p.User.ID == userID {
+		return store.TrustScore{}, 0, ErrForbidden
+	}
+	score, err := s.db.TrustScoreOf(ctx, userID, s.rules, s.now())
+	if errors.Is(err, store.ErrNotFound) {
+		return score, 0, ErrNotFound
+	}
+	return score, s.rules.Threshold, err
 }

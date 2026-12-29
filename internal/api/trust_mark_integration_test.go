@@ -32,7 +32,7 @@ func (m *market) marks() *app.TrustMarks {
 func (m *market) settle() {
 	m.t.Helper()
 	s := m.marks()
-	for range 11 {
+	for range 26 { // two weeks as a newcomer, then the delay
 		if err := s.Update(m.t.Context()); err != nil {
 			m.t.Fatal(err)
 		}
@@ -55,7 +55,7 @@ func (m *market) marked(tg int64) bool {
 // strangers removes the invitations, so that everybody counts for everybody.
 func strangers(m *market) { m.sql(`UPDATE memberships SET invited_by = NULL`) }
 
-func reliable(t *testing.T) *market {
+func experienced(t *testing.T) *market {
 	m := newMarket(t)
 	strangers(m)
 	for _, tg := range []int64{tgAnna, tgClara, tgEmma, tgDmitry} {
@@ -68,7 +68,7 @@ func reliable(t *testing.T) *market {
 	return m
 }
 
-func TestReliableMark(t *testing.T) {
+func TestExperiencedMark(t *testing.T) {
 	t.Run("buyers earn it, too", func(t *testing.T) {
 		m := newMarket(t)
 		strangers(m)
@@ -121,7 +121,7 @@ func TestReliableMark(t *testing.T) {
 		}
 	})
 	t.Run("a ban and a suspension take it at once, and for good", func(t *testing.T) {
-		m := reliable(t)
+		m := experienced(t)
 		m.expect(m.setMember(tgAnna, tgBoris, `{"status":"suspended","reason":"rude"}`, false), 200)
 		if m.marked(tgBoris) {
 			t.Error("a suspended member has the mark")
@@ -140,7 +140,7 @@ func TestReliableMark(t *testing.T) {
 		}
 	})
 	t.Run("warnings take it, and fade", func(t *testing.T) {
-		m := reliable(t)
+		m := experienced(t)
 		for range 3 {
 			m.expect(m.do("POST", fmt.Sprintf("/users/%d/warnings", m.uid[tgBoris]), m.tok[tgAnna], map[string]any{"community_id": m.maple, "reason": "late again"}), 204)
 		}
@@ -156,8 +156,8 @@ func TestReliableMark(t *testing.T) {
 	})
 }
 
-func TestReliableMarkIsShownToPartnersOnly(t *testing.T) {
-	m := reliable(t)
+func TestExperiencedMarkIsShownToPartnersOnly(t *testing.T) {
+	m := experienced(t)
 	l := m.create(tgBoris, map[string]any{"title": "Lamp"})
 	conv := m.start(tgClara, l.ID, map[string]any{"body": "hi"})
 	var d deal
@@ -165,7 +165,7 @@ func TestReliableMarkIsShownToPartnersOnly(t *testing.T) {
 	m.expect(m.do("POST", fmt.Sprintf("/users/%d/warnings", m.uid[tgBoris]), m.tok[tgAnna], map[string]any{"reason": "x"}), 204)
 	shown := func(tg int64, path string) bool {
 		t.Helper()
-		return strings.Contains(string(m.expect(m.do("GET", path, m.tok[tg], nil), 200).body), `reliable":true`)
+		return strings.Contains(string(m.expect(m.do("GET", path, m.tok[tg], nil), 200).body), `experienced":true`)
 	}
 	for _, path := range []string{fmt.Sprintf("/listings/%d", l.ID), "/listings", fmt.Sprintf("/conversations/%d", conv), fmt.Sprintf("/deals/%d", d.ID)} {
 		if !shown(tgClara, path) {
@@ -268,5 +268,59 @@ func TestReportEndsWithAWarning(t *testing.T) {
 	}
 	if n := m.count(`reports WHERE status = 'actioned'`); n != 1 {
 		t.Error("the report is still open")
+	}
+}
+
+func TestMarkCanBeSwitchedOffAndExplained(t *testing.T) {
+	m := experienced(t)
+	type view struct {
+		Marked   bool
+		OptedOut bool `json:"opted_out"`
+		Total    float64
+		Points   map[string]float64
+	}
+	path := fmt.Sprintf("/users/%d/mark", m.uid[tgBoris])
+	explain := func() (v view) {
+		t.Helper()
+		m.expect(m.do("GET", path, m.tok[tgAnna], nil), 200).decode(t, &v)
+		return v
+	}
+	m.expect(m.do("GET", path, "", nil), 401)
+	for _, tg := range []int64{tgClara, tgBoris} { // not even the person themselves
+		m.expect(m.do("GET", path, m.tok[tg], nil), 403)
+	}
+	m.expect(m.do("GET", fmt.Sprintf("/users/%d/mark", m.uid[tgAnna]), m.tok[tgAnna], nil), 403) // an admin about themselves
+	m.expect(m.do("GET", "/users/999999/mark", m.tok[tgAnna], nil), 404)
+
+	m.expect(m.do("POST", fmt.Sprintf("/users/%d/warnings", m.uid[tgBoris]), m.tok[tgAnna], map[string]any{"reason": "late"}), 204)
+	v := explain()
+	sum := 0.0
+	for _, p := range v.Points {
+		sum += p
+	}
+	if !v.Marked || v.Points["deals"] != 40 || v.Points["met"] != 20 || v.Points["good_reviews"] != 20 || v.Points["warnings"] < -15 || v.Points["warnings"] > -13 || // it fades
+		sum-v.Total > 0.3 || v.Total-sum > 0.3 {
+		t.Errorf("explained as %+v (sum %v)", v, sum)
+	}
+
+	l := m.create(tgBoris, map[string]any{"title": "Lamp"})
+	shown := func() bool {
+		t.Helper()
+		return strings.Contains(string(m.expect(m.do("GET", fmt.Sprintf("/listings/%d", l.ID), m.tok[tgClara], nil), 200).body), `experienced":true`)
+	}
+	if !shown() {
+		t.Fatal("no mark to switch off")
+	}
+	m.expect(m.do("PATCH", "/me", m.tok[tgBoris], `{"mark_opt_out":true}`), 200)
+	if shown() {
+		t.Error("the mark is still shown after the objection")
+	}
+	if v := explain(); !v.OptedOut || v.Marked || len(v.Points) != 0 || v.Total != 0 {
+		t.Errorf("still calculated: %+v", v)
+	}
+	m.settle()
+	m.expect(m.do("PATCH", "/me", m.tok[tgBoris], `{"mark_opt_out":false}`), 200)
+	if shown() {
+		t.Error("the mark came back at once: switching it would reveal it")
 	}
 }

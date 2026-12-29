@@ -253,12 +253,12 @@ describe('chat', () => {
     expect(wrapper.find(byTestId('composer')).exists()).toBe(false)
   })
 
-  it('shows the mark of a reliable partner', async () => {
+  it('shows the mark of an experienced partner', async () => {
     const { wrapper } = await mountAt('/conversations/3', {
-      'GET /api/v1/conversations/3': () => [200, conv({ counterpart: { id: 1, display_name: 'Anna', avatar_url: null, trust: fakeTrust({ reliable: true }) } })],
+      'GET /api/v1/conversations/3': () => [200, conv({ counterpart: { id: 1, display_name: 'Anna', avatar_url: null, trust: fakeTrust({ experienced: true }) } })],
       'GET /api/v1/conversations/3/messages': () => [200, { messages: [], next_cursor: null }],
     })
-    await vi.waitFor(() => expect(wrapper.find(byTestId('reliable')).exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find(byTestId('experienced')).exists()).toBe(true))
   })
 
   it('shows the unread count in the navigation', async () => {

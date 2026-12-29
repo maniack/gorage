@@ -5,16 +5,31 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import { useAuthStore } from '../stores/auth'
+import { useUiStore } from '../stores/ui'
 import ExportButton from './ExportButton.vue'
 
 const DELAYS = [7, 14, 30]
 const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
+const ui = useUiStore()
 const asking = ref(false)
 const busy = ref(false)
 const days = ref(DELAYS[1]!)
 const refusal = ref('')
+
+const savingMark = ref(false)
+async function setMark(on: boolean | null) {
+  savingMark.value = true
+  try {
+    await auth.updateMe({ mark_opt_out: !on })
+    ui.notify(t('settings.saved'))
+  } catch {
+    ui.notify(t('errors.generic'), 'error')
+  } finally {
+    savingMark.value = false
+  }
+}
 
 function ask() {
   refusal.value = ''
@@ -43,6 +58,19 @@ async function remove() {
         {{ $t('settings.dataText') }}
         <router-link :to="{ name: 'privacy' }">{{ $t('nav.privacy') }}</router-link>
       </div>
+      <v-switch
+        :model-value="!auth.me?.mark_opt_out"
+        :label="$t('settings.mark')"
+        :hint="$t('settings.markHint')"
+        persistent-hint
+        :loading="savingMark"
+        color="primary"
+        density="comfortable"
+        inset
+        class="mb-4"
+        data-testid="mark-switch"
+        @update:model-value="setMark"
+      />
       <div class="d-flex flex-wrap ga-2">
         <ExportButton />
         <v-btn color="error" variant="text" :prepend-icon="mdiAccountRemoveOutline" data-testid="delete-account" @click="ask">{{ $t('settings.deleteAccount') }}</v-btn>

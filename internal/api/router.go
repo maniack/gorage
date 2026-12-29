@@ -33,6 +33,7 @@ type Deps struct {
 	FX            *app.FX
 	Backups       *app.Backups
 	Accounts      *app.Accounts
+	Marks         *app.TrustMarks
 	Guard         *app.Guard      // nil: no rate limits on reads
 	Hub           *events.Hub     // nil: no /events
 	DevSink       *notify.DevSink // non-nil only with --dev
@@ -68,6 +69,7 @@ type handlers struct {
 	fx            *app.FX
 	backups       *app.Backups
 	accounts      *app.Accounts
+	marks         *app.TrustMarks
 	guard         *app.Guard
 	hub           *events.Hub
 	devSink       *notify.DevSink
@@ -97,7 +99,7 @@ func NewRouter(deps Deps) http.Handler {
 		public := deps.Public
 		r.Get("/config", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, r, http.StatusOK, public) })
 		if deps.Auth != nil {
-			mountAPI(r, &handlers{logger: deps.Logger, auth: deps.Auth, communities: deps.Communities, listings: deps.Listings, photos: deps.Photos, conversations: deps.Conversations, deals: deps.Deals, moderation: deps.Moderation, avatars: deps.Avatars, fx: deps.FX, backups: deps.Backups, accounts: deps.Accounts, guard: deps.Guard,
+			mountAPI(r, &handlers{logger: deps.Logger, auth: deps.Auth, communities: deps.Communities, listings: deps.Listings, photos: deps.Photos, conversations: deps.Conversations, deals: deps.Deals, moderation: deps.Moderation, avatars: deps.Avatars, fx: deps.FX, backups: deps.Backups, accounts: deps.Accounts, marks: deps.Marks, guard: deps.Guard,
 				hub: deps.Hub, devSink: deps.DevSink})
 		}
 	})
@@ -222,6 +224,9 @@ func mountAPI(r chi.Router, h *handlers) {
 		r.Put("/users/{id}/ban", h.ban(true))
 		r.With(h.readLimit).Get("/users/{id}/warnings", h.listWarnings)
 		r.Post("/users/{id}/warnings", h.warn)
+		if h.marks != nil {
+			r.Get("/users/{id}/mark", h.explainMark)
+		}
 		r.Delete("/warnings/{id}", h.withdrawWarning)
 		r.Delete("/users/{id}/ban", h.ban(false))
 		r.Get("/deletion-requests", h.listDeletionRequests)

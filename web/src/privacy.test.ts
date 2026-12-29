@@ -70,7 +70,7 @@ describe('identity privacy', () => {
     const cards = wrapper.findAll(byTestId('listing-card')).map((c) => c.text())
     expect(cards[0]).toContain('Anna K.')
     expect(cards[1]).toContain('5 deals')
-    expect(cards[2]).toContain('New member')
+    expect(cards[2]).toContain('Joined recently')
   })
 
   it('warns about risky patterns in the counterpart’s messages', async () => {

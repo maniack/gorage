@@ -63,9 +63,11 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 - The administrator's name and contact are server settings, shown on `/privacy`.
 - **Backups:** everybody in the member list is told when a backup server is connected (those who are not active only once), and newcomers before they join. Whoever objects can delete the account.
 
-**Reliable members (owner's decision).** A daily job scores everybody (`internal/store/trust_mark.go`) and marks those above a threshold. The weights and the threshold are server settings and are not published; the policy says what counts.
+**Experienced members (owner's decision).** A daily job scores everybody (`internal/store/trust_mark.go`) and marks those above a threshold. The weights and the threshold are server settings and are not published; the policy says what counts.
 - Per different partner, not per deal; people related by an invitation do not count for each other. Penalties lose half of their weight in 180 days.
+- Nobody has the mark in the first 14 days, while they are marked as having joined recently.
 - A change of the mark waits 3–9 random days, so that nobody can tell which deed caused it. A ban or a suspension takes it away at once; it has to be earned anew.
+- A member can switch the mark off; it goes at once and nothing is calculated. An instance admin sees the points of others by reason (`GET /users/{id}/mark`), to answer when asked: the person has a right to that.
 - Shown only next to a listing, in a chat and in a deal, never to its holder. It gives no privileges, or it would become a decision about people that must be explained in full.
 - **Warnings** by moderators (or an instance admin, for the whole server) block nothing and only count against the score. They need a reason, go to the person and the journal, and can be taken back.
 
@@ -242,6 +244,7 @@ PUT    /users/{id}/ban                 instance admin: global ban {reason, requi
 GET    /users/{id}/warnings            one's own; moderators: of their communities; admins: all
 POST   /users/{id}/warnings            {reason, community_id?}; without a community: admins only
 DELETE /warnings/{id}                  takes a warning back
+GET    /users/{id}/mark                instance admin, about others: the mark and the points behind it
 
 GET    /events                         SSE: new messages, deal and listing status changes
 GET    /dev/notifications              dev mode only: what the bot would have sent

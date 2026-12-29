@@ -19,7 +19,7 @@ What we store, who sees it, and how trust and transparency work.
 - Listings: text, photos, price, the dates of creation and first publication, earlier prices.
 - About each photo: a fingerprint of the picture to find copies, and the camera model and the time it was taken if the file had them. We neither read nor store where it was taken.
 - Chats: messages, price offers, and when they were read or accepted.
-- Deals, reviews, favourites, waitlists, reports, and warnings, the reason of a ban and a request for deletion if there were any. Also whether you have the “Reliable member” mark.
+- Deals, reviews, favourites, waitlists, reports, and warnings, the reason of a ban and a request for deletion if there were any. Also whether you have the “Experienced member” mark.
 - What you wrote to the bot and the notifications it sent you, for a short time.
 - Sign-in sessions: not the key itself, only its fingerprint.
 - In your browser: the sign-in key, language, theme and dismissed hints.
@@ -60,6 +60,8 @@ The table is about what the app shows. The server's administrator can also look 
 | Earlier prices | Everyone who sees the listing. Prices that only a draft had are not shown |
 | Name and photo | You; the moderators and the owner of your community; whoever invited you and the people you invited; the other side of a reservation or a completed deal. The server's administrator sees the name too |
 | Trust card | Everyone who sees your listing, chats with you or shares a community with you |
+| “Experienced member” mark | Those who view your listing, chat with you or have a deal with you. Only the server's administrator sees the calculation |
+| Warnings | You, the moderators of the community where it was given, and the server's administrator |
 | Reviews about you | Members of communities you share, and the server's administrator; the author's name is hidden by the same rules |
 | Telegram contact | The other side, while the deal is reserved or completed |
 | Chats | Only you and the other person |
@@ -88,11 +90,11 @@ It helps you decide whether to deal with a person without revealing who they are
 - Completed deals: only those both sides confirmed. Deals closed automatically are shown separately, and so are those confirmed by a code in person.
 - The share of positive reviews. A review is possible only after a deal.
 - How many reservations were cancelled because of this person, and out of how many. Usually these are the ones they cancelled themselves. If a seller raised the price above the agreed one and the buyer refused, the cancellation counts as the seller's.
-- Since when they have been in a community you share. They are marked as a newcomer while the account is younger than 14 days.
+- Since when they have been in a community you share. It says “Joined recently” while the account is younger than 14 days.
 - Who vouched for them: the deals and rating of whoever invited them, without a name.
 - Whom they brought in: how many people, with how many deals and violations. Violations are bans, suspensions and hidden listings.
 
-### The “Reliable member” mark
+### The “Experienced member” mark
 
 This is an automatically calculated measure of trust. It serves only transparency and trust between members, and does not judge anybody's personality or character. Sellers and buyers with a good record alike get the mark. The server considers:
 
@@ -101,13 +103,13 @@ This is an automatically calculated measure of trust. It serves only transparenc
 - time on the server, and how the people they invited behave;
 - cancellations, warnings and hidden listings: they lower the score, but less and less with time.
 
-Deals and reviews between somebody and the person who invited them do not count. Suspended and banned people lose the mark at once.
+Deals and reviews between somebody and the person who invited them do not count. Nobody has the mark in the first 14 days. Suspended and banned people lose it at once.
 
 The mark is shown only in listings, in deals and in the chats about them, to the other side. We do not show it to the member themselves, and do not disclose the exact calculation, so that nobody can game it.
 
 The mark gives no advantages, neither on the server nor in communities: everybody has the same possibilities. **Having no mark does not mean that a member is bad.** They may have joined recently, for example, or bought and sold little so far.
 
-You can ask the server's administrator whether you have the mark, and object to it.
+If you do not want such a mark, switch it off in the settings. It is then neither calculated nor shown. You can ask the server's administrator whether you have it and what it consists of: they see the calculation and must answer.
 
 ## Invitations and vouching
 
@@ -115,7 +117,7 @@ The only way into a community is an invitation, and the server remembers who bro
 
 - A moderator can suspend a member together with everyone they brought in, or everyone who came by one link.
 - The owner can limit the number of invitations. The limit grows with positive reviews, and drops to zero for a while if somebody you invited is suspended or banned on the server.
-- The owner can have moderators approve newcomers.
+- The owner can have moderators approve new members.
 
 ## What helps in a deal
 
@@ -156,7 +158,7 @@ A community may have backup servers in case the main one fails. To recognise peo
 
 ## What leaves the server
 
-- Telegram: sign-in and the bot's notifications. These may contain a listing's title, an offered price, the beginning of a message and, after a reservation, the name and contact of the other side. Moderators receive the names of newcomers and of people who were reported.
+- Telegram: sign-in and the bot's notifications. These may contain a listing's title, an offered price, the beginning of a message and, after a reservation, the name and contact of the other side. Moderators receive the names of new members and of people who were reported.
 - Your browser loads the sign-in script from Telegram's site, so Telegram sees your IP address and may set its own cookies.
 - The server fetches exchange rates itself. Nothing about you is sent.
 - Backup servers: only what is described above.
@@ -172,7 +174,7 @@ A community may have backup servers in case the main one fails. To recognise peo
 - Chats: a year after the listing was closed and the last message, unless the server sets another period. While the listing is open, its chats are kept.
 - The mark of a suspension or a ban after the account is deleted: a year, unless the server sets another period.
 - Listings, their photos and earlier prices: until you delete them. How long to keep them is up to you.
-- Profile and reports: while the account exists.
+- Profile, reports, warnings and the “Experienced member” mark: while the account exists. A warning that was taken back no longer counts.
 - Deals, reviews about others and the journal: while the server runs. After an account is deleted, deals and reviews stay without the name.
 
 This server's periods are at the top of the page.
@@ -183,12 +185,13 @@ This server's periods are at the top of the page.
 - Choose which communities see a listing, archive it or delete it.
 - Download an archive of your data in the settings.
 - Delete your account in the settings.
+- Switch the “Experienced member” mark off.
 - Allow or forbid a backup server to read your data.
 - Sign out: the session on this device stops working at once.
 
 Deleting a listing erases its description, photos, earlier prices and chats. If it had a deal, the record of it and the title stay: the other side needs them. After a completed deal the chat with the buyer stays too. The title also stays if moderators hid the listing. A reserved listing, or one with an unresolved report, cannot be deleted. A report can put the deletion of the whole account off, but not prevent it.
 
-The archive does not include other people's reports about you or the “Reliable member” mark: ask the server's administrator about them.
+The archive does not include other people's reports about you or the “Experienced member” mark: ask the server's administrator about them.
 
 ## Deleting your account
 
@@ -215,10 +218,10 @@ Your data leaves backup servers with the next copy, and old versions 7 days late
 ## Legal bases
 
 - **To make the service work** (contract, Art. 6(1)(b) GDPR): profile, listings, chats, deals, notifications.
-- **A legitimate interest** in safety and trust (Art. 6(1)(f)): the trust card, the “Reliable member” mark, invitations, moderation and the journal, photo checks, marks of suspended and banned people, the member list and the encrypted copies on a backup server.
+- **A legitimate interest** in safety and trust (Art. 6(1)(f)): the trust card, the “Experienced member” mark, invitations, moderation and the journal, photo checks, marks of suspended and banned people, the member list and the encrypted copies on a backup server.
 - **Your consent** (Art. 6(1)(a)): showing your photo, and a backup server reading your data. You can withdraw it at any time.
 
-The program takes no decisions that seriously affect you: people suspend, ban and hide. By itself it only limits the number of invitations and views, and sets the “Reliable member” mark.
+The program takes no decisions that seriously affect you: people suspend, ban and hide. By itself it only limits the number of invitations and views, and sets the “Experienced member” mark.
 
 ## Your rights
 

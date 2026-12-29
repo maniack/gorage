@@ -128,6 +128,15 @@ describe('deleting the account', () => {
     expect(asked.at(-1)).toEqual({ days: 30 })
   })
 
+  it('lets a member switch the mark off, without saying whether there is one', async () => {
+    const sent: unknown[] = []
+    const { wrapper } = await mountAt('/settings', true, { 'PATCH /api/v1/me': ({ body }) => (sent.push(body), [200, me({ mark_opt_out: true })]) })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('mark-switch')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('my-data')).text()).toContain('We do not show whether you have it')
+    await wrapper.find(`${byTestId('mark-switch')} input`).setValue(false)
+    await vi.waitFor(() => expect(sent).toEqual([{ mark_opt_out: true }]))
+  })
+
   it('shows only the way back while the account waits', async () => {
     const { wrapper, router } = await mountAt('/conversations', true, { 'GET /api/v1/me': () => [200, closing], 'DELETE /api/v1/me/deletion': () => [200, me()] })
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('closing'))

@@ -27,12 +27,12 @@ const photoFile = `'photos/' || p.listing_id || '/' || (p.position + 1) || '.jpg
 // counterpartName: only the sides of a reserved or completed deal know each other.
 const counterpartName = `CASE WHEN d.status IN ('reserved', 'completed') THEN o.display_name END`
 
-// personalSections: $1 is the person. The "reliable member" mark is left out:
+// personalSections: $1 is the person. The "experienced member" mark is left out:
 // its holder is not to see it in the app, and the policy says whom to ask. TestExportCoversEveryTable fails when a
 // new table refers to people and is missing here.
 var personalSections = map[string]string{
 	"profile": `SELECT id, tg_id, tg_username, display_name, name_custom, tg_photo_url, avatar_consent, preferred_currency, language, bot_started,
-		created_at, banned_at, ban_reason, delete_at, delete_held_until FROM users WHERE id = $1`,
+		created_at, banned_at, ban_reason, delete_at, delete_held_until, mark_opt_out AS no_mark_wanted FROM users WHERE id = $1`,
 	"sessions": `SELECT created_at, last_seen_at, expires_at FROM sessions WHERE user_id = $1 ORDER BY id`,
 	"memberships": `SELECT c.title AS community, m.role, m.status, m.joined_at, m.suspended_at, m.invite_uid AS invite, i.display_name AS invited_by
 		FROM memberships m JOIN communities c ON c.id = m.community_id LEFT JOIN users i ON i.id = m.invited_by WHERE m.user_id = $1 ORDER BY m.joined_at`,
