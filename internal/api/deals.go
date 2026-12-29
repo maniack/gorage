@@ -31,7 +31,12 @@ type dealJSON struct {
 	Currency    *string    `json:"currency"`
 	// What both had accepted in the chat; only if the seller reserved at another price.
 	AcceptedPrice *string `json:"accepted_price,omitempty"`
-	Role          string  `json:"role"`
+	// The most the buyer had consented to; only if the seller reserved above it.
+	ConsentPrice *string `json:"consent_price,omitempty"`
+	// Until then the buyer can cancel, and it counts as the seller's cancellation.
+	FreeCancelUntil   *time.Time `json:"free_cancel_until,omitempty"`
+	CancelledForPrice bool       `json:"cancelled_for_price,omitempty"`
+	Role              string     `json:"role"`
 	// Two-sided confirmation (DESIGN §3 step 6).
 	SellerConfirmedAt *time.Time `json:"seller_confirmed_at"`
 	BuyerConfirmedAt  *time.Time `json:"buyer_confirmed_at"`
@@ -65,6 +70,10 @@ func (h *handlers) dealJSON(r *http.Request, v app.DealView, viewer int64) (deal
 	out.CancelledByMe = d.CancelledBy != nil && *d.CancelledBy == viewer
 	priced := toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: d.AgreedPrice, Currency: d.Currency}}, viewer)
 	out.AgreedPrice, out.Currency = priced.PriceAmount, priced.Currency
+	out.FreeCancelUntil, out.CancelledForPrice = utcPtr(v.FreeCancelUntil), d.CancelledForPrice
+	if d.PriceRaised() {
+		out.ConsentPrice = toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: d.ConsentPrice, Currency: d.Currency}}, viewer).PriceAmount
+	}
 	if d.PriceChanged() {
 		out.AcceptedPrice = toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: d.AcceptedPrice, Currency: d.Currency}}, viewer).PriceAmount
 	}

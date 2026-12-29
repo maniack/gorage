@@ -16,13 +16,13 @@
 {{define "offer_accepted"}}<b>{{if eq .From "seller"}}The seller{{else}}The buyer{{end}}</b> agreed to <b>{{.Amount}}</b> for «{{.Listing}}».{{end}}
 {{define "offer_accepted.button"}}Open the chat{{end}}
 
-{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> reserved «{{.Listing}}» for you. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{with index . "Price"}} Price: <b>{{.}}</b>.{{end}}{{with index . "PriceBefore"}} ⚠️ In the chat you agreed on <b>{{.}}</b>. If the new price does not suit you, cancel the reservation.{{end}}{{end}}
+{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> reserved «{{.Listing}}» for you. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{with index . "Price"}} Price: <b>{{.}}</b>.{{end}}{{with index . "PriceBefore"}} ⚠️ In the chat you agreed on <b>{{.}}</b>. If the new price does not suit you, cancel the reservation.{{end}}{{with index . "PriceAsked"}} ⚠️ That is more than the <b>{{.}}</b> you were asked for. If it does not suit you, cancel the reservation.{{end}}{{with index . "FreeUntil"}} Until {{.}} this will not count against you.{{end}}{{end}}
 {{define "deal_reserved_buyer.button"}}Open in the app{{end}}
 
 {{define "deal_reserved_seller"}}You reserved «{{.Listing}}» for <b>{{.Counterpart}}</b>. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
 {{define "deal_reserved_seller.button"}}Open in the app{{end}}
 
-{{define "deal_cancelled"}}The reservation of «{{.Listing}}» was cancelled by <b>{{.Counterpart}}</b>.{{end}}
+{{define "deal_cancelled"}}The reservation of «{{.Listing}}» was cancelled by <b>{{.Counterpart}}</b>.{{if index . "ForPrice"}} The price was higher than what the buyer had agreed to, so this counts as your cancellation.{{end}}{{end}}
 {{define "deal_cancelled.button"}}Open the deal{{end}}
 
 {{define "listing_available"}}«{{.Listing}}» is available again.{{end}}
@@ -64,7 +64,7 @@
 {{define "ownership_declined"}}<b>{{.Member}}</b> declined to become the owner of <b>{{.Community}}</b>. You remain the owner.{{end}}
 {{define "ownership_declined.button"}}Open the community{{end}}
 
-{{define "account_closing"}}Your account will be deleted on <b>{{.Date}}</b>. Until then others do not see it, and you can still change your mind.{{end}}
+{{define "account_closing"}}Your account will be deleted on <b>{{.Date}}</b>. Until then others do not see it, and you can still change your mind.{{with index . "Latest"}} ⚠️ There are unresolved reports about you. If moderators have not looked at them by then, the deletion is put off until they do, but not beyond <b>{{.}}</b>.{{end}}{{end}}
 {{define "account_closing.button"}}Open the app{{end}}
 
 {{define "backup_notice"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. It gets the member list, and you are in it: your Telegram id, your role and who invited you. If you do not want that, delete your account in the settings; it will be removed there too.{{end}}
@@ -78,3 +78,9 @@
 
 {{define "deletion_request"}}<b>{{.Member}}</b>, who is banned on the server, asks to delete their account and data. Check whether the traces are still needed, and answer within a month.{{end}}
 {{define "deletion_request.button"}}Look{{end}}
+
+{{define "account_held"}}The deletion of your account is put off: moderators have not yet looked at a report about you. Your data will be erased as soon as they have, and by <b>{{.Date}}</b> at the latest. Others still do not see your account.{{end}}
+{{define "account_held.button"}}Open the app{{end}}
+
+{{define "reported_leaves"}}⚠️ <b>{{.Member}}</b> is deleting their account, and there are unresolved reports about them in <b>{{.Community}}</b>: {{.Count}}. {{if .Held}}The deletion is put off until you resolve them, but only until {{.Date}}. After that the data and the reports will be gone.{{else}}The data is to be erased on {{.Date}}. Please look at the reports before that.{{end}}{{end}}
+{{define "reported_leaves.button"}}Look at the reports{{end}}

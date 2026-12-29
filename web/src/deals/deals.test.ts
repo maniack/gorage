@@ -117,7 +117,23 @@ describe('deals', () => {
     const input = document.querySelector(`${byTestId('reserve-price')} input`) as HTMLInputElement
     input.value = '4000'
     input.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('it counts as your cancellation'))
+    input.value = '3700'
+    input.dispatchEvent(new Event('input'))
     await vi.waitFor(() => expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('the buyer will be warned'))
+  })
+
+  it('says whose cancellation it will be when the price was raised', async () => {
+    const raised = { consent_price: '3500.00', free_cancel_until: '2026-12-23T10:00:00Z' }
+    const buyer = await mountAt('/deals/9', { 'GET /api/v1/deals/9': () => [200, deal({ role: 'buyer', ...raised })] })
+    await vi.waitFor(() => expect(buyer.wrapper.find(byTestId('deal-price-changed')).text()).toContain('Until Dec 23, 2026 a cancellation will not count against you'))
+    await buyer.wrapper.find(byTestId('deal-cancel')).trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('It does not count against you')
+    buyer.wrapper.unmount()
+    document.body.innerHTML = ''
+    const seller = await mountAt('/deals/9', { 'GET /api/v1/deals/9': () => [200, deal({ status: 'cancelled', cancelled_for_price: true })] })
+    await vi.waitFor(() => expect(seller.wrapper.find(byTestId('deal-cancelled-by')).text()).toContain('It counts as yours'))
   })
 
   it('warns the buyer that the price is not the agreed one', async () => {

@@ -45,8 +45,10 @@ const (
 	DeletionRequest = "deletion_request" // to the instance admins: a banned person asks to be erased
 	AccountClosing  = "account_closing"  // to the person who asked to delete the account
 
-	BackupNotice = "backup_notice" // to those who are in the member list but not active
-	BackupAsk    = "backup_ask"    // to a member: may the backup server read their data
+	AccountHeld    = "account_held"    // to them: an unresolved report puts it off
+	ReportedLeaves = "reported_leaves" // to moderators and instance admins
+	BackupNotice   = "backup_notice"   // to those who are in the member list but not active
+	BackupAsk      = "backup_ask"      // to a member: may the backup server read their data
 )
 
 // Spec describes a template: its sample data (used by tests to render every
@@ -108,6 +110,16 @@ var Specs = map[string]Spec{
 	AccountClosing: {
 		Sample: func() map[string]any { return map[string]any{"Date": "2026-12-31"} },
 		Path:   func(map[string]any) string { return "/" },
+	},
+	AccountHeld: {
+		Sample: func() map[string]any { return map[string]any{"Date": "2027-01-30"} },
+		Path:   func(map[string]any) string { return "/" },
+	},
+	ReportedLeaves: {
+		Sample: func() map[string]any {
+			return map[string]any{"Member": "Fyodor", "Community": "Maple House", "CommunityID": 7, "Count": 2, "Date": "2026-12-31", "Held": true}
+		},
+		Path: func(d map[string]any) string { return fmt.Sprintf("/communities/%v?tab=moderation", d["CommunityID"]) },
 	},
 	BackupNotice: {
 		Sample: func() map[string]any { return map[string]any{"Community": "Old Friends", "Server": "Bob's server"} },

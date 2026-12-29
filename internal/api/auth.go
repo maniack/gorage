@@ -110,8 +110,10 @@ type userJSON struct {
 	BotStarted        bool       `json:"bot_started"`
 	IsAdmin           bool       `json:"is_admin"`
 	CreatedAt         time.Time  `json:"created_at"`
-	DeleteAt          *time.Time `json:"delete_at,omitempty"` // the account waits to be erased
-	Banned            *banJSON   `json:"banned,omitempty"`    // only the account itself can be used
+	DeleteAt          *time.Time `json:"delete_at,omitempty"`         // the account waits to be erased
+	DeleteHeldUntil   *time.Time `json:"delete_held_until,omitempty"` // put off by an unresolved report
+	DeleteLatestAt    *time.Time `json:"delete_latest_at,omitempty"`  // there are unresolved reports: they can put it off until then
+	Banned            *banJSON   `json:"banned,omitempty"`            // only the account itself can be used
 }
 
 type banJSON struct {
@@ -138,7 +140,7 @@ func (h *handlers) meJSON(p app.Principal) userJSON {
 		ID:     u.ID, TgID: u.TgID, TgUsername: u.TgUsername, DisplayName: u.DisplayName, NameCustom: u.NameCustom,
 		AvatarURL: avatar, AvatarConsent: u.AvatarConsent, HasTelegramPhoto: app.HasTelegramPhoto(u),
 		PreferredCurrency: trimCurrency(u.PreferredCurrency), Language: u.Language, BotStarted: u.BotStarted,
-		IsAdmin: p.IsAdmin, CreatedAt: u.CreatedAt.UTC(), DeleteAt: u.DeleteAt,
+		IsAdmin: p.IsAdmin, CreatedAt: u.CreatedAt.UTC(), DeleteAt: u.DeleteAt, DeleteHeldUntil: utcPtr(u.DeleteHeldUntil),
 	}
 }
 
@@ -251,8 +253,7 @@ func (h *handlers) signOut(w http.ResponseWriter, r *http.Request) {
 
 // GET /me
 func (h *handlers) getMe(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, r, http.StatusOK, h.meJSON(principal(r.Context())))
+	h.respondMe(w, r, principal(r.Context()).User, nil)
 }
 
 // PATCH /me: {"preferred_currency"?, "language"?, "display_name"?, "avatar_consent"?}

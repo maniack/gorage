@@ -155,7 +155,7 @@ func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
 	backups := app.NewBackups(db, blobs, federation.NewClient(true), app.ServerConfig{URL: origin}, logger)
 	backups.SetClock(c.Now)
 	deps.Backups = backups
-	accounts := app.NewAccounts(db, blobs, app.Retention{Chats: 365 * 24 * time.Hour, Bans: 365 * 24 * time.Hour}, logger)
+	accounts := app.NewAccounts(db, blobs, app.Retention{Chats: 365 * 24 * time.Hour, Bans: 365 * 24 * time.Hour}, cfg.AdminTgIDs, logger)
 	accounts.SetClock(c.Now)
 	deps.Accounts = accounts
 	srv.Config.Handler = NewRouter(deps)

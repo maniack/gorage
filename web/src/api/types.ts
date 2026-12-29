@@ -15,6 +15,8 @@ export interface Me {
   is_admin: boolean
   created_at: string
   delete_at?: string // the account waits to be erased
+  delete_held_until?: string // put off by an unresolved report
+  delete_latest_at?: string // unresolved reports can put it off until then
   banned?: { reason: string; since: string } // only the account itself can be used
 }
 
@@ -252,6 +254,9 @@ export interface Deal {
   closed_at: string | null
   agreed_price: string | null
   accepted_price?: string // agreed on in the chat; only if the seller reserved at another price
+  consent_price?: string // the most the buyer had consented to; only if the price is above it
+  free_cancel_until?: string // until then a cancellation by the buyer counts as the seller's
+  cancelled_for_price?: boolean
   currency: string | null
   role: 'buyer' | 'seller'
   // Two-sided confirmation of the hand-over (DESIGN §3 step 6).

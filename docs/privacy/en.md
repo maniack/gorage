@@ -87,7 +87,7 @@ It helps you decide whether to deal with a person without revealing who they are
 
 - Completed deals: only those both sides confirmed. Deals closed automatically are shown separately.
 - The share of positive reviews. A review is possible only after a deal.
-- How many reservations the person cancelled, and out of how many.
+- How many reservations were cancelled because of this person, and out of how many. Usually these are the ones they cancelled themselves. If a seller raised the price above the agreed one and the buyer refused, the cancellation counts as the seller's.
 - Since when they have been in a community you share. They are marked as a newcomer while the account is younger than 14 days.
 - Who vouched for them: the deals and rating of whoever invited them, without a name.
 - Whom they brought in: how many people, with how many deals and violations. Violations are bans, suspensions and hidden listings.
@@ -102,7 +102,7 @@ The only way into a community is an invitation, and the server remembers who bro
 
 ## What helps in a deal
 
-- The price is agreed explicitly: one side offers, the other accepts. A new offer reopens the negotiation. The reservation starts from the agreed price, but the seller can enter another. You are then warned, and the reservation can be cancelled.
+- The price is agreed explicitly: one side offers, the other accepts. A new offer reopens the negotiation. The reservation starts from the agreed price, but the seller can enter another. You are then warned, and the reservation can be cancelled. If the price is above what you agreed to, a cancellation in the first 3 days counts as the seller's, not yours.
 - Earlier prices are on the chart: it shows if a price was raised before a “discount”. But a seller can delete the listing and create a new one without a history.
 - A reserved listing cannot be changed.
 - Both sides confirm the hand-over. If only one does, the deal closes by itself after a while and is marked so.
@@ -166,7 +166,7 @@ This server's periods are at the top of the page.
 - Allow or forbid a backup server to read your data.
 - Sign out: the session on this device stops working at once.
 
-Deleting a listing erases its description, photos, earlier prices and chats. If it had a deal, the record of it and the title stay: the other side needs them. After a completed deal the chat with the buyer stays too. The title also stays if moderators hid the listing. A reserved listing, or one with an unresolved report, cannot be deleted. A report does not prevent deleting the whole account.
+Deleting a listing erases its description, photos, earlier prices and chats. If it had a deal, the record of it and the title stay: the other side needs them. After a completed deal the chat with the buyer stays too. The title also stays if moderators hid the listing. A reserved listing, or one with an unresolved report, cannot be deleted. A report can put the deletion of the whole account off, but not prevent it.
 
 The archive does not include other people's reports about you: ask the server's administrator about them.
 
@@ -185,6 +185,8 @@ On that day your profile, the link to Telegram, photos, listings, favourites, an
 Open reservations must be closed first. The owner of a community with other members first hands it over; a community with nobody else is deleted together with the account.
 
 If you were suspended in a community or banned on the server, a mark stays by which the server will recognise you if you come back. It is a fingerprint of your Telegram id, not the id itself.
+
+If there are unresolved reports about you, we warn you at once. If they are still unresolved on the chosen day, the deletion is put off until the moderators decide, but for 30 days at most. The moderators of the communities where you were reported and the server's administrator learn that you are deleting your account. This is so that nobody can cheat a person and erase the traces at once.
 
 A person banned on the server does not delete the account directly but asks for it: the administrator first checks whether the data is needed to settle a dispute or a fraud. They must answer within a month, and explain a refusal. A deletion scheduled before the ban also waits for their decision.
 

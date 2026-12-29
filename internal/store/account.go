@@ -19,7 +19,7 @@ var ErrOwnsCommunity = errors.New("the account owns a community")
 
 // SetDeletion schedules the erasure of an account, or cancels it with nil.
 func (db *DB) SetDeletion(ctx context.Context, userID int64, at *time.Time) (User, error) {
-	if err := db.Gorm.WithContext(ctx).Model(&User{}).Where("id = ?", userID).Update("delete_at", at).Error; err != nil {
+	if err := db.Gorm.WithContext(ctx).Model(&User{}).Where("id = ?", userID).Updates(map[string]any{"delete_at": at, "delete_held_until": nil}).Error; err != nil {
 		return User{}, translate(err, "schedule deletion")
 	}
 	return db.UserByID(ctx, userID)
@@ -52,7 +52,7 @@ func (db *DB) OwnsSharedCommunity(ctx context.Context, userID int64) (bool, erro
 // DueErasures lists the accounts whose time has come.
 func (db *DB) DueErasures(ctx context.Context, now time.Time) ([]int64, error) {
 	var ids []int64
-	err := db.Gorm.WithContext(ctx).Raw(`SELECT id FROM users WHERE delete_at <= ? ORDER BY delete_at LIMIT 100`, now).Scan(&ids).Error
+	err := db.Gorm.WithContext(ctx).Raw(`SELECT id FROM users WHERE delete_at <= ? ORDER BY delete_at`, now).Scan(&ids).Error
 	return ids, translate(err, "list due erasures")
 }
 
@@ -145,7 +145,7 @@ func (db *DB) EraseAccount(ctx context.Context, userID int64, now time.Time) (ph
 			`UPDATE tg_updates SET payload = '{}' WHERE EXISTS (SELECT 1 FROM jsonb_each(payload) e WHERE e.value->'from'->>'id' = @tg)`,
 			`UPDATE users SET uid = gen_random_uuid(), tg_id = NULL, tg_username = NULL, display_name = @nameless, name_custom = false, tg_photo_url = NULL,
 				avatar_consent = false, avatar_key = NULL, preferred_currency = NULL, language = 'en', bot_started = false,
-				created_at = date_trunc('month', created_at), banned_at = NULL, ban_reason = '', delete_at = NULL WHERE id = @u`,
+				created_at = date_trunc('month', created_at), banned_at = NULL, ban_reason = '', delete_at = NULL, delete_held_until = NULL WHERE id = @u`,
 			`DELETE FROM users u WHERE id = @u
 				AND NOT EXISTS (SELECT 1 FROM listings WHERE seller_id = u.id) AND NOT EXISTS (SELECT 1 FROM deals WHERE u.id IN (buyer_id, cancelled_by))
 				AND NOT EXISTS (SELECT 1 FROM conversations WHERE buyer_id = u.id) AND NOT EXISTS (SELECT 1 FROM messages WHERE author_id = u.id)

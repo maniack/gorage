@@ -85,6 +85,18 @@ async function sendReview() {
     busy.value = false
   }
 }
+
+// The seller reserved at a price the buyer had not agreed to.
+const priceWarning = computed(() => {
+  const d = deal.value
+  if (!d || d.status !== 'reserved' || !d.agreed_price || !d.currency) return ''
+  const before = d.accepted_price ?? d.consent_price
+  if (!before) return ''
+  const side = d.role === 'buyer' ? 'Buyer' : 'Seller'
+  const words = { accepted: formatPrice(before, d.currency, locale.value), price: formatPrice(d.agreed_price, d.currency, locale.value) }
+  const text = t(d.accepted_price ? `deal.priceChanged${side}` : `deal.priceRaised${side}`, words)
+  return d.free_cancel_until ? `${text} ${t(`deal.freeCancel${side}`, { date: formatDate(d.free_cancel_until, locale.value) })}` : text
+})
 </script>
 
 <template>
@@ -103,7 +115,7 @@ async function sendReview() {
           </template>
           <v-list-item-title class="text-h6">{{ deal.listing.title }}</v-list-item-title>
           <v-list-item-subtitle>
-            <template v-if="deal.agreed_price && deal.currency">{{ $t(deal.accepted_price ? 'deal.reservedAt' : 'deal.agreed') }}: <b>{{ formatPrice(deal.agreed_price, deal.currency, locale) }}</b> <ApproxPrice :amount="deal.agreed_price" :currency="deal.currency" /> · </template>
+            <template v-if="deal.agreed_price && deal.currency">{{ $t(deal.accepted_price || deal.consent_price ? 'deal.reservedAt' : 'deal.agreed') }}: <b>{{ formatPrice(deal.agreed_price, deal.currency, locale) }}</b> <ApproxPrice :amount="deal.agreed_price" :currency="deal.currency" /> · </template>
             {{ $t('deal.since', { date: formatDate(deal.created_at, locale) }) }}
           </v-list-item-subtitle>
           <template #append>
@@ -111,14 +123,14 @@ async function sendReview() {
               <v-chip :color="statusColor[deal.status]" variant="tonal" data-testid="deal-status">{{ $t(`deal.status.${deal.status}`) }}</v-chip>
               <v-chip v-if="deal.auto_completed" size="small" variant="tonal" :prepend-icon="mdiClockOutline" data-testid="deal-auto">{{ $t('deal.auto') }}</v-chip>
               <span v-if="deal.status === 'cancelled'" class="text-caption text-medium-emphasis" data-testid="deal-cancelled-by">
-                {{ $t(deal.cancelled_by_me ? 'deal.cancelledByMe' : 'deal.cancelledByThem') }}
+                {{ $t(deal.cancelled_by_me ? 'deal.cancelledByMe' : 'deal.cancelledByThem') }}<template v-if="deal.cancelled_for_price">. {{ $t(deal.role === 'buyer' ? 'deal.notCounted' : 'deal.countedToYou') }}</template>
               </span>
             </div>
           </template>
         </v-list-item>
-        <v-card-text v-if="deal.accepted_price && deal.agreed_price && deal.currency && deal.status === 'reserved'" class="pt-0">
+        <v-card-text v-if="priceWarning" class="pt-0">
           <v-alert type="warning" variant="tonal" density="compact" data-testid="deal-price-changed">
-            <span class="text-high-emphasis">{{ $t(deal.role === 'buyer' ? 'deal.priceChangedBuyer' : 'deal.priceChangedSeller', { accepted: formatPrice(deal.accepted_price, deal.currency, locale), price: formatPrice(deal.agreed_price, deal.currency, locale) }) }}</span>
+            <span class="text-high-emphasis">{{ priceWarning }}</span>
           </v-alert>
         </v-card-text>
       </v-card>
@@ -188,7 +200,7 @@ async function sendReview() {
   </v-row>
 
   <v-dialog v-model="confirmCancel" max-width="440">
-    <v-card :title="$t('deal.cancelTitle')" :text="$t('deal.cancelText')">
+    <v-card :title="$t('deal.cancelTitle')" :text="$t('deal.cancelText') + (deal?.role === 'buyer' && deal.free_cancel_until ? ' ' + $t('deal.notCounted') + '.' : '')">
       <v-card-actions>
         <v-spacer />
         <v-btn @click="confirmCancel = false">{{ $t('common.cancel') }}</v-btn>

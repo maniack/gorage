@@ -69,7 +69,7 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	defer blobs.Close()
 	backups := app.NewBackups(db, blobs, federation.NewClient(cfg.Dev), app.ServerConfig{Name: cfg.ServerName, URL: cfg.PublicURL,
 		CopyEvery: cfg.BackupInterval, MaxCopySize: int64(cfg.BackupMaxSizeMB) << 20, BotID: botID(cfg.TelegramToken), BotName: cfg.TelegramBot}, logger)
-	accounts := app.NewAccounts(db, blobs, app.Retention{Chats: cfg.ChatRetention, Bans: cfg.BanRetention}, logger)
+	accounts := app.NewAccounts(db, blobs, app.Retention{Chats: cfg.ChatRetention, Bans: cfg.BanRetention}, cfg.AdminTgIDs, logger)
 	if !cfg.Dev && (cfg.AdminName == "" || cfg.AdminContact == "") {
 		logger.WarnContext(ctx, "admin-name and admin-contact are not set: the privacy page cannot say who answers for the data")
 	}

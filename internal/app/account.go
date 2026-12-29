@@ -24,15 +24,16 @@ type Retention struct {
 
 // Accounts erases what people asked to erase, and what is too old to keep.
 type Accounts struct {
-	db        *store.DB
-	blobs     *media.Store
-	retention Retention
-	logger    *slog.Logger
-	now       func() time.Time
+	db         *store.DB
+	blobs      *media.Store
+	retention  Retention
+	adminTgIDs []int64
+	logger     *slog.Logger
+	now        func() time.Time
 }
 
-func NewAccounts(db *store.DB, blobs *media.Store, retention Retention, logger *slog.Logger) *Accounts {
-	return &Accounts{db: db, blobs: blobs, retention: retention, logger: logger, now: func() time.Time { return time.Now().UTC() }}
+func NewAccounts(db *store.DB, blobs *media.Store, retention Retention, adminTgIDs []int64, logger *slog.Logger) *Accounts {
+	return &Accounts{db: db, blobs: blobs, retention: retention, adminTgIDs: adminTgIDs, logger: logger, now: func() time.Time { return time.Now().UTC() }}
 }
 
 // SetClock replaces the clock; for tests.
@@ -58,7 +59,18 @@ func (s *Accounts) RequestDeletion(ctx context.Context, p Principal, days int) (
 		if err := obligations(ctx, tx, u.ID); err != nil {
 			return err
 		}
-		return notify.Enqueue(ctx, tx.Gorm, u.ID, notify.AccountClosing, map[string]any{"Date": at.Format(time.DateOnly)},
+		reported, err := tx.OpenReportsAbout(ctx, u.ID)
+		if err != nil {
+			return err
+		}
+		if err := tellReportedLeaves(ctx, tx, s.adminTgIDs, u, reported, at, false); err != nil {
+			return err
+		}
+		latest := ""
+		if len(reported) > 0 {
+			latest = at.Add(maxHold).Format(time.DateOnly)
+		}
+		return notify.Enqueue(ctx, tx.Gorm, u.ID, notify.AccountClosing, map[string]any{"Date": at.Format(time.DateOnly), "Latest": latest},
 			fmt.Sprintf("account_closing:%d:%d", u.ID, at.UnixNano()))
 	})
 	return u, err
@@ -95,6 +107,12 @@ func (s *Accounts) EraseDue(ctx context.Context) error {
 	}
 	var errs []error
 	for _, id := range ids {
+		if held, err := s.hold(ctx, id); err != nil {
+			errs = append(errs, fmt.Errorf("hold account %d: %w", id, err))
+			continue
+		} else if held {
+			continue
+		}
 		photos, avatar, err := s.db.EraseAccount(ctx, id, s.now())
 		if err != nil {
 			errs = append(errs, fmt.Errorf("erase account %d: %w", id, err))

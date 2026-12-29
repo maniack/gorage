@@ -181,7 +181,7 @@ func read(ctx context.Context, db *store.DB, communityID int64) (Document, []blo
 			FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN users u ON u.id = m.author_id
 			WHERE c.listing_id IN (SELECT id FROM px_listings) AND c.buyer_id IN (SELECT id FROM px_members) ORDER BY m.id`),
 		load(ctx, tx, &doc.Deals, `
-			SELECT d.uid::text, l.uid::text AS listing, u.uid::text AS buyer, d.agreed_price::text, d.accepted_price::text, d.currency::text, d.status, d.created_at,
+			SELECT d.uid::text, l.uid::text AS listing, u.uid::text AS buyer, d.agreed_price::text, d.accepted_price::text, d.consent_price::text, d.cancelled_for_price, d.currency::text, d.status, d.created_at,
 			       d.closed_at, d.seller_confirmed_at, d.buyer_confirmed_at, d.auto_completed, x.uid::text AS cancelled_by
 			FROM deals d JOIN listings l ON l.id = d.listing_id JOIN users u ON u.id = d.buyer_id LEFT JOIN users x ON x.id = d.cancelled_by
 			WHERE l.id IN (SELECT id FROM px_listings) ORDER BY d.id`),

@@ -283,6 +283,9 @@
     "for_parts": "For parts"
   },
   "closing": {
+    "reported": "There are unresolved reports about you. If moderators have not looked at them by that day, the deletion is put off until they do, but not beyond {date}.",
+    "heldTitle": "The deletion is put off",
+    "held": "Moderators have not yet looked at a report about you. Your data will be erased as soon as they have, and by {date} at the latest.",
     "title": "Your account will be deleted on {date}",
     "text": "Others do not see it any more. You can still change your mind: everything will be as it was.",
     "restore": "Keep my account",
@@ -440,6 +443,13 @@
     }
   },
   "deal": {
+    "priceTooHigh": "This is more than the buyer agreed to. They will be warned, and if they cancel, it counts as your cancellation.",
+    "priceRaisedBuyer": "The seller reserved at {price}, which is more than the {accepted} you were asked for. If that does not suit you, write to the seller or cancel the reservation.",
+    "priceRaisedSeller": "You reserved at {price}, which is more than the {accepted} the buyer was asked for. The buyer has been warned.",
+    "freeCancelBuyer": "Until {date} a cancellation will not count against you.",
+    "freeCancelSeller": "If they cancel by {date}, it counts as your cancellation.",
+    "notCounted": "It does not count against you, because the seller raised the price",
+    "countedToYou": "It counts as yours, because you raised the price",
     "priceDiffers": "This is not the price you both agreed on: the buyer will be warned.",
     "priceChangedBuyer": "In the chat you agreed on {accepted}, but the seller reserved at {price}. If that does not suit you, write to the seller or cancel the reservation.",
     "priceChangedSeller": "In the chat you agreed on {accepted}, but you reserved at {price}. The buyer has been warned.",

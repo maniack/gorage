@@ -55,5 +55,9 @@ func (h *handlers) cancelDeletion(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) respondMe(w http.ResponseWriter, r *http.Request, u store.User, err error) {
-	h.respond(w, r, http.StatusOK, h.meJSON(app.Principal{User: u, IsAdmin: principal(r.Context()).IsAdmin}), err)
+	out := h.meJSON(app.Principal{User: u, IsAdmin: principal(r.Context()).IsAdmin})
+	if err == nil && h.accounts != nil {
+		out.DeleteLatestAt, err = h.accounts.LatestErasure(r.Context(), u)
+	}
+	h.respond(w, r, http.StatusOK, out, err)
 }

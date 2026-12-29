@@ -106,6 +106,7 @@ func TestErasedAccountLeavesNothing(t *testing.T) {
 	m.expect(m.report(tgClara, map[string]any{"target_type": "user", "target_id": m.uid[tgBoris], "reason": "rude"}), 201)
 	m.expect(m.report(tgBoris, map[string]any{"target_type": "user", "target_id": m.uid[tgClara], "reason": "zebediah is late"}), 201)
 	m.sql(`INSERT INTO tg_updates (update_id, payload) VALUES (1, jsonb_build_object('message', jsonb_build_object('from', jsonb_build_object('id', $1::bigint), 'text', 'zebediah')))`, tgClara)
+	m.sql(`UPDATE reports SET status = 'dismissed' WHERE target_id = $1`, m.uid[tgClara]) // an open one would hold the erasure
 	m.invite(tgClara, nil)
 	m.drain()
 

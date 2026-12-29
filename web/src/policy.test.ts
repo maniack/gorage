@@ -141,6 +141,14 @@ describe('deleting the account', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
   })
 
+  it.each([
+    ['warns about unresolved reports', { delete_latest_at: '2027-02-11T10:00:00Z' }, 'closing-reported', 'not beyond Feb 11, 2027'],
+    ['says that they put the deletion off', { delete_latest_at: '2027-02-11T10:00:00Z', delete_held_until: '2027-02-11T10:00:00Z' }, 'closing-held', 'by Feb 11, 2027'],
+  ])('%s', async (_, extra, id, text) => {
+    const { wrapper } = await mountAt('/', true, { 'GET /api/v1/me': () => [200, { ...closing, ...extra }] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId(id)).text()).toContain(text))
+  })
+
   it('lets a banned person see why, ask for deletion and learn of a refusal', async () => {
     const asked: unknown[] = []
     let request: object | null = null

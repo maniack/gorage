@@ -76,7 +76,8 @@ func personColumns(subject, prefix string) string {
 			WHERE ta2.status = 'completed' AND ta2.auto_completed AND (ta2.buyer_id = %[1]s OR tl2.seller_id = %[1]s)) AS %[2]sauto_deals,
 		(SELECT count(*) FROM deals tr2 JOIN listings tl3 ON tl3.id = tr2.listing_id
 			WHERE tr2.buyer_id = %[1]s OR tl3.seller_id = %[1]s) AS %[2]sreservations,
-		(SELECT count(*) FROM deals tc WHERE tc.status = 'cancelled' AND tc.cancelled_by = %[1]s) AS %[2]scancelled,
+		(SELECT count(*) FROM deals tc JOIN listings tcl ON tcl.id = tc.listing_id
+			WHERE tc.status = 'cancelled' AND CASE WHEN tc.cancelled_for_price THEN tcl.seller_id ELSE tc.cancelled_by END = %[1]s) AS %[2]scancelled,
 		(SELECT jsonb_build_object('title', tsc.title, 'since', tsm.joined_at) FROM memberships tsm
 			JOIN memberships tsv ON tsv.community_id = tsm.community_id AND tsv.user_id = @viewer AND tsv.status = 'active'
 			JOIN communities tsc ON tsc.id = tsm.community_id

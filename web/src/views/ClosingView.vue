@@ -15,6 +15,9 @@ const router = useRouter()
 const busy = ref(false)
 const date = computed(() => (auth.me?.delete_at ? formatDate(auth.me.delete_at, locale.value) : ''))
 
+const latest = computed(() => (auth.me?.delete_latest_at ? formatDate(auth.me.delete_latest_at, locale.value) : ''))
+const held = computed(() => (auth.me?.delete_held_until ? formatDate(auth.me.delete_held_until, locale.value) : ''))
+
 async function restore() {
   busy.value = true
   try {
@@ -36,9 +39,15 @@ async function signOut() {
 <template>
   <v-card class="mx-auto" max-width="480" data-testid="closing">
     <v-card-item>
-      <v-card-title class="text-h5 text-wrap">{{ $t('closing.title', { date }) }}</v-card-title>
+      <v-card-title class="text-h5 text-wrap">{{ held ? $t('closing.heldTitle') : $t('closing.title', { date }) }}</v-card-title>
     </v-card-item>
-    <v-card-text>{{ $t('closing.text') }}</v-card-text>
+    <v-card-text>
+      <p v-if="held" class="mb-3" data-testid="closing-held">{{ $t('closing.held', { date: held }) }}</p>
+      <v-alert v-else-if="latest" type="warning" variant="tonal" class="mb-3" data-testid="closing-reported">
+        <span class="text-high-emphasis">{{ $t('closing.reported', { date: latest }) }}</span>
+      </v-alert>
+      {{ $t('closing.text') }}
+    </v-card-text>
     <v-card-actions class="px-4 pb-4 flex-column ga-2">
       <v-btn color="primary" variant="flat" size="large" block :loading="busy" data-testid="closing-restore" @click="restore">{{ $t('closing.restore') }}</v-btn>
       <ExportButton block />

@@ -746,5 +746,8 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 ### 2026-12-30 — deletion requests of banned people (owner's request)
 
 - Migration 29, `deletion_requests`. A banned person now gets a session that opens only `requireAccount` routes; every other route answers 403 `banned`. After an erasure the sign-in itself is refused, by the hash.
-- A ban holds an erasure scheduled before it. Not held: a person who is only reported, not banned, can still delete the account after 7 days or more; moderators have that long to act.
+- A ban holds an erasure scheduled before it. A person who is only reported is held for up to 30 days (below).
 - The policy asks people not to trade what the law of either side's country forbids.
+- Migration 30. Unresolved reports put an erasure off (`internal/app/holds.go`); staff and the person are told.
+- Cancelling over a raised price counts as the seller's (`internal/store/consent_price.go`). Closed ways around it: a lower or unchanged price gives no free cancellation; it is the seller's mark rather than nobody's, so raising the price is no way to drop a buyer; neither an unanswered newer offer nor a last-minute edit of the listing changes the consent; the seller's own "handed over" does not end the buyer's right; the buyer's "received" or 3 days do.
+- Known: if both agree on a higher price outside the app, the buyer can still cancel at the seller's expense. The seller avoids it with a new offer in the chat that the buyer accepts.

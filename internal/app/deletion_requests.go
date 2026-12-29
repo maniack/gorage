@@ -28,17 +28,14 @@ func (s *Moderation) RequestBannedDeletion(ctx context.Context, p Principal, mes
 }
 
 func (s *Moderation) tellAdmins(ctx context.Context, tx *store.DB, u store.User) error {
-	for _, tg := range s.adminTgIDs {
-		admin, err := tx.UserByTgID(ctx, tg)
-		if errors.Is(err, store.ErrNotFound) {
-			continue // has never signed in
-		}
-		if err != nil {
-			return err
-		}
+	admins, err := adminIDs(ctx, tx, s.adminTgIDs)
+	if err != nil {
+		return err
+	}
+	for _, admin := range admins {
 		// Once a day: asking again and again must not flood them.
-		key := fmt.Sprintf("deletion_request:%d:%d:%s", u.ID, admin.ID, s.now().Format("2006-01-02"))
-		if err := notify.Enqueue(ctx, tx.Gorm, admin.ID, notify.DeletionRequest, map[string]any{"Member": u.DisplayName}, key); err != nil {
+		key := fmt.Sprintf("deletion_request:%d:%d:%s", u.ID, admin, s.now().Format("2006-01-02"))
+		if err := notify.Enqueue(ctx, tx.Gorm, admin, notify.DeletionRequest, map[string]any{"Member": u.DisplayName}, key); err != nil {
 			return err
 		}
 	}

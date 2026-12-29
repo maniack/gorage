@@ -58,14 +58,15 @@ func contactOf(u store.User) Contact {
 
 // DealView is a deal as one of its parties sees it.
 type DealView struct {
-	Deal           store.Deal
-	Listing        store.Listing
-	Role           string // the caller's: buyer or seller
-	Counterpart    store.User
-	Contact        *Contact // only while reserved or completed
-	ConversationID *int64
-	Reviews        []store.Review
-	AutoConfirmAt  *time.Time // when a half-confirmed deal completes on its own
+	Deal            store.Deal
+	Listing         store.Listing
+	Role            string // the caller's: buyer or seller
+	Counterpart     store.User
+	Contact         *Contact // only while reserved or completed
+	ConversationID  *int64
+	Reviews         []store.Review
+	AutoConfirmAt   *time.Time // when a half-confirmed deal completes on its own
+	FreeCancelUntil *time.Time // until then the buyer can refuse a raised price at the seller's expense
 }
 
 // Reserve reserves the seller's listing for a buyer who has a conversation
@@ -104,25 +105,24 @@ func (s *Deals) Reserve(ctx context.Context, p Principal, listingID, buyerID int
 		if err != nil {
 			return err
 		}
-		var accepted *string
+		var talk store.PriceTalk
 		if l.PriceType != "free" {
-			if accepted, err = agreedAmount(ctx, tx, conv.ID); err != nil {
+			if talk, err = tx.PriceTalk(ctx, conv.ID); err != nil {
 				return err
 			}
-		}
-		if agreed == nil {
-			agreed = accepted
+			if agreed == nil {
+				if agreed, err = agreedAmount(ctx, tx, conv.ID); err != nil {
+					return err
+				}
+			}
 		}
 		deal = store.Deal{ListingID: listingID, BuyerID: buyerID, Status: store.DealReserved, CreatedAt: s.now()}
 		if err := priceDeal(&deal, l, agreed); err != nil {
 			return err
 		}
-		if accepted != nil {
-			v, err := decimal.NewFromString(*accepted)
-			if err != nil {
-				return fmt.Errorf("accepted price: %w", err)
-			}
-			deal.AcceptedPrice = decimal.NewNullDecimal(v)
+		deal.ConsentPrice = talk.Consent()
+		if !talk.Own.Valid || !talk.Own.Decimal.Equal(deal.AgreedPrice.Decimal) { // not a price the buyer named
+			deal.AcceptedPrice = talk.Accepted
 		}
 		if deal, err = tx.CreateDeal(ctx, deal); errors.Is(err, store.ErrDuplicate) {
 			return ErrConflict
@@ -153,19 +153,25 @@ func (s *Deals) exchangeContacts(ctx context.Context, tx *store.DB, d store.Deal
 	if err != nil {
 		return err
 	}
-	price, before := "", ""
+	price, before, asked, freeUntil := "", "", "", ""
 	if d.AgreedPrice.Valid {
 		price = formatAmount(d.AgreedPrice.Decimal, d.Currency)
 	}
 	if d.PriceChanged() {
 		before = formatAmount(d.AcceptedPrice.Decimal, d.Currency)
 	}
+	if until := d.FreeCancelUntil(s.now()); until != nil {
+		freeUntil = until.Format(time.DateOnly)
+		if before == "" {
+			asked = formatAmount(d.ConsentPrice.Decimal, d.Currency)
+		}
+	}
 	for _, n := range []struct {
 		to, other store.User
 		template  string
 	}{{buyer, seller, notify.DealReservedBuyer}, {seller, buyer, notify.DealReservedSeller}} {
 		c := contactOf(n.other)
-		data := map[string]any{"Counterpart": n.other.DisplayName, "Listing": l.Title, "DealID": d.ID, "ContactName": c.Name, "ContactURL": c.Link, "Price": price, "PriceBefore": before}
+		data := map[string]any{"Counterpart": n.other.DisplayName, "Listing": l.Title, "DealID": d.ID, "ContactName": c.Name, "ContactURL": c.Link, "Price": price, "PriceBefore": before, "PriceAsked": asked, "FreeUntil": freeUntil}
 		if err := notify.Enqueue(ctx, tx.Gorm, n.to.ID, n.template, data, fmt.Sprintf("deal_reserved:%d:%d", d.ID, n.to.ID)); err != nil {
 			return err
 		}
@@ -315,7 +321,8 @@ func (s *Deals) Cancel(ctx context.Context, p Principal, dealID int64) (DealView
 			return ErrConflict
 		}
 		now := s.now()
-		if err := tx.CancelDeal(ctx, d.ID, p.User.ID, now); err != nil {
+		forPrice := p.User.ID == d.BuyerID && d.FreeCancelUntil(now) != nil
+		if err := tx.CancelDeal(ctx, d.ID, p.User.ID, forPrice, now); err != nil {
 			return err
 		}
 		if err := tx.SetListingStatus(ctx, l.ID, store.ListingActive, now, store.ListingReserved); err != nil {
@@ -325,7 +332,7 @@ func (s *Deals) Cancel(ctx context.Context, p Principal, dealID int64) (DealView
 		if p.User.ID == d.BuyerID {
 			other = l.SellerID
 		}
-		data := map[string]any{"Counterpart": p.User.DisplayName, "Listing": l.Title, "DealID": d.ID}
+		data := map[string]any{"Counterpart": p.User.DisplayName, "Listing": l.Title, "DealID": d.ID, "ForPrice": forPrice}
 		if err := notify.Enqueue(ctx, tx.Gorm, other, notify.DealCancelled, data, fmt.Sprintf("deal_cancelled:%d", d.ID)); err != nil {
 			return err
 		}
@@ -370,6 +377,7 @@ func (s *Deals) Get(ctx context.Context, p Principal, dealID int64) (DealView, e
 	if c, err := s.db.ConversationByBuyer(ctx, l.ID, d.BuyerID); err == nil {
 		v.ConversationID = &c.ID
 	}
+	v.FreeCancelUntil = d.FreeCancelUntil(s.now())
 	if v.Reviews, err = s.db.DealReviews(ctx, d.ID); err != nil {
 		return DealView{}, err
 	}

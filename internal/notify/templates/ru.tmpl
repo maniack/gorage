@@ -16,13 +16,13 @@
 {{define "offer_accepted"}}<b>{{if eq .From "seller"}}Продавец{{else}}Покупатель{{end}}</b> соглашается на <b>{{.Amount}}</b> за «{{.Listing}}».{{end}}
 {{define "offer_accepted.button"}}Открыть чат{{end}}
 
-{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> забронировал(а) за вами «{{.Listing}}». Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{with index . "Price"}} Цена: <b>{{.}}</b>.{{end}}{{with index . "PriceBefore"}} ⚠️ В чате вы договорились на <b>{{.}}</b>. Если новая цена не подходит, отмените бронь.{{end}}{{end}}
+{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> забронировал(а) за вами «{{.Listing}}». Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{with index . "Price"}} Цена: <b>{{.}}</b>.{{end}}{{with index . "PriceBefore"}} ⚠️ В чате вы договорились на <b>{{.}}</b>. Если новая цена не подходит, отмените бронь.{{end}}{{with index . "PriceAsked"}} ⚠️ Это больше, чем <b>{{.}}</b> в объявлении, которое вы видели. Если не подходит, отмените бронь.{{end}}{{with index . "FreeUntil"}} До {{.}} отмена вам не засчитается.{{end}}{{end}}
 {{define "deal_reserved_buyer.button"}}Открыть в приложении{{end}}
 
 {{define "deal_reserved_seller"}}Вы забронировали «{{.Listing}}» за <b>{{.Counterpart}}</b>. Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
 {{define "deal_reserved_seller.button"}}Открыть в приложении{{end}}
 
-{{define "deal_cancelled"}}Бронь на «{{.Listing}}» отменена: <b>{{.Counterpart}}</b>.{{end}}
+{{define "deal_cancelled"}}Бронь на «{{.Listing}}» отменена: <b>{{.Counterpart}}</b>.{{if index . "ForPrice"}} Цена была выше той, на которую соглашался покупатель, поэтому отмена засчитана вам.{{end}}{{end}}
 {{define "deal_cancelled.button"}}Открыть сделку{{end}}
 
 {{define "listing_available"}}«{{.Listing}}» снова доступно.{{end}}
@@ -64,7 +64,7 @@
 {{define "ownership_declined"}}<b>{{.Member}}</b> не хочет становиться владельцем сообщества <b>{{.Community}}</b>. Владельцем остаётесь вы.{{end}}
 {{define "ownership_declined.button"}}Открыть сообщество{{end}}
 
-{{define "account_closing"}}Ваш аккаунт будет удалён <b>{{.Date}}</b>. До этого его не видят другие, а вы можете передумать.{{end}}
+{{define "account_closing"}}Ваш аккаунт будет удалён <b>{{.Date}}</b>. До этого его не видят другие, а вы можете передумать.{{with index . "Latest"}} ⚠️ На вас есть нерассмотренные жалобы. Если к этому дню модераторы их не рассмотрят, удаление отложится до их решения, но не дольше чем до <b>{{.}}</b>.{{end}}{{end}}
 {{define "account_closing.button"}}Открыть приложение{{end}}
 
 {{define "backup_notice"}}У сообщества <b>{{.Community}}</b> теперь есть резервный сервер: «{{.Server}}». Он получает список участников, и вы в нём есть: id в Telegram, роль и кто вас пригласил. Если вы против, удалите аккаунт в настройках: он удалится и там.{{end}}
@@ -78,3 +78,9 @@
 
 {{define "deletion_request"}}<b>{{.Member}}</b> (аккаунт заблокирован на сервере) просит удалить аккаунт и данные. Проверьте, не нужны ли ещё следы, и ответьте в течение месяца.{{end}}
 {{define "deletion_request.button"}}Посмотреть{{end}}
+
+{{define "account_held"}}Удаление вашего аккаунта отложено: модераторы ещё не рассмотрели жалобу на вас. Данные будут стёрты сразу после этого, но не позже <b>{{.Date}}</b>. Другие ваш аккаунт по-прежнему не видят.{{end}}
+{{define "account_held.button"}}Открыть приложение{{end}}
+
+{{define "reported_leaves"}}⚠️ <b>{{.Member}}</b> удаляет аккаунт, а в <b>{{.Community}}</b> есть нерассмотренные жалобы на этого человека: {{.Count}}. {{if .Held}}Удаление отложено, пока вы их не рассмотрите, но только до {{.Date}}. Потом данные и жалобы исчезнут.{{else}}Данные будут стёрты {{.Date}}. Пожалуйста, рассмотрите жалобы раньше.{{end}}{{end}}
+{{define "reported_leaves.button"}}Посмотреть жалобы{{end}}

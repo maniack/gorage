@@ -132,9 +132,26 @@ func (s *Moderation) Report(ctx context.Context, p Principal, in NewReport) (sto
 				return err
 			}
 		}
-		return nil
+		return s.warnIfLeaving(ctx, tx, in)
 	})
 	return out, err
+}
+
+// warnIfLeaving tells moderators and admins that the person in a new report is
+// about to erase the account, and the report with it.
+func (s *Moderation) warnIfLeaving(ctx context.Context, tx *store.DB, in NewReport) error {
+	if in.TargetType != store.TargetUser {
+		return nil // the listings of somebody who is leaving are hidden
+	}
+	u, err := tx.UserByID(ctx, in.TargetID)
+	if err != nil || u.DeleteAt == nil {
+		return err
+	}
+	reported, err := tx.OpenReportsAbout(ctx, u.ID)
+	if err != nil {
+		return err
+	}
+	return tellReportedLeaves(ctx, tx, s.adminTgIDs, u, reported, *u.DeleteAt, false)
 }
 
 // ReportView is a report in a moderation queue.

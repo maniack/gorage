@@ -30,11 +30,32 @@ type Deal struct {
 	BuyerConfirmedAt  *time.Time
 	AutoCompleted     bool
 	CancelledBy       *int64
+	ConsentPrice      decimal.NullDecimal // the most the buyer had consented to; none in earlier deals
+	CancelledForPrice bool                // counts as the seller's cancellation
 }
 
 // PriceChanged: the seller reserved at another price than both had agreed on.
 func (d Deal) PriceChanged() bool {
 	return d.AcceptedPrice.Valid && !d.AcceptedPrice.Decimal.Equal(d.AgreedPrice.Decimal)
+}
+
+// FreeCancelTime is how long the buyer can refuse a raised price for free.
+const FreeCancelTime = 3 * 24 * time.Hour
+
+// PriceRaised: the seller reserved above what the buyer had consented to.
+func (d Deal) PriceRaised() bool {
+	return d.ConsentPrice.Valid && d.AgreedPrice.Valid && d.AgreedPrice.Decimal.GreaterThan(d.ConsentPrice.Decimal)
+}
+
+// FreeCancelUntil is when the buyer's right to refuse the price ends; nil if
+// there is none. Only the buyer's own confirmation ends it earlier: the seller
+// could confirm the hand-over at once.
+func (d Deal) FreeCancelUntil(now time.Time) *time.Time {
+	until := d.CreatedAt.Add(FreeCancelTime)
+	if d.Status != DealReserved || !d.PriceRaised() || d.BuyerConfirmedAt != nil || !now.Before(until) {
+		return nil
+	}
+	return &until
 }
 
 // LockListing takes the listing row lock for the rest of the transaction.
@@ -83,10 +104,11 @@ func (db *DB) CompleteDeal(ctx context.Context, id int64, auto bool, now time.Ti
 	return translate(err, "complete deal")
 }
 
-// CancelDeal closes a deal as cancelled by the given party.
-func (db *DB) CancelDeal(ctx context.Context, id, by int64, now time.Time) error {
+// CancelDeal closes a deal as cancelled by the given party; forPrice makes it
+// count as the seller's cancellation.
+func (db *DB) CancelDeal(ctx context.Context, id, by int64, forPrice bool, now time.Time) error {
 	err := db.Gorm.WithContext(ctx).Model(&Deal{}).Where("id = ?", id).
-		Updates(map[string]any{"status": DealCancelled, "closed_at": now, "cancelled_by": by}).Error
+		Updates(map[string]any{"status": DealCancelled, "closed_at": now, "cancelled_by": by, "cancelled_for_price": forPrice}).Error
 	return translate(err, "cancel deal")
 }
 
