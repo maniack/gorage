@@ -104,10 +104,7 @@ async function signIn(u: DevUser) {
       <v-card-subtitle>{{ $t('signin.tagline') }}</v-card-subtitle>
     </v-card-item>
     <v-card-text>
-      <v-alert v-if="auth.banned" type="error" variant="tonal" class="mb-4">{{ $t('signin.banned') }}
-        <div v-if="auth.banReason" data-testid="ban-reason">{{ $t('journal.reasonLabel') }}: {{ auth.banReason }}</div>
-        <div class="mt-1">{{ $t('signin.bannedHelp') }}</div>
-      </v-alert>
+      <v-alert v-if="auth.banned" type="error" variant="tonal" class="mb-4">{{ $t('signin.banned') }}</v-alert>
       <v-alert v-if="failed" type="error" variant="tonal" class="mb-4">{{ $t('errors.generic') }}</v-alert>
       <v-progress-linear v-if="devUsers === null" indeterminate color="primary" />
 

@@ -46,7 +46,6 @@ type errorBody struct {
 type errorDetail struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
-	Reason  string `json:"reason,omitempty"` // of a ban, in the admin's words
 }
 
 // writeError writes the uniform error shape. Callers pass a client-safe
@@ -59,7 +58,6 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, code, messag
 // and answered with a bare 500.
 func writeAppError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err error) {
 	var verr *app.ValidationError
-	var banned *app.BannedError
 	switch {
 	case store.IsMoved(err):
 		writeError(w, r, http.StatusConflict, CodeMoved, "the community has moved to another server")
@@ -67,8 +65,6 @@ func writeAppError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, 
 		writeError(w, r, http.StatusUnprocessableEntity, CodeValidation, verr.Error())
 	case errors.Is(err, app.ErrUnauthorized):
 		writeError(w, r, http.StatusUnauthorized, CodeUnauthorized, "authentication required")
-	case errors.As(err, &banned):
-		writeJSON(w, r, http.StatusForbidden, errorBody{Error: errorDetail{Code: CodeBanned, Message: "account is banned", Reason: banned.Reason}})
 	case errors.Is(err, app.ErrBanned):
 		writeError(w, r, http.StatusForbidden, CodeBanned, "account is banned")
 	case errors.Is(err, app.ErrForbidden):

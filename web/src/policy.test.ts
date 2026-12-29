@@ -141,6 +141,58 @@ describe('deleting the account', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
   })
 
+  it('lets a banned person see why, ask for deletion and learn of a refusal', async () => {
+    const asked: unknown[] = []
+    let request: object | null = null
+    const { wrapper, router } = await mountAt('/conversations', true, {
+      'GET /api/v1/me': () => [200, me({ banned: { reason: 'asked for prepayment', since: '2026-12-20T00:00:00Z' } })],
+      'GET /api/v1/me/deletion-request': () => [200, { request }],
+      'PUT /api/v1/me/deletion-request': ({ body }) => {
+        asked.push(body)
+        request = { message: '', created_at: '2026-12-21T10:00:00Z', refused_at: null, refusal: '' }
+        return [204]
+      },
+      'DELETE /api/v1/me/deletion-request': () => {
+        request = { message: '', created_at: '2026-12-21T10:00:00Z', refused_at: '2026-12-22T10:00:00Z', refusal: 'a dispute is open' }
+        return [204]
+      },
+    })
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('banned'))
+    await vi.waitFor(() => expect(wrapper.find(byTestId('deletion-ask')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('ban-reason')).text()).toContain('asked for prepayment')
+    expect(wrapper.find(byTestId('user-menu')).exists()).toBe(false)
+    await wrapper.find(byTestId('deletion-ask')).trigger('click')
+    await wrapper.find(`${byTestId('deletion-message')} textarea`).setValue(' please ')
+    await wrapper.find('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('deletion-waiting')).text()).toContain('Dec 21, 2026'))
+    expect(asked).toEqual([{ message: 'please' }])
+    await wrapper.find(byTestId('deletion-withdraw')).trigger('click') // here it brings the refusal
+    await vi.waitFor(() => expect(wrapper.find(byTestId('deletion-refused')).text()).toContain('a dispute is open'))
+    expect(wrapper.find(byTestId('deletion-ask')).exists()).toBe(true) // may ask again
+  })
+
+  it('lets the admin answer a request, a refusal only with a reason', async () => {
+    const answers: unknown[] = []
+    const waiting = { user_id: 5, display_name: 'Fyodor', message: 'please', created_at: '2026-12-21T10:00:00Z', banned_at: '2026-12-20T10:00:00Z', ban_reason: 'fraud', open_reports: 2 }
+    const { wrapper } = await mountAt('/settings', true, {
+      'GET /api/v1/me': () => [200, me({ is_admin: true })],
+      'GET /api/v1/deletion-requests': () => [200, { requests: answers.length ? [] : [waiting] }],
+      'PATCH /api/v1/deletion-requests/5': ({ body }) => (answers.push(body), [204]),
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('deletion-reports')).text()).toContain('2'))
+    await wrapper.find(byTestId('deletion-refuse')).trigger('click')
+    await flushPromises()
+    const send = document.querySelector(byTestId('deletion-answer')) as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+    const why = document.querySelector(`${byTestId('deletion-refusal')} textarea`) as HTMLTextAreaElement
+    why.value = 'a dispute'
+    why.dispatchEvent(new Event('input'))
+    await flushPromises()
+    send.click()
+    await vi.waitFor(() => expect(answers).toEqual([{ approve: false, reason: 'a dispute' }]))
+    await vi.waitFor(() => expect(wrapper.find(byTestId('deletion-requests')).exists()).toBe(false))
+  })
+
   it('does not open the closing page of an ordinary account', async () => {
     const { router } = await mountAt('/closing', true)
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))

@@ -198,12 +198,14 @@ func (s *Communities) tellSuspended(ctx context.Context, tx *store.DB, target st
 // maxReason bounds a moderator's stated reason (the journal's column check).
 const maxReason = 1000
 
-func cleanReason(reason string) (string, error) {
-	reason = strings.TrimSpace(reason)
-	if utf8.RuneCountInString(reason) > maxReason {
-		return "", invalid("reason", fmt.Sprintf("at most %d characters", maxReason))
+func cleanReason(reason string) (string, error) { return cleanText("reason", reason) }
+
+func cleanText(field, text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if utf8.RuneCountInString(text) > maxReason {
+		return "", invalid(field, fmt.Sprintf("at most %d characters", maxReason))
 	}
-	return reason, nil
+	return text, nil
 }
 
 func checkRoleChange(a access, target store.Membership, role string) error {

@@ -308,6 +308,13 @@ func (s *Moderation) Ban(ctx context.Context, p Principal, userID int64, banned 
 		if err != nil || !changed {
 			return err
 		}
+		if !banned {
+			if err := tx.DropDeletionRequest(ctx, userID); err != nil {
+				return err
+			}
+		} else if err := s.holdDeletion(ctx, tx, userID); err != nil {
+			return err
+		}
 		communities, err := tx.ActiveJournals(ctx, userID)
 		if err != nil {
 			return err
@@ -324,4 +331,20 @@ func (s *Moderation) Ban(ctx context.Context, p Principal, userID int64, banned 
 		}
 		return notify.Enqueue(ctx, tx.Gorm, userID, template, map[string]any{"Reason": reason}, fmt.Sprintf("%s:%d:%d", template, userID, now.UnixNano()))
 	})
+}
+
+// holdDeletion turns an erasure that a person scheduled before the ban into a
+// request: otherwise a fraudster could have the traces removed in time.
+func (s *Moderation) holdDeletion(ctx context.Context, tx *store.DB, userID int64) error {
+	u, err := tx.UserByID(ctx, userID)
+	if err != nil || u.DeleteAt == nil {
+		return err
+	}
+	if _, err := tx.SetDeletion(ctx, userID, nil); err != nil {
+		return err
+	}
+	if err := tx.SaveDeletionRequest(ctx, userID, "", s.now()); err != nil {
+		return err
+	}
+	return s.tellAdmins(ctx, tx, u)
 }

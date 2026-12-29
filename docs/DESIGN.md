@@ -57,6 +57,7 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 - **Deleting a listing:** without deals, everything goes (photos, prices, chats). With a deal, the description and photos go; the deal and the title stay for the other side, and the chat with the buyer of a completed deal. The title also stays if moderators hid the listing, since that counts as a violation. A listing that is reserved or has an open report cannot be deleted (409).
 - **Deleting an account:** the member chooses a delay of 7, 14 or 30 days. The account is hidden at once and can be restored until then. After that the profile, the link to Telegram, photos, sessions, favourites and listings are erased. The other side's deals and reviews keep a nameless "Member". The text of their messages is erased; offered amounts stay. Until the day comes the account can only be restored, exported or signed out of (403 `account_closing` otherwise). An owner first hands the community over (409 `owns_community`), unless nobody else is active in it: then it is deleted too. Open reservations are closed first (409 `open_deals`). Reviews about the person go; those they wrote stay. The deletion reaches connected backups with the next copy, even when no rescue key is left.
 - **Banned people**, and those suspended in a community, cannot evade it by deleting the account: a keyed hash of the Telegram id is kept for a year (Telegram ids are few enough to try them all against a plain hash). It is still personal data, so it has a retention period, a server setting.
+- **A banned person** can sign in only to their account: the reason, the export, and a request for deletion. An instance admin approves it (the next hourly job erases) or refuses with a reason, so that a fraudster cannot remove the traces. An erasure scheduled before the ban becomes such a request.
 - **Old chats** are erased a year after the listing was closed; the period is a server setting.
 - The administrator's name and contact are server settings, shown on `/privacy`.
 - **Backups:** everybody in the member list is told when a backup server is connected (those who are not active only once), and newcomers before they join. Whoever objects can delete the account.
@@ -201,6 +202,9 @@ PATCH  /listings/{id}
 DELETE /listings/{id}
 PUT    /me/deletion                    {days: 7|14|30}
 DELETE /me/deletion                    restores the account
+GET    /me/deletion-request            banned people; PUT {message} asks, DELETE takes it back
+GET    /deletion-requests              instance admin: requests waiting for an answer
+PATCH  /deletion-requests/{user}       instance admin: {approve, reason}
 GET    /me/export                      ZIP: data.json and photos, everything kept about the caller
 POST   /listings/{id}/photos           multipart
 DELETE /listings/{id}/photos/{pid}

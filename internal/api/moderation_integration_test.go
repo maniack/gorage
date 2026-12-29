@@ -190,10 +190,18 @@ func TestGlobalBan(t *testing.T) {
 	if code := m.expect(m.do("GET", "/me", m.tok[tgBoris], nil), 401).errorCode(t); code != CodeUnauthorized {
 		t.Errorf("a banned user's sessions must be revoked: %q", code)
 	}
-	var refused struct{ Error struct{ Code, Reason string } }
-	m.expect(m.do("POST", "/auth/dev", "", map[string]int64{"tg_id": tgBoris}), 403).decode(t, &refused)
-	if refused.Error.Code != CodeBanned || refused.Error.Reason != "asked for prepayment" {
-		t.Errorf("sign-in of a banned user: %+v", refused.Error)
+	// They can sign in, but only to their account.
+	m.tok[tgBoris] = m.devSignIn(tgBoris).Token
+	var me struct{ Banned *struct{ Reason string } }
+	m.expect(m.do("GET", "/me", m.tok[tgBoris], nil), 200).decode(t, &me)
+	if me.Banned == nil || me.Banned.Reason != "asked for prepayment" {
+		t.Errorf("banned: %+v", me.Banned)
+	}
+	m.expect(m.do("GET", "/me/export", m.tok[tgBoris], nil), 200)
+	for _, call := range [][2]string{{"GET", "/listings"}, {"GET", "/conversations"}, {"GET", "/communities"}, {"PATCH", "/me"}, {"POST", "/listings"}, {"POST", "/reports"}, {"GET", "/events"}, {"PUT", "/me/deletion"}, {"DELETE", "/me/deletion"}} {
+		if code := m.expect(m.do(call[0], call[1], m.tok[tgBoris], `{"days":7}`), 403).errorCode(t); code != CodeBanned {
+			t.Errorf("%v: %q", call, code)
+		}
 	}
 	m.expect(m.do("GET", fmt.Sprintf("/listings/%d", l.ID), m.tok[tgClara], nil), 404)
 	var p struct{ Banned bool }

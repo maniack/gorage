@@ -32,7 +32,6 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(readToken())
   const me = ref<Me | null>(null)
   const banned = ref(false)
-  const banReason = ref('')
   const api = createApiClient(() => token.value, { onUnauthorized: () => clear() })
   // Signing in must not send, or lose, the session it is about to replace.
   const anonymous = createApiClient(() => null)
@@ -40,6 +39,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   const signedIn = computed(() => me.value !== null)
   const closing = computed(() => !!me.value?.delete_at)
+  // The only page such an account can open, besides public ones.
+  const confined = computed(() => (me.value?.banned ? 'banned' : closing.value ? 'closing' : null))
   const needsOnboarding = computed(() => me.value !== null && me.value.preferred_currency === null)
 
   // The UI language follows the account once it is known.
@@ -73,7 +74,6 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (e) {
       if (e instanceof ApiError && e.code === 'banned') {
         banned.value = true
-        banReason.value = e.reason
         clear()
         return
       }
@@ -117,10 +117,7 @@ export const useAuthStore = defineStore('auth', () => {
       track('signin_ok', { method })
     } catch (e) {
       track('signin_failed', { method, code: e instanceof ApiError ? e.code : 'unknown' })
-      if (e instanceof ApiError && e.code === 'banned') {
-        banned.value = true
-        banReason.value = e.reason
-      }
+      if (e instanceof ApiError && e.code === 'banned') banned.value = true
       throw e
     }
   }
@@ -160,10 +157,9 @@ export const useAuthStore = defineStore('auth', () => {
     api,
     me,
     banned,
-    banReason,
     signedIn,
     needsOnboarding,
-    closing,
+    confined,
     requestDeletion,
     cancelDeletion,
     ensureLoaded,

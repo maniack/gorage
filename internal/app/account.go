@@ -41,6 +41,9 @@ func (s *Accounts) SetClock(now func() time.Time) { s.now = now }
 // RequestDeletion hides the caller's account at once and erases it after the
 // given number of days. Asking again changes the day.
 func (s *Accounts) RequestDeletion(ctx context.Context, p Principal, days int) (store.User, error) {
+	if p.User.BannedAt != nil {
+		return store.User{}, ErrBanned // must ask: RequestBannedDeletion
+	}
 	if !slices.Contains(DeletionDelays, days) {
 		return store.User{}, invalid("days", "must be 7, 14 or 30")
 	}
@@ -52,15 +55,8 @@ func (s *Accounts) RequestDeletion(ctx context.Context, p Principal, days int) (
 		if u, err = tx.SetDeletion(ctx, p.User.ID, &at); err != nil {
 			return err
 		}
-		if found, err := tx.OwnsSharedCommunity(ctx, u.ID); err != nil {
+		if err := obligations(ctx, tx, u.ID); err != nil {
 			return err
-		} else if found {
-			return ErrOwnsCommunity
-		}
-		if found, err := tx.HasOpenDeals(ctx, u.ID); err != nil {
-			return err
-		} else if found {
-			return ErrOpenDeals
 		}
 		return notify.Enqueue(ctx, tx.Gorm, u.ID, notify.AccountClosing, map[string]any{"Date": at.Format(time.DateOnly)},
 			fmt.Sprintf("account_closing:%d:%d", u.ID, at.UnixNano()))
@@ -68,8 +64,26 @@ func (s *Accounts) RequestDeletion(ctx context.Context, p Principal, days int) (
 	return u, err
 }
 
+// obligations to others come before an erasure.
+func obligations(ctx context.Context, tx *store.DB, userID int64) error {
+	if found, err := tx.OwnsSharedCommunity(ctx, userID); err != nil {
+		return err
+	} else if found {
+		return ErrOwnsCommunity
+	}
+	if found, err := tx.HasOpenDeals(ctx, userID); err != nil {
+		return err
+	} else if found {
+		return ErrOpenDeals
+	}
+	return nil
+}
+
 // CancelDeletion restores the account.
 func (s *Accounts) CancelDeletion(ctx context.Context, p Principal) (store.User, error) {
+	if p.User.BannedAt != nil {
+		return store.User{}, ErrBanned
+	}
 	return s.db.SetDeletion(ctx, p.User.ID, nil)
 }
 

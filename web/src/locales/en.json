@@ -61,7 +61,6 @@
     "botOn": "Notifications arrive in Telegram from the bot."
   },
   "signin": {
-    "bannedHelp": "If you disagree, or want your data or its deletion, write to the administrator: the contact is on the privacy page.",
     "openInTelegram": "Open in Telegram",
     "widgetHint": "Signing in here in the browser: Telegram sends a message to confirm. Confirm it, then come back to this page.",
     "title": "Sign in",
@@ -96,6 +95,7 @@
     "signOut": "Sign out"
   },
   "common": {
+    "retry": "Try again",
     "cancel": "Cancel",
     "create": "Create",
     "save": "Save"
@@ -298,6 +298,32 @@
     "bans": "The mark of a suspension or a ban is kept after the account is deleted",
     "days": "no days | {n} day | {n} days"
   },
+  "banned": {
+    "title": "Your account is banned on this server",
+    "text": "Others do not see it, and you cannot use the app. If you disagree, write to the administrator; the contact is here:",
+    "ask": "Ask to delete my account and data",
+    "askText": "An administrator looks at the request first: data may still be needed to settle a dispute. They must answer within a month. A mark of the ban stays after the deletion.",
+    "message": "Message (optional)",
+    "send": "Send the request",
+    "waiting": "You asked for the deletion on {date}. The administrator must answer within a month.",
+    "withdraw": "Take the request back",
+    "refused": "The administrator refused on {date}:",
+    "approved": "The administrator agreed. Your data will be erased within an hour or two."
+  },
+  "deletions": {
+    "title": "Requests for deletion",
+    "asked": "Asked on {date}, answer within a month",
+    "banned": "Banned on {date}: {reason}",
+    "reports": "Unresolved reports: {n}. Look at them first.",
+    "refuse": "Refuse",
+    "approve": "Delete",
+    "approveTitle": "Delete the account?",
+    "approveText": "The profile, listings, photos and the text of their messages will be erased for good within an hour or two, and so will reports about them. Make sure nobody needs them for a dispute any more.",
+    "refuseTitle": "Refuse the deletion?",
+    "refuseHint": "The person will see it. A refusal needs a serious ground, such as an unsettled dispute",
+    "openDeals": "This person has an open reservation. Ask the other side to cancel it first.",
+    "owner": "This person owns a community with other members."
+  },
   "listings": {
     "delete": "Delete",
     "deleteTitle": "Delete the listing?",
@@ -473,7 +499,7 @@
   },
   "profile": {
     "banTitle": "Ban this person?",
-    "banText": "The person will not be able to sign in to this server, and their listings will disappear. They get the reason in a last notification and when they try to sign in.",
+    "banText": "The person will not be able to use this server, and their listings will disappear. They get the reason in a last notification and when they try to sign in.",
     "banReasonHint": "Also goes into the journals of their communities, so write no names",
     "since": "Member since {date}",
     "sold": "sold",

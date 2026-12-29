@@ -74,6 +74,7 @@ var personalSections = map[string]string{
 		WHERE u.id = $1 ORDER BY k.link_id`,
 	"recovery_requests": `SELECT b.community_title AS community, r.status, r.created_at, r.decided_at
 		FROM recovery_requests r JOIN backup_links b ON b.id = r.link_id WHERE r.user_id = $1 ORDER BY r.created_at`,
+	"deletion_request": `SELECT message, created_at, refused_at, refusal FROM deletion_requests WHERE user_id = $1`,
 	"notifications": `SELECT payload->>'template' AS kind, payload->'data' AS data, created_at, done_at AS sent_at
 		FROM outbox WHERE payload->>'user_id' = $1::bigint::text ORDER BY id`,
 	"messages_to_the_bot": `SELECT t.payload->'message'->>'text' AS text, t.received_at

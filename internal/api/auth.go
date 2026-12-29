@@ -67,10 +67,14 @@ func (h *handlers) readLimit(next http.Handler) http.Handler {
 	})
 }
 
-// requireUser also turns away those whose account waits to be erased: it is
-// hidden from others, so it must not act either.
+// requireUser also turns away banned people, and those whose account waits to
+// be erased: it is hidden from others, so it must not act either.
 func (h *handlers) requireUser(next http.Handler) http.Handler {
 	return h.requireAccount(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if principal(r.Context()).User.BannedAt != nil {
+			writeAppError(w, r, h.logger, app.ErrBanned)
+			return
+		}
 		if principal(r.Context()).User.DeleteAt != nil {
 			writeError(w, r, http.StatusForbidden, CodeAccountClosing, "the account is about to be deleted")
 			return
@@ -79,6 +83,7 @@ func (h *handlers) requireUser(next http.Handler) http.Handler {
 	}))
 }
 
+// requireAccount is for what everybody may do with their own account.
 func (h *handlers) requireAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, err := h.auth.Authenticate(r.Context(), bearerToken(r))
@@ -106,6 +111,12 @@ type userJSON struct {
 	IsAdmin           bool       `json:"is_admin"`
 	CreatedAt         time.Time  `json:"created_at"`
 	DeleteAt          *time.Time `json:"delete_at,omitempty"` // the account waits to be erased
+	Banned            *banJSON   `json:"banned,omitempty"`    // only the account itself can be used
+}
+
+type banJSON struct {
+	Reason string    `json:"reason"`
+	Since  time.Time `json:"since"`
 }
 
 func (h *handlers) meJSON(p app.Principal) userJSON {
@@ -118,8 +129,13 @@ func (h *handlers) meJSON(p app.Principal) userJSON {
 	if h.avatars != nil {
 		avatar = h.avatars.URL(u.ID, u.AvatarKey, u.AvatarConsent, u.ID)
 	}
+	var ban *banJSON
+	if u.BannedAt != nil {
+		ban = &banJSON{Reason: u.BanReason, Since: u.BannedAt.UTC()}
+	}
 	return userJSON{
-		ID: u.ID, TgID: u.TgID, TgUsername: u.TgUsername, DisplayName: u.DisplayName, NameCustom: u.NameCustom,
+		Banned: ban,
+		ID:     u.ID, TgID: u.TgID, TgUsername: u.TgUsername, DisplayName: u.DisplayName, NameCustom: u.NameCustom,
 		AvatarURL: avatar, AvatarConsent: u.AvatarConsent, HasTelegramPhoto: app.HasTelegramPhoto(u),
 		PreferredCurrency: trimCurrency(u.PreferredCurrency), Language: u.Language, BotStarted: u.BotStarted,
 		IsAdmin: p.IsAdmin, CreatedAt: u.CreatedAt.UTC(), DeleteAt: u.DeleteAt,

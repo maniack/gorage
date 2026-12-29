@@ -133,6 +133,11 @@ func mountAPI(r chi.Router, h *handlers) {
 			r.Put("/me/deletion", h.requestDeletion)
 			r.Delete("/me/deletion", h.cancelDeletion)
 		}
+		if h.moderation != nil {
+			r.Get("/me/deletion-request", h.myDeletionRequest)
+			r.Put("/me/deletion-request", h.askDeletion)
+			r.Delete("/me/deletion-request", h.withdrawDeletion)
+		}
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
@@ -215,6 +220,8 @@ func mountAPI(r chi.Router, h *handlers) {
 		r.With(h.readLimit).Get("/users/{id}", h.getProfile)
 		r.Put("/users/{id}/ban", h.ban(true))
 		r.Delete("/users/{id}/ban", h.ban(false))
+		r.Get("/deletion-requests", h.listDeletionRequests)
+		r.Patch("/deletion-requests/{id}", h.answerDeletionRequest)
 		r.Post("/reports", h.createReport)
 		r.Get("/communities/{id}/reports", h.listReports)
 		r.Patch("/reports/{id}", h.resolveReport)

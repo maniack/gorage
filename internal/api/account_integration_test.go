@@ -159,6 +159,11 @@ func TestErasureDoesNotLiftABan(t *testing.T) {
 	m.clock.Advance(7 * day)
 	m.erase()
 	m.tok[tgAnna] = m.devSignIn(tgAnna).Token
+	if n := m.count("users WHERE tg_id = $1", tgBoris); n != 1 {
+		t.Fatal("an erasure scheduled before the ban removed the traces")
+	}
+	m.expect(m.answer(tgAnna, tgBoris, `{"approve":true}`), 204) // it became a request
+	m.erase()
 	code := m.invite(tgAnna, nil).Code
 
 	if c := m.expect(m.do("POST", "/auth/dev", "", map[string]int64{"tg_id": tgBoris}), 403).errorCode(t); c != CodeBanned {
@@ -296,4 +301,94 @@ func (a *testAPI) countAll(sql string) int {
 func (f *fixture) keptBy(backup *fixture, tg int64) int {
 	f.t.Helper()
 	return int(column[int64](backup.testAPI, `SELECT count(*) FROM kept_people WHERE tg_id = ?`, tg)[0])
+}
+
+func (f *fixture) answer(by, about int64, body string) response {
+	f.t.Helper()
+	return f.do("PATCH", fmt.Sprintf("/deletion-requests/%d", f.uid[about]), f.tok[by], body)
+}
+
+func TestBannedPersonAsksForDeletion(t *testing.T) {
+	m := newMarket(t)
+	l := m.create(tgBoris, map[string]any{"title": "Lamp"})
+	m.start(tgClara, l.ID, map[string]any{"body": "hi"})
+	m.expect(m.report(tgClara, map[string]any{"target_type": "listing", "target_id": l.ID, "reason": "a scam"}), 201)
+	m.expect(m.do("PUT", "/me/deletion-request", m.tok[tgBoris], `{}`), 409) // not banned: PUT /me/deletion
+	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgBoris]), m.tok[tgAnna], `{"reason":"fraud"}`), 204)
+	m.tok[tgBoris] = m.devSignIn(tgBoris).Token
+	ask := func(message string) {
+		t.Helper()
+		m.expect(m.do("PUT", "/me/deletion-request", m.tok[tgBoris], map[string]string{"message": message}), 204)
+	}
+	waiting := func() (out struct {
+		Requests []struct {
+			UserID      int64  `json:"user_id"`
+			Message     string `json:"message"`
+			BanReason   string `json:"ban_reason"`
+			OpenReports int    `json:"open_reports"`
+		}
+	}) {
+		t.Helper()
+		m.expect(m.do("GET", "/deletion-requests", m.tok[tgAnna], nil), 200).decode(t, &out)
+		return out
+	}
+	mine := func() (refusal string, asked bool) {
+		t.Helper()
+		var out struct{ Request *struct{ Refusal string } }
+		m.expect(m.do("GET", "/me/deletion-request", m.tok[tgBoris], nil), 200).decode(t, &out)
+		if out.Request == nil {
+			return "", false
+		}
+		return out.Request.Refusal, true
+	}
+	if _, asked := mine(); asked {
+		t.Error("asked already")
+	}
+	m.expect(m.do("PUT", "/me/deletion-request", m.tok[tgBoris], map[string]string{"message": strings.Repeat("x", 1001)}), 422)
+	m.expect(m.answer(tgAnna, tgBoris, `{"approve":true}`), 404) // nothing asked yet
+	ask("please")
+	if text := m.lastFor(tgAnna, "deletion_request"); !strings.Contains(text, "Boris") {
+		t.Errorf("notification %q", text)
+	}
+	if w := waiting().Requests; len(w) != 1 || w[0].UserID != m.uid[tgBoris] || w[0].Message != "please" || w[0].BanReason != "fraud" || w[0].OpenReports != 1 {
+		t.Errorf("waiting %+v", w)
+	}
+
+	// Nobody else decides, the person least of all.
+	m.expect(m.do("GET", "/deletion-requests", m.tok[tgClara], nil), 403)
+	m.expect(m.answer(tgClara, tgBoris, `{"approve":true}`), 403)
+	m.expect(m.answer(tgBoris, tgBoris, `{"approve":true}`), 403)
+	m.clock.Advance(29 * day)
+	m.erase()
+	m.tok[tgAnna], m.tok[tgBoris] = m.devSignIn(tgAnna).Token, m.devSignIn(tgBoris).Token
+	if n := m.count("listings WHERE id = $1", l.ID); n != 1 {
+		t.Fatal("erased without an answer")
+	}
+
+	m.expect(m.answer(tgAnna, tgBoris, `{}`), 422)
+	m.expect(m.answer(tgAnna, tgBoris, `{"approve":false}`), 422) // a refusal must be explained
+	m.expect(m.answer(tgAnna, tgBoris, `{"approve":false,"reason":"the police asked to keep it"}`), 204)
+	if refusal, _ := mine(); refusal != "the police asked to keep it" || len(waiting().Requests) != 0 {
+		t.Errorf("refusal %q", refusal)
+	}
+	m.expect(m.answer(tgAnna, tgBoris, `{"approve":true}`), 404) // answered
+	ask("again")
+	m.expect(m.answer(tgAnna, tgBoris, `{"approve":true}`), 204)
+	m.expect(m.do("DELETE", "/me/deletion-request", m.tok[tgBoris], nil), 409) // too late
+	m.erase()
+	if n := m.count("listings WHERE id = $1", l.ID) + m.count("users WHERE tg_id = $1", tgBoris) + m.count("deletion_requests"); n != 0 {
+		t.Errorf("%d rows left", n)
+	}
+	m.expect(m.do("POST", "/auth/dev", "", map[string]int64{"tg_id": tgBoris}), 403) // the ban stays
+}
+
+func TestLiftedBanDropsTheRequest(t *testing.T) {
+	m := newMarket(t)
+	ban := fmt.Sprintf("/users/%d/ban", m.uid[tgBoris])
+	m.expect(m.do("PUT", ban, m.tok[tgAnna], `{"reason":"fraud"}`), 204)
+	m.tok[tgBoris] = m.devSignIn(tgBoris).Token
+	m.expect(m.do("PUT", "/me/deletion-request", m.tok[tgBoris], `{}`), 204)
+	m.expect(m.do("DELETE", ban, m.tok[tgAnna], nil), 204)
+	m.expect(m.answer(tgAnna, tgBoris, `{"approve":true}`), 404)
+	m.expect(m.do("GET", "/listings", m.tok[tgBoris], nil), 200)
 }

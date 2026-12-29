@@ -8,7 +8,6 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
-    readonly reason = '', // of a ban
   ) {
     super(message)
     this.name = 'ApiError'
@@ -83,12 +82,11 @@ export function createApiClient(token: TokenSource, opts: ClientOptions = {}): A
     const data: unknown = isJSON ? await res.json().catch(() => undefined) : undefined
     if (!res.ok) {
       if (res.status === 401 && t) opts.onUnauthorized?.()
-      const err = (data as { error?: { code?: unknown; message?: unknown; reason?: unknown } } | undefined)?.error
+      const err = (data as { error?: { code?: unknown; message?: unknown } } | undefined)?.error
       throw new ApiError(
         res.status,
         typeof err?.code === 'string' ? err.code : 'http_' + res.status,
         typeof err?.message === 'string' ? err.message : res.statusText || 'request failed',
-        typeof err?.reason === 'string' ? err.reason : '',
       )
     }
     return data as T

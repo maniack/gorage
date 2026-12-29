@@ -42,7 +42,8 @@ const (
 	LeadClaim       = "lead_claim"     // to the owner: another server says it is the main one
 	AccountBanned   = "account_banned" // the last one: a banned person gets nothing after it
 	AccountUnbanned = "account_unbanned"
-	AccountClosing  = "account_closing" // to the person who asked to delete the account
+	DeletionRequest = "deletion_request" // to the instance admins: a banned person asks to be erased
+	AccountClosing  = "account_closing"  // to the person who asked to delete the account
 
 	BackupNotice = "backup_notice" // to those who are in the member list but not active
 	BackupAsk    = "backup_ask"    // to a member: may the backup server read their data
@@ -95,6 +96,10 @@ var Specs = map[string]Spec{
 	AccountBanned: {
 		Sample: func() map[string]any { return map[string]any{"Reason": "Asked for prepayment"} },
 		Path:   func(map[string]any) string { return "/privacy" },
+	},
+	DeletionRequest: {
+		Sample: func() map[string]any { return map[string]any{"Member": "Fyodor"} },
+		Path:   func(map[string]any) string { return "/settings" },
 	},
 	AccountUnbanned: {
 		Sample: func() map[string]any { return map[string]any{} },

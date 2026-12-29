@@ -742,3 +742,9 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - Not covered: a disconnected backup keeps its last copy until its administrator deletes it. Listings and photos have no retention period on purpose: their owners decide (and the policy says so).
 - Afterwards: a suspended member, or somebody whose request was declined, is told so with the reason. A disclaimer in the policy. A ban on the whole server needs a reason: it goes to the person (last notification, and at sign-in) and into the journals of the communities they are active in. Migration 28.
 - The buyer is warned when the seller reserves at another price than the accepted one (`deals.accepted_price`). Cancelling for that still counts as the buyer's cancellation.
+
+### 2026-12-30 — deletion requests of banned people (owner's request)
+
+- Migration 29, `deletion_requests`. A banned person now gets a session that opens only `requireAccount` routes; every other route answers 403 `banned`. After an erasure the sign-in itself is refused, by the hash.
+- A ban holds an erasure scheduled before it. Not held: a person who is only reported, not banned, can still delete the account after 7 days or more; moderators have that long to act.
+- The policy asks people not to trade what the law of either side's country forbids.

@@ -29,12 +29,6 @@ var (
 	ErrQuotaExhausted = errors.New("invite quota exhausted")
 )
 
-// BannedError is ErrBanned with the reason, for the person themselves.
-type BannedError struct{ Reason string }
-
-func (e *BannedError) Error() string { return ErrBanned.Error() }
-func (e *BannedError) Unwrap() error { return ErrBanned }
-
 // ValidationError reports an invalid input field.
 type ValidationError struct {
 	Field   string

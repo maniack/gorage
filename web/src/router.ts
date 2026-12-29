@@ -34,6 +34,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
       { path: '/privacy', name: 'privacy', component: () => import('./views/PrivacyView.vue'), meta: { public: true } },
       { path: '/signin', name: 'signin', component: () => import('./views/SignInView.vue'), meta: { public: true, bare: true } },
       { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { bare: true } },
+      { path: '/banned', name: 'banned', component: () => import('./views/BannedView.vue'), meta: { bare: true } },
       { path: '/closing', name: 'closing', component: () => import('./views/ClosingView.vue'), meta: { bare: true } },
       { path: '/dev/notifications', name: 'dev-notifications', component: () => import('./dev/DevNotificationsView.vue') },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },
@@ -49,8 +50,8 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
     if (!auth.signedIn) {
       return { name: 'signin', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
     }
-    if (auth.closing !== (to.name === 'closing')) return auth.closing ? { name: 'closing' } : '/'
-    if (auth.closing) return true
+    if (auth.confined) return to.name === auth.confined || { name: auth.confined }
+    if (to.name === 'closing' || to.name === 'banned') return '/'
     if (auth.needsOnboarding && to.name !== 'welcome') {
       return { name: 'welcome', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
     }

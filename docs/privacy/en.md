@@ -19,7 +19,7 @@ What we store, who sees it, and how trust and transparency work.
 - Listings: text, photos, price, the dates of creation and first publication, earlier prices.
 - About each photo: a fingerprint of the picture to find copies, and the camera model and the time it was taken if the file had them. We neither read nor store where it was taken.
 - Chats: messages, price offers, and when they were read or accepted.
-- Deals, reviews, favourites, waitlists, reports, and the reason of a ban if there was one.
+- Deals, reviews, favourites, waitlists, reports, and the reason of a ban and a request for deletion if there were any.
 - What you wrote to the bot and the notifications it sent you, for a short time.
 - Sign-in sessions: not the key itself, only its fingerprint.
 - In your browser: the sign-in key, language, theme and dismissed hints.
@@ -172,7 +172,7 @@ The archive does not include other people's reports about you: ask the server's 
 
 ## Deleting your account
 
-You choose when: in 7, 14 or 30 days. Your listings are hidden at once, and nobody can reserve anything for you. Until that day you can sign in and take everything back.
+You choose when: in 7, 14 or 30 days. Your listings are hidden at once, and nobody can reserve anything for you. You cannot post new listings or write either, unless you cancel the deletion. Until that day you can sign in and take everything back.
 
 On that day your profile, the link to Telegram, photos, listings, favourites, answers about backup servers, reviews and reports about you, and the text of your messages are erased. This stays, without your name:
 
@@ -185,6 +185,8 @@ On that day your profile, the link to Telegram, photos, listings, favourites, an
 Open reservations must be closed first. The owner of a community with other members first hands it over; a community with nobody else is deleted together with the account.
 
 If you were suspended in a community or banned on the server, a mark stays by which the server will recognise you if you come back. It is a fingerprint of your Telegram id, not the id itself.
+
+A person banned on the server does not delete the account directly but asks for it: the administrator first checks whether the data is needed to settle a dispute or a fraud. They must answer within a month, and explain a refusal. A deletion scheduled before the ban also waits for their decision.
 
 Your data leaves backup servers with the next copy, and old versions 7 days later. If a backup server is disconnected or does not answer, the deletion will not reach it: write to its administrator. On a server the community has already moved to, delete your account separately.
 
@@ -200,11 +202,17 @@ The program takes no decisions that seriously affect you: people suspend, ban an
 
 You can get your data, correct it, delete it, take it to another service, restrict its processing and object to it. The app does most of this; for the rest write to the server's administrator, whose contact is at the top of the page. They must answer within a month.
 
-If your listing was hidden or you were suspended, the bot sends you the reason, if the moderator gave one. If you were banned on the server, the reason comes with the last notification, and you see it when you try to sign in. You can then get or delete your data through the administrator. If you disagree, write to the owner of the community or the server's administrator.
+If your listing was hidden or you were suspended, the bot sends you the reason, if the moderator gave one. If you were banned on the server, the reason comes with the last notification, and you see it when you sign in. You can still download your data then, and ask for its deletion. If you disagree, write to the owner of the community or the server's administrator.
 
 You can also complain to the data protection authority of your country.
 
 Telegram processes data by its own rules and may keep it outside the EU.
+
+## What must not be sold
+
+Please do not sell or buy here anything that is forbidden or restricted by the laws of your country or the other side's. The service does not check items beforehand. The responsibility for such listings and deals lies entirely with those who post and make them.
+
+If you see a forbidden item, report the listing: a moderator can hide it.
 
 ## Disclaimer
 

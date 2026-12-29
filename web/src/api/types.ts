@@ -15,6 +15,7 @@ export interface Me {
   is_admin: boolean
   created_at: string
   delete_at?: string // the account waits to be erased
+  banned?: { reason: string; since: string } // only the account itself can be used
 }
 
 export interface Session {
@@ -319,4 +320,22 @@ export interface JournalEntry {
 export interface Journal {
   verified: boolean
   entries: JournalEntry[]
+}
+
+// A banned person's request to erase the account.
+export interface DeletionRequest {
+  message: string
+  created_at: string
+  refused_at: string | null
+  refusal: string
+}
+
+export interface WaitingDeletion {
+  user_id: number
+  display_name: string
+  message: string
+  created_at: string
+  banned_at: string
+  ban_reason: string
+  open_reports: number // about the person or their listings
 }

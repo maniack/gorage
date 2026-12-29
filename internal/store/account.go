@@ -132,6 +132,7 @@ func (db *DB) EraseAccount(ctx context.Context, userID int64, now time.Time) (ph
 			`DELETE FROM favorites WHERE user_id = @u`,
 			`DELETE FROM waitlist WHERE user_id = @u`,
 			`DELETE FROM sessions WHERE user_id = @u`,
+			`DELETE FROM deletion_requests WHERE user_id = @u`,
 			`DELETE FROM rescue_sessions WHERE user_id = @u`,
 			`DELETE FROM recovery_requests WHERE user_id = @u`,
 			`DELETE FROM ownership_transfers WHERE @u IN (from_user_id, to_user_id)`,

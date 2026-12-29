@@ -15,6 +15,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,6 +24,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/go-cmp/cmp"
 	"github.com/prometheus/client_golang/prometheus"
 
@@ -369,16 +372,36 @@ func TestTokenIsStoredOnlyAsHash(t *testing.T) {
 	}
 }
 
-func TestBannedUser(t *testing.T) {
-	a := newTestAPI(t, app.AuthConfig{DevUsers: devUsers})
-	token := a.devSignIn(100002).Token
-	if err := a.db.Gorm.Exec(`UPDATE users SET banned_at = now() WHERE tg_id = 100002`).Error; err != nil {
-		t.Fatal(err)
+// Every route is tried, so that a new one cannot be left open by mistake.
+func TestConfinedAccounts(t *testing.T) {
+	public := []string{"GET /config", "GET /photos/{pid}/{size}", "GET /avatars/{uid}", "POST /auth/telegram/widget", "POST /auth/telegram/webapp", "POST /auth/dev",
+		"GET /dev/users", "GET /dev/notifications"}
+	own := []string{"GET /me", "GET /me/export", "DELETE /auth/session", "PUT /me/deletion", "DELETE /me/deletion", "GET /me/deletion-request", "PUT /me/deletion-request", "DELETE /me/deletion-request"}
+	for column, code := range map[string]string{"banned_at": CodeBanned, "delete_at": CodeAccountClosing} {
+		t.Run(code, func(t *testing.T) {
+			a := newTestAPI(t, app.AuthConfig{DevUsers: devUsers})
+			token := a.devSignIn(100002).Token
+			a.sql(`UPDATE users SET ` + column + ` = now() + interval '7 days' WHERE tg_id = 100002`)
+			tried := 0
+			err := chi.Walk(NewRouter(a.deps).(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+				path, ok := strings.CutPrefix(route, "/api/v1")
+				if !ok || slices.Contains(public, method+" "+path) || slices.Contains(own, method+" "+path) || strings.HasPrefix(path, "/rescue") {
+					return nil
+				}
+				tried++
+				r := a.do(method, regexp.MustCompile(`\{[^}]+\}`).ReplaceAllString(path, "1"), token, `{}`)
+				if r.status != 403 || r.errorCode(t) != code {
+					t.Errorf("%s %s is open: %d", method, path, r.status)
+				}
+				return nil
+			})
+			if err != nil || tried < 40 {
+				t.Errorf("tried %d routes, %v", tried, err)
+			}
+			a.expect(a.do("GET", "/me", token, nil), 200)
+			a.devSignIn(100002)
+		})
 	}
-	if code := a.expect(a.do("GET", "/me", token, nil), 403).errorCode(t); code != CodeBanned {
-		t.Errorf("code %q", code)
-	}
-	a.expect(a.do("POST", "/auth/dev", "", map[string]int64{"tg_id": 100002}), 403)
 }
 
 func TestPatchMe(t *testing.T) {

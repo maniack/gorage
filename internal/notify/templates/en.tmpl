@@ -70,8 +70,11 @@
 {{define "backup_notice"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. It gets the member list, and you are in it: your Telegram id, your role and who invited you. If you do not want that, delete your account in the settings; it will be removed there too.{{end}}
 {{define "backup_notice.button"}}What is stored{{end}}
 
-{{define "account_banned"}}An administrator banned your account on this server.{{with .Reason}} Reason: {{.}}{{end}} You can no longer sign in, and this is the last notification. If you disagree, or want your data or its deletion, write to the administrator.{{end}}
+{{define "account_banned"}}An administrator banned your account on this server.{{with .Reason}} Reason: {{.}}{{end}} You can no longer use it, and this is the last notification. If you disagree, write to the administrator. When you sign in, you can still get your data and ask to delete it.{{end}}
 {{define "account_banned.button"}}Whom to write to{{end}}
 
 {{define "account_unbanned"}}The ban of your account was lifted. You can sign in again.{{end}}
 {{define "account_unbanned.button"}}Open the app{{end}}
+
+{{define "deletion_request"}}<b>{{.Member}}</b>, who is banned on the server, asks to delete their account and data. Check whether the traces are still needed, and answer within a month.{{end}}
+{{define "deletion_request.button"}}Look{{end}}

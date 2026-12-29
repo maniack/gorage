@@ -143,9 +143,6 @@ func (a *Auth) signIn(ctx context.Context, p store.TelegramProfile) (SignedIn, e
 	if err != nil {
 		return SignedIn{}, err
 	}
-	if user.BannedAt != nil {
-		return SignedIn{}, &BannedError{Reason: user.BanReason}
-	}
 	var raw [32]byte
 	_, _ = rand.Read(raw[:]) // crypto/rand.Read never returns an error
 	token := base64.RawURLEncoding.EncodeToString(raw[:])
@@ -158,7 +155,8 @@ func (a *Auth) signIn(ctx context.Context, p store.TelegramProfile) (SignedIn, e
 }
 
 // Authenticate resolves a bearer token. Unknown and expired tokens are
-// ErrUnauthorized; a banned user is ErrBanned.
+// ErrUnauthorized. The caller must turn away those who may not act: banned
+// people, who can still get their data, and those whose account is closing.
 func (a *Auth) Authenticate(ctx context.Context, token string) (Principal, error) {
 	if token == "" {
 		return Principal{}, ErrUnauthorized
@@ -170,9 +168,6 @@ func (a *Auth) Authenticate(ctx context.Context, token string) (Principal, error
 	}
 	if err != nil {
 		return Principal{}, err
-	}
-	if user.BannedAt != nil {
-		return Principal{}, &BannedError{Reason: user.BanReason}
 	}
 	// Skip the write in the common case; the conditional UPDATE still guards
 	// against concurrent requests bumping it twice.
