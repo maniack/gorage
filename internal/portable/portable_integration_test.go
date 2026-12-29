@@ -96,6 +96,9 @@ func lived(t *testing.T) *server {
 	s.deal("Дрель Bosch ударная", clara, "completed")
 	s.deal("Coffee machine De'Longhi", emma, "completed") // for the whole server; Emma is not in Maple House
 	s.exec(`INSERT INTO waitlist (listing_id, user_id) SELECT l.id, u.id FROM listings l, users u WHERE l.title LIKE 'Стулья%' AND u.tg_id = $1`, dmitry)
+	s.exec(`INSERT INTO listing_price_history (listing_id, price_type, price_amount, currency, replaced_at)
+		SELECT id, 'fixed', 4500.50, 'RUB', now() FROM listings WHERE title = 'Дрель Bosch ударная'
+		UNION ALL SELECT id, 'free', NULL, NULL, now() + interval '1 second' FROM listings WHERE title = 'Дрель Bosch ударная'`)
 	maple := s.community("maple-house")
 	s.exec(`INSERT INTO reports (reporter_id, target_type, target_id, community_id, reason)
 		SELECT r.id, 'user', t.id, $1, 'rude' FROM users r, users t WHERE r.tg_id = $2 AND t.tg_id = $3`, maple, clara, dmitry)
@@ -115,7 +118,7 @@ func (s *server) deal(title string, buyer int64, status string) {
 	s.exec(`WITH l AS (UPDATE listings SET status = 'sold' WHERE title = $1 RETURNING id, seller_id),
 		b AS (SELECT id FROM users WHERE tg_id = $2),
 		c AS (INSERT INTO conversations (listing_id, buyer_id) SELECT l.id, b.id FROM l, b RETURNING id),
-		m AS (INSERT INTO messages (conversation_id, author_id, body, offer_amount) SELECT c.id, b.id, 'secret words', 12.50 FROM c, b),
+		m AS (INSERT INTO messages (conversation_id, author_id, body, offer_amount, accepted_at) SELECT c.id, b.id, 'secret words', 12.50, now() FROM c, b),
 		d AS (INSERT INTO deals (listing_id, buyer_id, agreed_price, currency, status, closed_at, seller_confirmed_at, buyer_confirmed_at)
 			SELECT l.id, b.id, 3000.50, 'RUB', $3, now(), now(), now() FROM l, b RETURNING id)
 		INSERT INTO reviews (deal_id, author_id, target_id, positive, text) SELECT d.id, b.id, l.seller_id, true, 'thanks' FROM d, b, l`, title, buyer, status)
@@ -234,6 +237,19 @@ func TestRestoredCommunityIsTheSame(t *testing.T) {
 	}
 	if len(want.Journal) != 2 || len(want.Reports) != 1 || len(want.Waitlist) != 1 || len(want.Reviews) != 2 {
 		t.Errorf("the fixture lacks something: %d journal, %d reports, %d waiting, %d reviews", len(want.Journal), len(want.Reports), len(want.Waitlist), len(want.Reviews))
+	}
+
+	past, accepted := 0, 0
+	for _, l := range got.Listings {
+		past += len(l.PastPrices)
+	}
+	for _, m := range got.Messages {
+		if m.AcceptedAt != nil {
+			accepted++
+		}
+	}
+	if past != 2 || accepted != 1 {
+		t.Errorf("restored %d past prices and %d accepted offers", past, accepted)
 	}
 
 	// The journal still verifies and can be continued.
@@ -432,26 +448,27 @@ func TestExportOfUnknownCommunity(t *testing.T) {
 // notExported are columns that stay behind on purpose. A new column fails
 // this test until somebody decides whether people would miss it.
 var notExported = map[string]string{
-	"users":               "id tg_photo_url bot_started banned_at avatar_consent avatar_key", // the last two travel as the avatar
-	"communities":         "id term lead lead_by_owner moved_to moved_at",
-	"memberships":         "community_id invite_uid", // invites are not copied
-	"listings":            "id search visibility",
-	"listing_communities": "listing_id community_id",
-	"listing_photos":      "id blob_key",
-	"waitlist":            "",
-	"conversations":       "id",
-	"messages":            "id",
-	"deals":               "id",
-	"reviews":             "",
-	"reports":             "id community_id target_id",
-	"mod_journal":         "id community_id",
+	"users":                 "id tg_photo_url bot_started banned_at avatar_consent avatar_key", // the last two travel as the avatar
+	"communities":           "id term lead lead_by_owner moved_to moved_at",
+	"memberships":           "community_id invite_uid", // invites are not copied
+	"listings":              "id search visibility",
+	"listing_communities":   "listing_id community_id",
+	"listing_photos":        "id blob_key",
+	"listing_price_history": "id listing_id",
+	"waitlist":              "",
+	"conversations":         "id",
+	"messages":              "id",
+	"deals":                 "id",
+	"reviews":               "",
+	"reports":               "id community_id target_id",
+	"mod_journal":           "id community_id",
 }
 
 var notExportedTables = "sessions invites favorites outbox job_runs tg_updates fx_rates goose_db_version server_identity servers backup_links backup_sent backup_items rescuers kept_people lead_claims server_uptime recovery_requests rescue_sessions backup_consents server_addresses ownership_transfers"
 
 func TestEveryColumnIsAccountedFor(t *testing.T) {
 	s := empty(t)
-	exported := map[string]any{"users": User{}, "communities": Community{}, "memberships": Member{}, "listings": Listing{}, "listing_photos": Photo{},
+	exported := map[string]any{"users": User{}, "communities": Community{}, "memberships": Member{}, "listings": Listing{}, "listing_photos": Photo{}, "listing_price_history": PastPrice{},
 		"waitlist": Waiting{}, "conversations": Conversation{}, "messages": Message{}, "deals": Deal{}, "reviews": Review{}, "reports": Report{}, "mod_journal": JournalEntry{}}
 	r, err := s.db.Pool.Query(t.Context(), `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'`)
 	if err != nil {

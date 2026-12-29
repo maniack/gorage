@@ -93,7 +93,7 @@ type Person struct {
 	Photos   []Photo   `json:"photos"`
 	Waitlist []Waiting `json:"waitlist"`
 	Deals    []Deal    `json:"deals"` // on either side
-	// Listings of others behind these deals, without the description.
+	// Listings of others behind these deals, without the description and past prices.
 	Bought  []Listing `json:"bought"`
 	Reviews []Review  `json:"reviews"` // of these deals
 	Reports []Report  `json:"reports"` // made by them
@@ -234,7 +234,7 @@ func split(doc Document) (people map[string]*Person, order []string) {
 		l := listings[d.Listing]
 		each(func(p *Person) { p.Deals = append(p.Deals, d) }, l.Seller, d.Buyer)
 		if d.Buyer != l.Seller {
-			l.Description = ""
+			l.Description, l.PastPrices = "", nil
 			each(func(p *Person) { p.Bought = append(p.Bought, l) }, d.Buyer)
 		}
 	}

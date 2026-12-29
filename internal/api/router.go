@@ -186,6 +186,7 @@ func mountAPI(r chi.Router, h *handlers) {
 		r.Get("/conversations/{id}", h.getConversation)
 		r.Get("/conversations/{id}/messages", h.listMessages)
 		r.Post("/conversations/{id}/messages", h.postMessage)
+		r.Post("/conversations/{id}/messages/{messageID}/accept", h.acceptOffer)
 		r.Post("/listings/{id}/deals", h.reserve)
 		r.Put("/listings/{id}/waitlist", h.waitlist(true))
 		r.Delete("/listings/{id}/waitlist", h.waitlist(false))

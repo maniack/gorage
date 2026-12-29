@@ -59,7 +59,7 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
    - `communities` — only in the selected communities of the seller (default: all of them);
    - `instance` — to members of every community on this instance.
 3. **Browse.** Feed per community (and an "everything I can see" feed), filters (category, price range, free only), full-text search, favourites.
-4. **Negotiate.** The buyer taps "I want it" (or "I offer N"). A **conversation** about the listing is created and the seller is notified. Before a reservation, messaging happens **only inside the app**; Telegram contacts are not disclosed. Either side may make an offer (the seller's is a counter-offer). The counterpart is notified about the first unread message and about every offer, not about every line of a chat.
+4. **Negotiate.** The buyer taps "I want it" (or "I offer N"). A **conversation** about the listing is created and the seller is notified. Before a reservation, messaging happens **only inside the app**; Telegram contacts are not disclosed. Either side may make an offer (the seller's is a counter-offer), and the other side may **accept** the last one while the listing is active. A newer offer reopens the negotiation; so does a change of the listing's currency. The accepted price is what the reservation starts from; the seller can still correct it there. The author of an offer is notified when it is accepted. The counterpart is notified about the first unread message and about every offer, not about every line of a chat.
 5. **Reserve.** The seller picks a buyer from the conversations → listing becomes `reserved`; others see "reserved" and may join a **waitlist**. At this point both sides **receive each other's direct contact** (§8). The conversation stays available.
 6. **Complete.** Both sides confirm the hand-over — the seller "handed over", the buyer "received", in any order; the other side is asked to confirm. When both have, the deal is `completed`, the listing `sold`, and both are asked to leave a review. If only one side confirmed, the deal completes by itself after `--deal-autoconfirm` (default 7 days) and is marked **auto-completed**: it closes the listing and allows reviews, but counts as a deal on trust cards only when both confirmed (auto-completed ones are shown separately). Either side may cancel a reservation until it is completed; the deal records who cancelled. The listing returns to `active`, the other side and the waitlist are notified (the waitlist is then cleared). While a listing is reserved or sold its content (title, description, category, condition, price, currency, photos, visibility) cannot be edited — the deal's agreed price is what counts.
 7. **Moderate.** Report a listing or member → a moderator hides the listing / suspends the member (optionally with the subtree) / dismisses the report.
@@ -92,6 +92,8 @@ listings         id, seller_id, title, description, category,
                  visibility (communities|instance),
                  status (draft|active|reserved|sold|archived|hidden),
                  search tsvector (generated), created_at, updated_at, bumped_at
+listing_price_history  id, listing_id, price_type, price_amount, currency, replaced_at
+                 (prices the seller has changed; the current one is in listings; not shown yet)
 listing_communities  listing_id, community_id                 pk(listing_id, community_id)
 listing_photos   id, listing_id, position, blob_key, width, height, created_at,
                  phash, had_exif, camera, taken_at (anti-fraud, no GPS)
@@ -99,7 +101,7 @@ listing_photos   id, listing_id, position, blob_key, width, height, created_at,
 conversations    id, listing_id, buyer_id, created_at, last_message_at
                  unique(listing_id, buyer_id)
 messages         id, conversation_id, author_id, body, offer_amount numeric null,
-                 created_at, read_at
+                 created_at, read_at, accepted_at (offers)
 waitlist         listing_id, user_id, created_at                pk(listing_id, user_id)
 
 deals            id, listing_id, buyer_id, agreed_price numeric null, currency char(3) null,
@@ -198,8 +200,9 @@ GET    /conversations/{id}             one conversation (chat header)
 POST   /listings/{id}/conversations    "I want it" / "I offer"; continues an existing chat
 GET    /conversations/{id}/messages?cursor=   newest first; the first page marks the counterpart's messages read
 POST   /conversations/{id}/messages
+POST   /conversations/{id}/messages/{messageID}/accept   the other side's last offer; 409 if a newer one follows or the listing is not active
 
-POST   /listings/{id}/deals            seller reserves for buyer_id (needs a conversation); agreed_price optional
+POST   /listings/{id}/deals            seller reserves for buyer_id (needs a conversation); agreed_price defaults to the accepted offer, then to the listing's price
 GET    /deals/{id}                     incl. counterpart contact, confirmations, autoconfirm_at, cancelled_by_me
 POST   /deals/{id}/confirm             seller "handed over" / buyer "received"
 POST   /deals/{id}/cancel

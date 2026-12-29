@@ -100,6 +100,9 @@ func (db *DB) updateListing(ctx context.Context, id int64, updates map[string]an
 			if err := tx.lockEditable(ctx, id); err != nil {
 				return err
 			}
+			if err := tx.keepPrice(ctx, id, updates); err != nil {
+				return err
+			}
 		}
 		if len(updates) > 0 {
 			if err := tx.Gorm.Model(&Listing{}).Where("id = ?", id).Updates(updates).Error; err != nil {
@@ -114,6 +117,20 @@ func (db *DB) updateListing(ctx context.Context, id int64, updates map[string]an
 		}
 		return tx.setListingCommunities(ctx, id, *communityIDs)
 	})
+}
+
+// keepPrice saves the current price to the history if updates change it. The
+// row is locked, so concurrent edits do not lose a price.
+func (db *DB) keepPrice(ctx context.Context, id int64, updates map[string]any) error {
+	if _, ok := updates["price_type"]; !ok {
+		return nil
+	}
+	err := db.Gorm.WithContext(ctx).Exec(`
+		INSERT INTO listing_price_history (listing_id, price_type, price_amount, currency, replaced_at)
+		SELECT id, price_type, price_amount, currency, @now FROM listings
+		WHERE id = @id AND (price_type, price_amount, currency) IS DISTINCT FROM (CAST(@type AS text), CAST(@amount AS numeric), CAST(@currency AS char(3)))`,
+		map[string]any{"id": id, "now": updates["updated_at"], "type": updates["price_type"], "amount": updates["price_amount"], "currency": updates["currency"]}).Error
+	return translate(err, "keep the old price")
 }
 
 // ErrListingLocked: the listing is reserved, sold, hidden or archived; its

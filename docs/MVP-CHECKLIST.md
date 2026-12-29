@@ -55,12 +55,13 @@ make db && make dev-seed && make run     # then open http://localhost:8080
 - [ ] **Dmitry** opens the sofa and offers 80 with the text "Write me on Telegram, +7 900 123-45-67".
 - [ ] **Clara**: an unread badge, a notification without Dmitry's name, and a safety warning next to
       the message. She answers with a counter-offer of 90.
+- [ ] **Dmitry** accepts it: both chats say the price is agreed, and Clara is notified.
 - [ ] With both chats open, new messages appear without a reload.
 - [ ] **Fyodor** opens "Монитор Dell 27"": the seller has no name, only a trust card.
 
 ## 5. Reserve
 
-- [ ] **Clara** in the chat reserves the sofa for Dmitry at 90. Both see each other's name and
+- [ ] **Clara** in the chat reserves the sofa for Dmitry; 90 is already filled in. Both see each other's name and
       contact on the deal page and in the notifications.
 - [ ] **Boris** sees "Reserved" and joins the waitlist.
 - [ ] Clara cannot edit the reserved listing.

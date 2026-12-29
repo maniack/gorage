@@ -15,6 +15,7 @@ type convMessage struct {
 	Body        string  `json:"body"`
 	OfferAmount *string `json:"offer_amount"`
 	ReadAt      *string `json:"read_at"`
+	AcceptedAt  *string `json:"accepted_at"`
 }
 
 type inboxItem struct {

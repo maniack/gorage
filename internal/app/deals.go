@@ -70,7 +70,8 @@ type DealView struct {
 
 // Reserve reserves the seller's listing for a buyer who has a conversation
 // about it. Two concurrent reservations: exactly one succeeds (row lock and
-// the partial unique index), the other gets ErrConflict.
+// the partial unique index), the other gets ErrConflict. Without a price it is
+// the one accepted in the conversation, or else the listing's.
 func (s *Deals) Reserve(ctx context.Context, p Principal, listingID, buyerID int64, agreed *string) (DealView, error) {
 	var deal store.Deal
 	err := s.db.InTx(ctx, func(tx *store.DB) error {
@@ -91,10 +92,17 @@ func (s *Deals) Reserve(ctx context.Context, p Principal, listingID, buyerID int
 		if l.Status != store.ListingActive {
 			return ErrConflict
 		}
-		if _, err := tx.ConversationByBuyer(ctx, listingID, buyerID); errors.Is(err, store.ErrNotFound) {
+		conv, err := tx.ConversationByBuyer(ctx, listingID, buyerID)
+		if errors.Is(err, store.ErrNotFound) {
 			return invalid("buyer_id", "reserve only for someone you have a conversation with")
-		} else if err != nil {
+		}
+		if err != nil {
 			return err
+		}
+		if agreed == nil && l.PriceType != "free" {
+			if agreed, err = agreedAmount(ctx, tx, conv.ID); err != nil {
+				return err
+			}
 		}
 		deal = store.Deal{ListingID: listingID, BuyerID: buyerID, Status: store.DealReserved, CreatedAt: s.now()}
 		if err := priceDeal(&deal, l, agreed); err != nil {

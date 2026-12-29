@@ -8,7 +8,7 @@ import TrustChips from '../components/TrustChips.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { formatDateTime } from '../format'
 import ApproxPrice from '../components/ApproxPrice.vue'
-import { formatPrice, listingPrice } from '../listings/price'
+import { listingPrice } from '../listings/price'
 import { useAuthStore } from '../stores/auth'
 import { useInboxStore } from '../stores/inbox'
 import { RECONNECTED, useLiveStore } from '../stores/live'
@@ -17,6 +17,7 @@ import { dealsApi } from '../deals/api'
 import { useRouter } from 'vue-router'
 import { conversationsApi } from './api'
 import LoadError from '../components/LoadError.vue'
+import OfferLine from './OfferLine.vue'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -116,15 +117,42 @@ async function send() {
   }
 }
 
-// The seller reserves the item for this buyer; the agreed price starts at
-// the buyer's last offer, or the listing price.
+// Only the last offer can be accepted; the loaded messages have no gaps, so the
+// last one among them is the last of the chat.
+const standingOffer = computed(() => [...messages.value].reverse().find((m) => m.offer_amount))
+const canAccept = computed(() => {
+  const o = standingOffer.value
+  return !!o && !o.mine && !o.accepted_at && canOffer.value && conv.value?.listing.status === 'active'
+})
+const accepting = ref(false)
+async function accept(m: ChatMessage) {
+  accepting.value = true
+  try {
+    merge([await api.accept(Number(props.id), m.id)])
+  } catch (e) {
+    const outdated = e instanceof ApiError && e.status === 409
+    ui.notify(t(outdated ? 'chat.offerOutdated' : 'errors.generic'), 'error')
+    if (outdated) void catchUp()
+  } finally {
+    accepting.value = false
+  }
+}
+
+// The seller reserves the item for this buyer; the price starts at the one
+// they agreed on, or the buyer's last offer, or the listing price.
 const router = useRouter()
 const deals = dealsApi(useAuthStore().api)
 const reserving = ref(false)
 const agreed = ref('')
-function openReserve() {
+async function openReserve() {
+  try {
+    conv.value = await api.get(Number(props.id)) // agreed or changed since the page was opened
+  } catch {
+    ui.notify(t('errors.generic'), 'error')
+    return
+  }
   const lastOffer = [...messages.value].reverse().find((m) => !m.mine && m.offer_amount)
-  agreed.value = lastOffer?.offer_amount ?? conv.value?.listing.price_amount ?? ''
+  agreed.value = conv.value.agreed_amount ?? lastOffer?.offer_amount ?? conv.value.listing.price_amount ?? ''
   reserving.value = true
 }
 async function reserve() {
@@ -217,9 +245,15 @@ watch(() => props.id, load)
       <div v-if="conv.role === 'buyer'" class="text-caption text-medium-emphasis text-center mb-3">{{ $t('chat.privacy') }}</div>
       <div v-for="m in messages" :key="m.id" class="d-flex mb-2" :class="m.mine ? 'justify-end' : 'justify-start'" data-testid="message">
         <div class="bubble" :class="m.mine ? 'mine' : 'theirs'">
-          <div v-if="m.offer_amount" class="offer mb-1" data-testid="message-offer">
-            <v-icon :icon="mdiCashMultiple" size="18" class="mr-1" /><span>{{ $t('chat.offer') }}:&nbsp;</span><b>{{ formatPrice(m.offer_amount, currency, locale) }}</b>&nbsp;<ApproxPrice :amount="m.offer_amount" :currency="currency" />
-          </div>
+          <OfferLine
+            v-if="m.offer_amount"
+            :message="m"
+            :currency="currency"
+            :standing="m.id === standingOffer?.id"
+            :can-accept="canAccept && m.id === standingOffer?.id"
+            :loading="accepting"
+            @accept="accept(m)"
+          />
           <div v-if="m.body" class="body">{{ m.body }}</div>
           <div v-if="m.warnings?.length" class="warning mt-2" role="alert" data-testid="message-warning">
             <v-icon :icon="mdiAlertOutline" size="16" class="mr-1" /><b>{{ $t('chat.warning.title') }}.</b>&nbsp;{{ warningText(m.warnings) }}
@@ -280,6 +314,8 @@ watch(() => props.id, load)
           v-model="agreed"
           :label="$t('deal.agreedLabel', { currency })"
           :rules="[amountRule]"
+          :hint="$t(conv?.agreed_amount ? 'deal.priceAgreed' : 'deal.priceNotAgreed')"
+          persistent-hint
           inputmode="decimal"
           data-testid="reserve-price"
         />
@@ -330,9 +366,5 @@ watch(() => props.id, load)
   opacity: 0.7;
   margin-top: 2px;
   text-align: right;
-}
-.offer {
-  display: flex;
-  align-items: center;
 }
 </style>

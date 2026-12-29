@@ -18,6 +18,7 @@ const (
 	MemberApproved = "member_approved"
 	NewMessage     = "new_message"
 	NewOffer       = "new_offer"
+	OfferAccepted  = "offer_accepted" // to the offer's author
 
 	DealReservedBuyer  = "deal_reserved_buyer"
 	DealReservedSeller = "deal_reserved_seller"
@@ -70,6 +71,12 @@ var Specs = map[string]Spec{
 	NewOffer: {
 		Sample: func() map[string]any {
 			return map[string]any{"From": "seller", "Listing": "Oak chairs", "Amount": "3500 RUB", "Preview": "", "ConversationID": 3}
+		},
+		Path: conversationPath,
+	},
+	OfferAccepted: {
+		Sample: func() map[string]any {
+			return map[string]any{"From": "buyer", "Listing": "Oak chairs", "Amount": "3500 RUB", "ConversationID": 3}
 		},
 		Path: conversationPath,
 	},

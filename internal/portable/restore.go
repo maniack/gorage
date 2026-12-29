@@ -371,6 +371,16 @@ func (in *restorer) insertListings(ctx context.Context) error {
 			in.existing[l.UID] = true
 		}
 		in.listings[l.UID] = v
+		// Also for a listing already here: a buyer's item brings it without them.
+		for _, h := range l.PastPrices {
+			if err := in.exec(ctx, "past price", `
+				INSERT INTO listing_price_history (listing_id, price_type, price_amount, currency, replaced_at)
+				SELECT $1::bigint, $2::text, $3::text::numeric, $4::text, $5::timestamptz
+				WHERE NOT EXISTS (SELECT 1 FROM listing_price_history WHERE listing_id = $1 AND replaced_at = $5)`,
+				v, h.PriceType, h.PriceAmount, h.Currency, h.ReplacedAt); err != nil {
+				return err
+			}
+		}
 		if err := in.exec(ctx, "listing community", `INSERT INTO listing_communities (listing_id, community_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, v, in.community); err != nil {
 			return err
 		}
@@ -451,8 +461,8 @@ func (in *restorer) insertConversations(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		batch.Queue(`INSERT INTO messages (uid, conversation_id, author_id, body, offer_amount, created_at, read_at) VALUES ($1, $2, $3, $4, $5::text::numeric, $6, $7)`,
-			m.UID, conversation, author, m.Body, m.OfferAmount, m.CreatedAt, m.ReadAt)
+		batch.Queue(`INSERT INTO messages (uid, conversation_id, author_id, body, offer_amount, created_at, read_at, accepted_at) VALUES ($1, $2, $3, $4, $5::text::numeric, $6, $7, $8)`,
+			m.UID, conversation, author, m.Body, m.OfferAmount, m.CreatedAt, m.ReadAt, m.AcceptedAt)
 	}
 	if err := in.tx.SendBatch(ctx, batch).Close(); err != nil {
 		return fmt.Errorf("insert messages: %w", err)

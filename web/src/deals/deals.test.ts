@@ -92,6 +92,30 @@ describe('deals', () => {
     expect(posted).toEqual({ buyer_id: 3, agreed_price: '3500' })
   })
 
+  it('reserves at the agreed price, even if the seller named it', async () => {
+    const conv: Conversation = {
+      id: 3,
+      listing: { id: 5, title: 'Oak chairs', status: 'active', price_type: 'negotiable', price_amount: '4000.00', currency: 'RUB', cover_url: null },
+      counterpart: { id: 3, display_name: 'Clara', avatar_url: null },
+      role: 'seller',
+      last_message: { body: '', offer_amount: '3800', mine: true },
+      unread: 0,
+      last_message_at: '2026-12-20T10:00:00Z',
+      buyer_id: 3,
+    }
+    let accepted = false // by the buyer, after the page was opened
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, accepted ? { ...conv, agreed_amount: '3800' } : conv],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: [{ id: 1, author_id: 3, mine: false, body: '', offer_amount: '3500', created_at: '2026-12-20T10:00:00Z', read_at: null }], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('reserve')).exists()).toBe(true))
+    accepted = true
+    await wrapper.find(byTestId('reserve')).trigger('click')
+    await flushPromises()
+    expect((document.querySelector(`${byTestId('reserve-price')} input`) as HTMLInputElement).value).toBe('3800')
+    expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('You both agreed on this price')
+  })
+
   it('shows the contact; the seller confirms the hand-over and waits for the buyer', async () => {
     let confirmed = false
     const { wrapper } = await mountAt('/deals/9', {

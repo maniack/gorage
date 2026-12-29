@@ -198,6 +198,7 @@ export interface ChatMessage {
   offer_amount: string | null // decimal string in the listing's currency
   created_at: string
   read_at: string | null
+  accepted_at?: string | null // an offer the other side agreed to
   warnings?: SafetyWarning[] // only on the counterpart's messages
 }
 
@@ -221,6 +222,7 @@ export interface Conversation {
   last_message_at: string
   buyer_id: number
   deal_id?: number
+  agreed_amount?: string // the accepted offer, unless a newer one follows
 }
 
 export type DealStatus = 'reserved' | 'completed' | 'cancelled'

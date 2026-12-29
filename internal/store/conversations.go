@@ -25,6 +25,7 @@ type Message struct {
 	OfferAmount    decimal.NullDecimal
 	CreatedAt      time.Time
 	ReadAt         *time.Time
+	AcceptedAt     *time.Time // offers only: the other side agreed
 }
 
 // ConversationFor returns a conversation if viewer is its seller or buyer

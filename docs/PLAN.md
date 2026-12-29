@@ -694,3 +694,10 @@ DESIGN §2, FEDERATION §2 and §5.
 - Members who joined earlier get their invite where only one invite of their inviter was usable at that moment; the others stay directly under the inviter, as do members of restored communities (invites are not copied).
 - An ordinary member does not see by which invite their inviter came.
 - `POST /communities/{id}/invites/{uid}/suspend`: a moderator suspends everyone who came by an invite with everyone they brought in, and the invite is revoked (`internal/app/invite_group.go`). Reinstating is still one person at a time.
+
+### 2026-12-29 — accepting an offer, price history (owner's request)
+
+- Migration 23. The other side can accept the last offer in a chat (`internal/app/offers.go`); a newer offer or a change of the listing's currency voids that. The reservation dialog starts from the accepted price and says whether there is one; before, it took the buyer's last offer even after a counter-offer. The seller can still type another price.
+- `listing_price_history`: the previous price is kept in the transaction of the edit. Changes before the migration are unknown. No API or page shows it yet: who may see it is the owner's decision.
+- Both travel with exports and backups (`past_prices`, `accepted_at`; the format number is unchanged, older servers ignore them). A buyer's own item does not contain the past prices.
+- `ChatView.vue` is over 300 lines; the offer moved to `OfferLine.vue`. The reservation dialog is the next candidate.

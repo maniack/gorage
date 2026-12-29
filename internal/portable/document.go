@@ -91,6 +91,16 @@ type Listing struct {
 	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at" db:"updated_at"`
 	BumpedAt    time.Time `json:"bumped_at" db:"bumped_at"`
+	// Oldest first; without the current price.
+	PastPrices []PastPrice `json:"past_prices,omitempty" db:"past_prices"`
+}
+
+// PastPrice is a price the seller has changed since.
+type PastPrice struct {
+	PriceType   string    `json:"price_type" db:"price_type"`
+	PriceAmount *string   `json:"price_amount,omitempty" db:"price_amount"`
+	Currency    *string   `json:"currency,omitempty" db:"currency"`
+	ReplacedAt  time.Time `json:"replaced_at" db:"replaced_at"`
 }
 
 type Photo struct {
@@ -129,6 +139,7 @@ type Message struct {
 	OfferAmount  *string    `json:"offer_amount,omitempty" db:"offer_amount"`
 	CreatedAt    time.Time  `json:"created_at" db:"created_at"`
 	ReadAt       *time.Time `json:"read_at,omitempty" db:"read_at"`
+	AcceptedAt   *time.Time `json:"accepted_at,omitempty" db:"accepted_at"`
 }
 
 type Deal struct {

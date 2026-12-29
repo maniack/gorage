@@ -10,6 +10,9 @@
 {{define "new_offer"}}<b>{{if eq .From "seller"}}Продавец{{else}}Покупатель{{end}}</b> предлагает <b>{{.Amount}}</b> за «{{.Listing}}».{{if .Preview}} {{.Preview}}{{end}}{{end}}
 {{define "new_offer.button"}}Открыть чат{{end}}
 
+{{define "offer_accepted"}}<b>{{if eq .From "seller"}}Продавец{{else}}Покупатель{{end}}</b> соглашается на <b>{{.Amount}}</b> за «{{.Listing}}».{{end}}
+{{define "offer_accepted.button"}}Открыть чат{{end}}
+
 {{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> забронировал(а) за вами «{{.Listing}}». Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
 {{define "deal_reserved_buyer.button"}}Открыть в приложении{{end}}
 

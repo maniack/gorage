@@ -15,7 +15,7 @@ import (
 )
 
 // allTables is every application table after all migrations.
-var allTables = []string{"backup_consents", "backup_items", "backup_links", "backup_sent", "communities", "conversations", "deals", "favorites", "fx_rates", "invites", "job_runs", "kept_people", "lead_claims", "listing_communities", "listing_photos", "listings", "memberships", "messages", "mod_journal", "outbox", "ownership_transfers", "recovery_requests", "reports", "rescue_sessions", "rescuers", "reviews", "server_addresses", "server_identity", "server_uptime", "servers", "sessions", "tg_updates", "users", "waitlist"}
+var allTables = []string{"backup_consents", "backup_items", "backup_links", "backup_sent", "communities", "conversations", "deals", "favorites", "fx_rates", "invites", "job_runs", "kept_people", "lead_claims", "listing_communities", "listing_photos", "listing_price_history", "listings", "memberships", "messages", "mod_journal", "outbox", "ownership_transfers", "recovery_requests", "reports", "rescue_sessions", "rescuers", "reviews", "server_addresses", "server_identity", "server_uptime", "servers", "sessions", "tg_updates", "users", "waitlist"}
 
 func open(t *testing.T, dsn string) *DB {
 	t.Helper()

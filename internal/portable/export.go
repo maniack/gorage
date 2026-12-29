@@ -157,7 +157,10 @@ func read(ctx context.Context, db *store.DB, communityID int64) (Document, []blo
 			WHERE m.community_id = $1 ORDER BY m.joined_at, u.uid`, communityID),
 		load(ctx, tx, &doc.Listings, `
 			SELECT l.uid::text, u.uid::text AS seller, l.title, l.description, l.category, l.condition, l.price_type,
-			       l.price_amount::text, l.currency::text, l.status, l.created_at, l.updated_at, l.bumped_at
+			       l.price_amount::text, l.currency::text, l.status, l.created_at, l.updated_at, l.bumped_at,
+			       (SELECT jsonb_agg(jsonb_build_object('price_type', h.price_type, 'price_amount', h.price_amount::text, 'currency', h.currency::text,
+			               'replaced_at', h.replaced_at) ORDER BY h.replaced_at, h.id)
+			        FROM listing_price_history h WHERE h.listing_id = l.id) AS past_prices
 			FROM listings l JOIN users u ON u.id = l.seller_id
 			WHERE l.id IN (SELECT id FROM px_listings) ORDER BY l.id`),
 		load(ctx, tx, &doc.Photos, `
@@ -174,7 +177,7 @@ func read(ctx context.Context, db *store.DB, communityID int64) (Document, []blo
 			FROM conversations c JOIN listings l ON l.id = c.listing_id JOIN users u ON u.id = c.buyer_id
 			WHERE l.id IN (SELECT id FROM px_listings) AND u.id IN (SELECT id FROM px_members) ORDER BY c.id`),
 		load(ctx, tx, &doc.Messages, `
-			SELECT m.uid::text, c.uid::text AS conversation, u.uid::text AS author, m.body, m.offer_amount::text, m.created_at, m.read_at
+			SELECT m.uid::text, c.uid::text AS conversation, u.uid::text AS author, m.body, m.offer_amount::text, m.created_at, m.read_at, m.accepted_at
 			FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN users u ON u.id = m.author_id
 			WHERE c.listing_id IN (SELECT id FROM px_listings) AND c.buyer_id IN (SELECT id FROM px_members) ORDER BY m.id`),
 		load(ctx, tx, &doc.Deals, `

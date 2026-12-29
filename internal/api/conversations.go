@@ -18,6 +18,7 @@ type messageJSON struct {
 	OfferAmount *string    `json:"offer_amount"` // in the listing's currency
 	CreatedAt   time.Time  `json:"created_at"`
 	ReadAt      *time.Time `json:"read_at"`
+	AcceptedAt  *time.Time `json:"accepted_at"`        // an offer the other side agreed to
 	Warnings    []string   `json:"warnings,omitempty"` // safety hints on the counterpart's messages
 }
 
@@ -30,6 +31,10 @@ func toMessageJSON(m store.Message, viewer int64) messageJSON {
 	if m.ReadAt != nil {
 		t := m.ReadAt.UTC()
 		out.ReadAt = &t
+	}
+	if m.AcceptedAt != nil {
+		t := m.AcceptedAt.UTC()
+		out.AcceptedAt = &t
 	}
 	return out
 }
@@ -55,7 +60,8 @@ type conversationJSON struct {
 	Unread        int64     `json:"unread"`
 	LastMessageAt time.Time `json:"last_message_at"`
 	BuyerID       int64     `json:"buyer_id"`
-	DealID        *int64    `json:"deal_id,omitempty"` // the current deal between the two (single conversation only)
+	DealID        *int64    `json:"deal_id,omitempty"`       // the current deal between the two (single conversation only)
+	AgreedAmount  *string   `json:"agreed_amount,omitempty"` // the accepted offer, unless a newer one follows (single conversation only)
 }
 
 func (h *handlers) conversationJSON(r store.ConversationRow, p app.Principal) conversationJSON {
@@ -127,6 +133,10 @@ func (h *handlers) getConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := h.conversationJSON(c, p)
+	if out.AgreedAmount, err = h.conversations.AgreedAmount(r.Context(), c.ID); err != nil {
+		writeAppError(w, r, h.logger, err)
+		return
+	}
 	if h.deals != nil {
 		if out.DealID, err = h.deals.DealIDBetween(r.Context(), c.ListingID, c.BuyerID); err != nil {
 			writeAppError(w, r, h.logger, err)
@@ -189,4 +199,20 @@ func (h *handlers) postMessage(w http.ResponseWriter, r *http.Request) {
 	p := principal(r.Context())
 	msg, err := h.conversations.Send(r.Context(), p, id, app.MessageInput(body))
 	h.respond(w, r, http.StatusCreated, toMessageJSON(msg, p.User.ID), err)
+}
+
+// POST /conversations/{id}/messages/{messageID}/accept: agree to the
+// counterpart's last offer.
+func (h *handlers) acceptOffer(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	messageID, ok := pathID(w, r, "messageID")
+	if !ok {
+		return
+	}
+	p := principal(r.Context())
+	msg, err := h.conversations.AcceptOffer(r.Context(), p, id, messageID)
+	h.respond(w, r, http.StatusOK, toMessageJSON(msg, p.User.ID), err)
 }

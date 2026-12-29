@@ -302,7 +302,9 @@ func TestMVPWalkthrough(t *testing.T) {
 		if warnings, _ := msgs[0].(obj)["warnings"].([]any); len(warnings) == 0 {
 			t.Error("a phone number before a deal is marked for the recipient")
 		}
-		w.post(clara, fmt.Sprintf("/conversations/%d/messages", chat), obj{"offer_amount": "90"})
+		counter := num(w.post(clara, fmt.Sprintf("/conversations/%d/messages", chat), obj{"offer_amount": "90"})["id"])
+		w.ok(dmitry, "POST", fmt.Sprintf("/conversations/%d/messages/%d/accept", chat, counter), nil)
+		w.notified(clara, "offer_accepted")
 		w.refused(404, emma, "GET", fmt.Sprintf("/conversations/%d", chat), nil)
 	})
 

@@ -210,6 +210,39 @@ describe('chat', () => {
     await vi.waitFor(() => expect(wrapper.findAll(byTestId('message')).at(-1)!.text()).toContain('deal?'))
   })
 
+  it('accepts only the last offer of the other side', async () => {
+    let status = 409
+    const offers = [msg(3, { mine: false, body: '', offer_amount: '3800' }), msg(2, { body: '', offer_amount: '3500' }), msg(1, { mine: false, body: '', offer_amount: '3900', accepted_at: '2026-12-20T10:00:00Z' })]
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, conv()],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: offers, next_cursor: null }],
+      'POST /api/v1/conversations/3/messages/3/accept': () =>
+        status === 200 ? [200, { ...offers[0], accepted_at: '2026-12-20T11:00:00Z' }] : [status, { error: { code: 'conflict', message: 'x' } }],
+    })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('offer-accept'))).toHaveLength(1))
+    expect(wrapper.find(byTestId('offer-accepted')).exists()).toBe(false) // superseded
+    expect(wrapper.findAll(byTestId('message'))[2]!.find(byTestId('offer-accept')).exists()).toBe(true)
+
+    await wrapper.find(byTestId('offer-accept')).trigger('click')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('This offer is no longer open'))
+    status = 200
+    await wrapper.find(byTestId('offer-accept')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('offer-accepted')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('offer-accept')).exists()).toBe(false)
+  })
+
+  it.each([
+    ['my own offer', { mine: true }, 'active'],
+    ['a reserved listing', { mine: false }, 'reserved'],
+  ] as const)('does not offer to accept: %s', async (_, extra, status) => {
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, conv({ listing: { ...conv().listing, status } })],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: [msg(1, { ...extra, offer_amount: '3800' })], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('message-offer')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('offer-accept')).exists()).toBe(false)
+  })
+
   it('shows the unread count in the navigation', async () => {
     const { wrapper } = await mountAt('/', { 'GET /api/v1/conversations': () => [200, { conversations: [conv({ unread: 2 }), conv({ id: 4, unread: 1 })] }] })
     await vi.waitFor(() => expect(wrapper.find(byTestId('nav-unread')).text()).toBe('3'))
