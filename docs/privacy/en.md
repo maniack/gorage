@@ -227,7 +227,7 @@ This disclaimer does not limit the rights the law gives you.
 
 ## Who this service is for
 
-People aged 18 or over.
+Members aged 18 or over.
 
 Laws differ from country to country. If yours forbids or restricts a service like this, please do not use it. If you decide to use it anyway, you do so at your own risk.
 
