@@ -10,6 +10,7 @@ import { useUiStore } from '../stores/ui'
 import { type Backup, backupsApi } from './api'
 import CopyField from './CopyField.vue'
 import RescuersCard from './RescuersCard.vue'
+import LoadError from '../components/LoadError.vue'
 
 // Where a community's data is kept besides this server. Members see the
 // connected servers; the owner also connects and disconnects them.
@@ -33,6 +34,7 @@ const reply = ref('')
 const replyError = ref('')
 
 async function load() {
+  failed.value = false
   try {
     backups.value = await api.list(props.community.id)
   } catch {
@@ -85,7 +87,7 @@ const disconnect = (id: number) =>
 </script>
 
 <template>
-  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!backups" indeterminate color="primary" />
   <template v-else>
     <v-card class="mb-4" :title="$t('backups.title')">

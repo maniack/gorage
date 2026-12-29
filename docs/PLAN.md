@@ -670,7 +670,7 @@ DESIGN §2, FEDERATION §2 and §5.
 - The inbox and the Moderation tab showed a progress bar forever when loading failed; now a message with a retry (`components/LoadError.vue`). A failed refresh keeps the inbox that is already shown.
 - The brand colour in the light theme is darker (`#a84f12`) and the dark theme has dark text on orange: at least 4.5:1, checked by a test. The logo is unchanged.
 - Logs of the running server, 2026-12-27 to 29: no 5xx, panics or restarts; little traffic and no photo uploads, so a weak check.
-- **Follow-ups (not done):** `GET /communities/{id}/lead-claim` answers 404 for "no claim", which is noise in metrics and the console (API contract, the owner decides); after the event stream reconnects, the badge and an open chat are not refreshed until the next event; other screens show a load error without a retry; `job done` at INFO is most of the log; SPA pages are counted as `route="unmatched"`.
+- Follow-ups found on the way: see the entry "owner's decisions after the review".
 
 ### 2026-12-29 — web: signing in from a phone
 
@@ -678,3 +678,12 @@ DESIGN §2, FEDERATION §2 and §5.
 - What went wrong in the browser is not known: the widget's steps happen between the browser and Telegram. The likely cause is its way on a phone (a second tab, a phone number, a confirmation in Telegram and back).
 - The sign-in page now has "Open in Telegram" with the invite or listing in the link (`miniAppLink`), first on phones, and says how the widget's confirmation works.
 - **Not tried:** the button with a real invite in Telegram on a phone.
+
+### 2026-12-29 — owner's decisions after the review
+
+- **Lost connection:** the live store announces a stream that came back (`RECONNECTED`); the unread badge, an open chat and an open deal reload then. A chat that missed more than a page starts over instead of hiding the gap.
+- **Retry:** every main screen says that loading failed and offers a retry (`loadErrors.test.ts`). The chat, the deal and the profile used to load forever, and the listing editor offered an empty form that could be saved over the listing. Not covered: the smaller backup and rescue cards, which only show a toast.
+- **API:** `GET /communities/{id}/lead-claim` answers 204 when there is nothing to decide; 403 and 404 for others as before. Tabs with the old code read 204 as "nothing" too.
+- **Logs and metrics:** `job done` is at DEBUG. The SPA is labelled `web:page` and `web:file`; `unmatched` is left for a missing asset or a wrong method. The server cannot tell a page that does not exist from one that does, so probes for `/wp-admin` count as `web:page`.
+- **Sign-in events** (`web/src/rum.ts`): if the operator adds Grafana Faro, the page reports `signin_shown`, `signin_widget_loaded` / `_failed` / `_opened`, `signin_open_miniapp`, `signin_ok`, `signin_failed` with fixed words and error codes only. Without Faro nothing is sent. "Loaded" means that Telegram's frame answered, even with an error text inside; what happens in Telegram's own window stays unseen.
+- Checked in headless Chrome: the events with the real Faro scripts under our CSP; a message sent while the server was restarting appeared in the open chat by itself.

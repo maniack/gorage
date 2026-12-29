@@ -213,7 +213,6 @@
     "pending": "Request sent. A moderator will approve it soon.",
     "unavailable": "This invite can no longer be used",
     "missing": "Invite not found",
-    "error": "Something went wrong",
     "askAgain": "Ask the person who invited you for a new link."
   },
   "fx": {

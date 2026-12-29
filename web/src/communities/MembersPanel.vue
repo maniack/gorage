@@ -8,6 +8,7 @@ import { useUiStore } from '../stores/ui'
 import { communitiesApi } from './api'
 import MemberNode from './MemberNode.vue'
 import { buildTree, descendants, isModerator } from './tree'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ community: Community }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -20,6 +21,7 @@ const members = ref<Member[] | null>(null)
 const failed = ref(false)
 
 async function load() {
+  failed.value = false
   try {
     members.value = await api.members(props.community.id)
   } catch {
@@ -88,7 +90,7 @@ function onAction(member: Member, action: string) {
 </script>
 
 <template>
-  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="members === null" indeterminate color="primary" />
 
   <template v-else>

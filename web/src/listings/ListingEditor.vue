@@ -11,6 +11,7 @@ import { useUiStore } from '../stores/ui'
 import { listingsApi } from './api'
 import { CATEGORIES, CONDITIONS } from './catalog'
 import PhotoManager from './PhotoManager.vue'
+import LoadError from '../components/LoadError.vue'
 
 // Create when id is absent, edit otherwise.
 const props = defineProps<{ id?: string }>()
@@ -41,7 +42,12 @@ const error = ref('')
 // Reserved or sold listings are frozen: the reservation's terms are binding.
 const locked = ref(false)
 
-onMounted(async () => {
+// An empty form must not be offered for a listing that could not be loaded:
+// saving it would overwrite the listing.
+const failed = ref(false)
+async function load() {
+  failed.value = false
+  loading.value = true
   try {
     communities.value = (await communitiesApi(auth.api).list()).filter((c) => c.membership?.status === 'active' && !c.moved)
     notMember.value = communities.value.length === 0
@@ -62,11 +68,12 @@ onMounted(async () => {
       photos.value = l.photos ?? []
     }
   } catch {
-    error.value = t('errors.generic')
+    failed.value = true
   } finally {
     loading.value = false
   }
-})
+}
+onMounted(load)
 
 const categoryItems = computed(() => CATEGORIES.map((c) => ({ value: c, title: t(`category.${c}`) })))
 const conditionItems = computed(() => CONDITIONS.map((c) => ({ value: c, title: t(`condition.${c}`) })))
@@ -143,6 +150,7 @@ async function archive() {
 <template>
   <h1 class="text-h5 mb-4">{{ id ? $t('listings.editTitle') : $t('listings.newTitle') }}</h1>
   <v-progress-linear v-if="loading" indeterminate color="primary" />
+  <LoadError v-else-if="failed" @retry="load" />
   <v-alert v-else-if="locked" type="info" variant="tonal" :title="$t('listings.lockedTitle')" data-testid="editor-locked">
     {{ $t('listings.lockedText') }}
     <template #append>

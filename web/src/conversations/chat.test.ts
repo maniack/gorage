@@ -7,7 +7,7 @@ import type { ChatMessage, Conversation } from '../api/types'
 import { i18n } from '../i18n'
 import { vuetify } from '../plugins/vuetify'
 import { createAppRouter } from '../router'
-import { useLiveStore } from '../stores/live'
+import { RECONNECTED, useLiveStore } from '../stores/live'
 import { fakeApi, fakeListing, type Route } from '../test/fakeApi'
 
 let wrapper: VueWrapper | undefined
@@ -90,6 +90,32 @@ describe('chat', () => {
     await wrapper.find(byTestId('load-retry')).trigger('click')
     await vi.waitFor(() => expect(wrapper.findAll(byTestId('conversation-item'))).toHaveLength(1))
     expect(wrapper.find(byTestId('load-failed')).exists()).toBe(false)
+  })
+
+  it('catches up with the badge and the open chat after a lost connection', async () => {
+    let missed = false
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations': () => [200, { conversations: [conv({ id: 4, unread: missed ? 5 : 0 })] }],
+      'GET /api/v1/conversations/3': () => [200, conv()],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: missed ? [msg(2, { body: 'missed one' }), msg(1)] : [msg(1)], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('message'))).toHaveLength(1))
+    missed = true
+    useLiveStore().dispatch({ event: RECONNECTED, data: 'null' })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('message'))).toHaveLength(2))
+    await vi.waitFor(() => expect(wrapper.find(byTestId('nav-unread')).text()).toContain('5'))
+  })
+
+  it('leaves no hidden gap when more was missed than fits a page', async () => {
+    let missed = false
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, conv()],
+      'GET /api/v1/conversations/3/messages': () => [200, missed ? { messages: [msg(9), msg(8)], next_cursor: 'c8' } : { messages: [msg(1)], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('message'))).toHaveLength(1))
+    missed = true
+    useLiveStore().dispatch({ event: RECONNECTED, data: 'null' })
+    await vi.waitFor(() => expect(wrapper.findAll(byTestId('message')).map((m) => m.text().slice(0, 2))).toEqual(['m8', 'm9']))
   })
 
   it('keeps the loaded inbox when a refresh fails', async () => {

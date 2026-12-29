@@ -11,7 +11,7 @@ import { htmlToText } from './live/text'
 import { useAuthStore } from './stores/auth'
 import { useConfigStore } from './stores/config'
 import { useInboxStore } from './stores/inbox'
-import { useLiveStore } from './stores/live'
+import { RECONNECTED, useLiveStore } from './stores/live'
 import { useRatesStore } from './stores/rates'
 import { useUiStore } from './stores/ui'
 
@@ -62,6 +62,7 @@ watch(
   { immediate: true },
 )
 live.on('message', () => void inbox.refresh())
+live.on(RECONNECTED, () => void inbox.refresh())
 live.on('notification', (data) => {
   const n = data as { text?: string; button_text?: string; path?: string }
   // No toast for the chat (or page) the user is already looking at.

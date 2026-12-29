@@ -9,9 +9,10 @@ import { formatDate } from '../format'
 import ApproxPrice from '../components/ApproxPrice.vue'
 import { formatPrice } from '../listings/price'
 import { useAuthStore } from '../stores/auth'
-import { useLiveStore } from '../stores/live'
+import { RECONNECTED, useLiveStore } from '../stores/live'
 import { useUiStore } from '../stores/ui'
 import { dealsApi } from './api'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -22,26 +23,32 @@ const api = dealsApi(auth.api)
 
 const deal = ref<Deal | null>(null)
 const missing = ref(false)
+const failed = ref(false)
 const busy = ref(false)
 const confirmCancel = ref(false)
 const positive = ref<boolean | null>(null)
 const text = ref('')
 
 async function load() {
+  missing.value = failed.value = false
   try {
     deal.value = await api.get(Number(props.id))
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) missing.value = true
+    else failed.value = true
   }
 }
-let off: (() => void) | undefined
+let off: (() => void)[] = []
 onMounted(() => {
   void load()
-  off = live.on('deal', (data) => {
-    if ((data as { deal_id?: number }).deal_id === Number(props.id)) void load()
-  })
+  off = [
+    live.on('deal', (data) => {
+      if ((data as { deal_id?: number }).deal_id === Number(props.id)) void load()
+    }),
+    live.on(RECONNECTED, () => void load()),
+  ]
 })
-onBeforeUnmount(() => off?.())
+onBeforeUnmount(() => off.forEach((f) => f()))
 watch(() => props.id, load)
 
 const myReview = computed(() => deal.value?.reviews.find((r) => r.author_id === auth.me?.id))
@@ -82,6 +89,7 @@ async function sendReview() {
 
 <template>
   <v-empty-state v-if="missing" :title="$t('deal.notFound')" />
+  <LoadError v-else-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!deal" indeterminate color="primary" />
 
   <v-row v-else>

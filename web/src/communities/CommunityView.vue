@@ -17,6 +17,7 @@ import MembersPanel from './MembersPanel.vue'
 import ModerationPanel from '../moderation/ModerationPanel.vue'
 import OwnershipOffer from './OwnershipOffer.vue'
 import SettingsPanel from './SettingsPanel.vue'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -31,6 +32,7 @@ const missing = ref(false)
 const failed = ref(false)
 
 async function load() {
+  missing.value = failed.value = false
   try {
     community.value = await api.get(Number(props.id))
   } catch (e) {
@@ -68,7 +70,7 @@ async function becameOwner() {
       <v-btn variant="tonal" color="primary" :to="{ name: 'communities' }">{{ $t('communities.back') }}</v-btn>
     </template>
   </v-empty-state>
-  <v-alert v-else-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-else-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!community" indeterminate color="primary" />
 
   <template v-else>

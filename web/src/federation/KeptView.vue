@@ -12,6 +12,7 @@ import { proofLink } from '../telegram/startapp'
 import { backupsApi, type Kept } from './api'
 import KeptMineCard from './KeptMineCard.vue'
 import RescueCard from './RescueCard.vue'
+import LoadError from '../components/LoadError.vue'
 
 // Communities of mine that this server keeps for another one. Two actions
 // here need Telegram's word that it was really me: the button reopens the app
@@ -30,6 +31,7 @@ const launch = miniAppLaunch()
 const bot = computed(() => cfg.config?.telegram_bot_username)
 
 async function load() {
+  failed.value = false
   try {
     kept.value = await api.kept()
   } catch {
@@ -72,7 +74,7 @@ const recover = (k: Kept) =>
 
 <template>
   <h1 class="text-h5 mb-4">{{ $t('kept.title') }}</h1>
-  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!kept" indeterminate color="primary" />
   <v-empty-state v-else-if="!kept.length" :title="$t('kept.empty')" />
   <template v-for="k in kept ?? []" :key="k.id">

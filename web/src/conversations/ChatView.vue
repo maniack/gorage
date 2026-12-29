@@ -11,11 +11,12 @@ import ApproxPrice from '../components/ApproxPrice.vue'
 import { formatPrice, listingPrice } from '../listings/price'
 import { useAuthStore } from '../stores/auth'
 import { useInboxStore } from '../stores/inbox'
-import { useLiveStore } from '../stores/live'
+import { RECONNECTED, useLiveStore } from '../stores/live'
 import { useUiStore } from '../stores/ui'
 import { dealsApi } from '../deals/api'
 import { useRouter } from 'vue-router'
 import { conversationsApi } from './api'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -28,6 +29,7 @@ const conv = ref<Conversation | null>(null)
 const messages = ref<ChatMessage[]>([]) // oldest first
 const older = ref<string | null>(null)
 const missing = ref(false)
+const failed = ref(false)
 const body = ref('')
 const offer = ref('')
 const offering = ref(false)
@@ -63,13 +65,20 @@ async function scrollDown() {
 
 async function loadLatest() {
   const page = await api.messages(Number(props.id))
+  // More was missed than fits a page: start over rather than hide the gap.
+  const known = new Set(messages.value.map((m) => m.id))
+  if (known.size && page.next_cursor && !page.messages.some((m) => known.has(m.id))) {
+    messages.value = []
+    older.value = null
+  }
   merge(page.messages)
   if (older.value === null && messages.value.length === page.messages.length) older.value = page.next_cursor
   void inbox.refresh() // the first page marked messages read
 }
 
 async function load() {
-  missing.value = false
+  missing.value = failed.value = false
+  conv.value = null
   messages.value = []
   older.value = null
   try {
@@ -78,6 +87,7 @@ async function load() {
     await scrollDown()
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) missing.value = true
+    else failed.value = true
   }
 }
 
@@ -131,15 +141,30 @@ async function reserve() {
   }
 }
 
-let off: (() => void) | undefined
+// New messages without a reload of the page. Scrolls only if there are any, so
+// that a reconnect does not pull somebody away from the history.
+async function catchUp() {
+  const last = messages.value.at(-1)?.id
+  try {
+    await loadLatest()
+  } catch {
+    return // the next event or reconnect tries again
+  }
+  if (messages.value.at(-1)?.id !== last) await scrollDown()
+}
+
+let off: (() => void)[] = []
 onMounted(() => {
   void load()
-  off = live.on('message', (data) => {
-    const d = data as { conversation_id?: number }
-    if (d.conversation_id === Number(props.id)) void loadLatest().then(scrollDown)
-  })
+  off = [
+    live.on('message', (data) => {
+      const d = data as { conversation_id?: number }
+      if (d.conversation_id === Number(props.id)) void catchUp()
+    }),
+    live.on(RECONNECTED, () => void catchUp()),
+  ]
 })
-onBeforeUnmount(() => off?.())
+onBeforeUnmount(() => off.forEach((f) => f()))
 watch(() => props.id, load)
 </script>
 
@@ -149,6 +174,7 @@ watch(() => props.id, load)
       <v-btn variant="tonal" color="primary" :to="{ name: 'conversations' }">{{ $t('nav.messages') }}</v-btn>
     </template>
   </v-empty-state>
+  <LoadError v-else-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!conv" indeterminate color="primary" />
 
   <v-card v-else class="chat d-flex flex-column">

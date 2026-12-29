@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import type { InvitePreview } from '../api/types'
 import { useAuthStore } from '../stores/auth'
 import { communitiesApi } from './api'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ code: string }>()
 const auth = useAuthStore()
@@ -17,13 +18,15 @@ const problem = ref<'unavailable' | 'missing' | 'error' | null>(null)
 const joining = ref(false)
 const joinedPending = ref(false)
 
-onMounted(async () => {
+async function load() {
+  problem.value = null
   try {
     preview.value = await api.preview(props.code)
   } catch (e) {
     problem.value = e instanceof ApiError ? (e.status === 410 ? 'unavailable' : e.status === 404 ? 'missing' : 'error') : 'error'
   }
-})
+}
+onMounted(load)
 
 const status = computed(() => preview.value?.membership?.status)
 
@@ -47,7 +50,8 @@ async function join() {
 
 <template>
   <v-card class="mx-auto" max-width="520">
-    <template v-if="problem">
+    <LoadError v-if="problem === 'error'" @retry="load" />
+    <template v-else-if="problem">
       <v-empty-state :icon="mdiLinkVariantOff" :title="$t(`join.${problem}`)" :text="$t('join.askAgain')" data-testid="join-problem" />
     </template>
     <v-progress-linear v-else-if="!preview" indeterminate color="primary" />

@@ -11,12 +11,14 @@ import { useAuthStore } from '../stores/auth'
 import { moderationApi } from '../moderation/api'
 import ReportDialog from '../moderation/ReportDialog.vue'
 import { dealsApi } from './api'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ id: string }>()
 const { locale } = useI18n()
 const api = dealsApi(useAuthStore().api)
 const profile = ref<Profile | null>(null)
 const missing = ref(false)
+const failed = ref(false)
 const auth = useAuthStore()
 const reporting = ref(false)
 const banning = ref(false)
@@ -32,11 +34,12 @@ async function toggleBan() {
 }
 
 async function load() {
-  missing.value = false
+  missing.value = failed.value = false
   try {
     profile.value = await api.profile(Number(props.id))
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) missing.value = true
+    else failed.value = true
   }
 }
 onMounted(load)
@@ -45,6 +48,7 @@ watch(() => props.id, load)
 
 <template>
   <v-empty-state v-if="missing" :title="$t('profile.notFound')" :text="$t('profile.notFoundHint')" />
+  <LoadError v-else-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!profile" indeterminate color="primary" />
   <template v-else>
     <ReportDialog v-model="reporting" target-type="user" :target-id="profile.id" />

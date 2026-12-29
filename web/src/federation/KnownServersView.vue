@@ -7,6 +7,7 @@ import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 import { backupsApi, type KnownServer } from './api'
 import IntroduceSwitch from './IntroduceSwitch.vue'
+import LoadError from '../components/LoadError.vue'
 
 // Where other servers are now. If a community's own server is gone, its
 // backup can be found here, even after it has moved.
@@ -19,6 +20,7 @@ const servers = ref<KnownServer[] | null>(null)
 const failed = ref(false)
 
 async function load() {
+  failed.value = false
   try {
     servers.value = await api.servers()
   } catch {
@@ -41,7 +43,7 @@ async function block(s: KnownServer) {
 <template>
   <h1 class="text-h5 mb-2">{{ $t('servers.title') }}</h1>
   <p class="text-body-2 mb-4">{{ $t('servers.about') }}</p>
-  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!servers" indeterminate color="primary" />
   <template v-else>
     <v-card v-if="auth.me?.is_admin" class="mb-4"><v-card-text><IntroduceSwitch /></v-card-text></v-card>

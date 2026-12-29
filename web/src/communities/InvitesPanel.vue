@@ -10,6 +10,7 @@ import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 import { communitiesApi, inviteLink } from './api'
 import { canInvite, isModerator } from './tree'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ community: Community }>()
 const { t, locale } = useI18n()
@@ -23,6 +24,7 @@ const allowed = computed(() => canInvite(props.community))
 const moderator = computed(() => isModerator(props.community.membership))
 
 async function load() {
+  failed.value = false
   try {
     invites.value = await api.invites(props.community.id)
   } catch {
@@ -126,7 +128,7 @@ const stateColor: Record<string, string> = { active: 'success', expired: 'grey',
   </v-card>
   <v-alert v-else type="info" variant="tonal" class="mb-4">{{ $t('invites.notAllowed') }}</v-alert>
 
-  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-if="failed" @retry="load" />
   <v-card v-else-if="invites && invites.length" :title="moderator ? $t('invites.allTitle') : $t('invites.mineTitle')">
     <v-list lines="two" data-testid="invites">
       <v-list-item v-for="i in invites" :key="i.code" data-testid="invite">

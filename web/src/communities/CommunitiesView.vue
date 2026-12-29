@@ -8,6 +8,7 @@ import { backupsApi, type Kept } from '../federation/api'
 import { useConfigStore } from '../stores/config'
 import { communitiesApi } from './api'
 import CreateCommunityDialog from './CreateCommunityDialog.vue'
+import LoadError from '../components/LoadError.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -28,13 +29,15 @@ onMounted(async () => {
   }
 })
 
-onMounted(async () => {
+async function load() {
+  failed.value = false
   try {
     list.value = await api.list()
   } catch {
     failed.value = true
   }
-})
+}
+onMounted(load)
 
 function created(c: Community) {
   void router.push({ name: 'community', params: { id: c.id } })
@@ -54,7 +57,7 @@ function created(c: Community) {
     {{ $t('kept.link', { names: kept.map((k) => k.community).join(', ') }) }} <router-link :to="{ name: 'kept' }">{{ $t('kept.open') }}</router-link>
   </v-alert>
 
-  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="list === null" indeterminate color="primary" />
   <v-empty-state v-else-if="list.length === 0" :icon="mdiAccountGroupOutline" :title="$t('communities.emptyTitle')" :text="$t('communities.empty')" />
 

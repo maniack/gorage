@@ -6,6 +6,7 @@ import type { Community, Journal, JournalEntry } from '../api/types'
 import { formatDate, formatDateTime } from '../format'
 import { moderationApi } from '../moderation/api'
 import { useAuthStore } from '../stores/auth'
+import LoadError from '../components/LoadError.vue'
 
 // The community's moderation journal (DESIGN "Transparency without personal
 // data"): what moderators did and why, about whom only in numbers.
@@ -18,6 +19,7 @@ const journal = ref<Journal | null>(null)
 const failed = ref(false)
 
 async function load() {
+  failed.value = false
   try {
     journal.value = await api.journal(props.community.id)
   } catch {
@@ -42,7 +44,7 @@ function target(e: JournalEntry): string {
 </script>
 
 <template>
-  <v-alert v-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!journal" indeterminate color="primary" />
 
   <v-card v-else :title="$t('journal.title')" data-testid="journal">

@@ -16,6 +16,7 @@ import { dealsApi } from '../deals/api'
 import ReportDialog from '../moderation/ReportDialog.vue'
 import FavoriteButton from './FavoriteButton.vue'
 import { listingPrice } from './price'
+import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
@@ -60,7 +61,7 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
       <v-btn variant="tonal" color="primary" to="/">{{ $t('notFound.back') }}</v-btn>
     </template>
   </v-empty-state>
-  <v-alert v-else-if="failed" type="error" variant="tonal">{{ $t('errors.generic') }}</v-alert>
+  <LoadError v-else-if="failed" @retry="load" />
   <v-progress-linear v-else-if="!listing" indeterminate color="primary" />
 
   <v-row v-else>
