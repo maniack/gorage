@@ -61,6 +61,7 @@
     "botOn": "Notifications arrive in Telegram from the bot."
   },
   "signin": {
+    "bannedHelp": "If you disagree, or want your data or its deletion, write to the administrator: the contact is on the privacy page.",
     "openInTelegram": "Open in Telegram",
     "widgetHint": "Signing in here in the browser: Telegram sends a message to confirm. Confirm it, then come back to this page.",
     "title": "Sign in",
@@ -413,6 +414,9 @@
     }
   },
   "deal": {
+    "priceDiffers": "This is not the price you both agreed on: the buyer will be warned.",
+    "priceChangedBuyer": "In the chat you agreed on {accepted}, but the seller reserved at {price}. If that does not suit you, write to the seller or cancel the reservation.",
+    "priceChangedSeller": "In the chat you agreed on {accepted}, but you reserved at {price}. The buyer has been warned.",
     "open": "Open the deal",
     "reserve": "Reserve",
     "reserveFor": "Reserve for {name}",
@@ -420,6 +424,7 @@
     "priceAgreed": "You both agreed on this price in the chat.",
     "priceNotAgreed": "You have not agreed on a price in the chat yet: check it with the buyer.",
     "agreedLabel": "Agreed price, {currency}",
+    "reservedAt": "Reserved at",
     "agreed": "Agreed",
     "since": "since {date}",
     "status": {
@@ -467,6 +472,9 @@
     "cancelledByThem": "Cancelled by the other side"
   },
   "profile": {
+    "banTitle": "Ban this person?",
+    "banText": "The person will not be able to sign in to this server, and their listings will disappear. They get the reason in a last notification and when they try to sign in.",
+    "banReasonHint": "Also goes into the journals of their communities, so write no names",
     "since": "Member since {date}",
     "sold": "sold",
     "bought": "bought",
@@ -557,6 +565,8 @@
       "listing_hidden": "Listing hidden",
       "member_suspended": "Member suspended",
       "member_reinstated": "Member reinstated",
+      "member_banned": "Banned on the whole server",
+      "member_unbanned": "Ban on the server lifted",
       "report_dismissed": "Report dismissed"
     },
     "target": {

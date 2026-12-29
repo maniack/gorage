@@ -33,6 +33,8 @@ const colors: Record<JournalEntry['action'], string> = {
   listing_hidden: 'error',
   member_suspended: 'error',
   member_reinstated: 'success',
+  member_banned: 'error',
+  member_unbanned: 'success',
   report_dismissed: 'grey',
 }
 

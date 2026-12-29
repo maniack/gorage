@@ -16,7 +16,7 @@
 {{define "offer_accepted"}}<b>{{if eq .From "seller"}}Продавец{{else}}Покупатель{{end}}</b> соглашается на <b>{{.Amount}}</b> за «{{.Listing}}».{{end}}
 {{define "offer_accepted.button"}}Открыть чат{{end}}
 
-{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> забронировал(а) за вами «{{.Listing}}». Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
+{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> забронировал(а) за вами «{{.Listing}}». Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{with index . "Price"}} Цена: <b>{{.}}</b>.{{end}}{{with index . "PriceBefore"}} ⚠️ В чате вы договорились на <b>{{.}}</b>. Если новая цена не подходит, отмените бронь.{{end}}{{end}}
 {{define "deal_reserved_buyer.button"}}Открыть в приложении{{end}}
 
 {{define "deal_reserved_seller"}}Вы забронировали «{{.Listing}}» за <b>{{.Counterpart}}</b>. Свяжитесь напрямую: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
@@ -69,3 +69,9 @@
 
 {{define "backup_notice"}}У сообщества <b>{{.Community}}</b> теперь есть резервный сервер: «{{.Server}}». Он получает список участников, и вы в нём есть: id в Telegram, роль и кто вас пригласил. Если вы против, удалите аккаунт в настройках: он удалится и там.{{end}}
 {{define "backup_notice.button"}}Что хранится{{end}}
+
+{{define "account_banned"}}Администратор заблокировал ваш аккаунт на этом сервере.{{with .Reason}} Причина: {{.}}{{end}} Войти больше нельзя, и это последнее уведомление. Если не согласны или хотите получить либо удалить свои данные, напишите администратору.{{end}}
+{{define "account_banned.button"}}Кому написать{{end}}
+
+{{define "account_unbanned"}}Блокировка вашего аккаунта снята. Можно снова войти.{{end}}
+{{define "account_unbanned.button"}}Открыть приложение{{end}}

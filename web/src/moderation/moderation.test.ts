@@ -146,12 +146,20 @@ describe('moderation', () => {
     member.wrapper.unmount()
     document.body.innerHTML = ''
 
-    let banned = false
-    const admin = await mountAt('/users/5', { ...routes, 'PUT /api/v1/users/5/ban': () => ((banned = true), [204]) }, { admin: true })
+    let banned: unknown
+    const admin = await mountAt('/users/5', { ...routes, 'PUT /api/v1/users/5/ban': ({ body }) => ((banned = body), [204]) }, { admin: true })
     await vi.waitFor(() => expect(admin.wrapper.find(byTestId('ban')).exists()).toBe(true))
     await admin.wrapper.find(byTestId('ban')).trigger('click')
     await flushPromises()
-    expect(banned).toBe(true)
+    const confirm = document.querySelector(byTestId('ban-confirm')) as HTMLButtonElement
+    expect(confirm.disabled).toBe(true) // not without a reason
+    const why = document.querySelector(`${byTestId('ban-reason-input')} textarea`) as HTMLTextAreaElement
+    why.value = ' fraud '
+    why.dispatchEvent(new Event('input'))
+    await flushPromises()
+    confirm.click()
+    await flushPromises()
+    expect(banned).toEqual({ reason: 'fraud' })
     expect(admin.wrapper.find(byTestId('profile-banned')).exists()).toBe(true)
   })
 })

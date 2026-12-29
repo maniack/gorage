@@ -494,9 +494,9 @@ func (in *restorer) insertDeals(ctx context.Context) error {
 			return err
 		}
 		v, inserted, err := in.insertID(ctx, "deal", `
-			INSERT INTO deals (uid, listing_id, buyer_id, agreed_price, currency, status, created_at, closed_at, seller_confirmed_at, buyer_confirmed_at, auto_completed, cancelled_by)
-			VALUES ($1, $2, $3, $4::text::numeric, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT DO NOTHING RETURNING id`,
-			d.UID, listing, buyer, d.AgreedPrice, d.Currency, d.Status, d.CreatedAt, d.ClosedAt, d.SellerConfirmedAt, d.BuyerConfirmedAt, d.AutoCompleted, by)
+			INSERT INTO deals (uid, listing_id, buyer_id, agreed_price, currency, status, created_at, closed_at, seller_confirmed_at, buyer_confirmed_at, auto_completed, cancelled_by, accepted_price)
+			VALUES ($1, $2, $3, $4::text::numeric, $5, $6, $7, $8, $9, $10, $11, $12, $13::text::numeric) ON CONFLICT DO NOTHING RETURNING id`,
+			d.UID, listing, buyer, d.AgreedPrice, d.Currency, d.Status, d.CreatedAt, d.ClosedAt, d.SellerConfirmedAt, d.BuyerConfirmedAt, d.AutoCompleted, by, d.AcceptedPrice)
 		if err != nil {
 			return err
 		}

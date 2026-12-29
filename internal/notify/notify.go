@@ -65,7 +65,7 @@ func Handler(db *store.DB, n Notifier, publish Publisher, logger *slog.Logger) q
 		if err != nil {
 			return err
 		}
-		if user.BannedAt != nil {
+		if user.BannedAt != nil && p.Template != AccountBanned {
 			return nil // nothing to deliver to a banned account
 		}
 		r, err := Render(user.Language, p.Template, p.Data)

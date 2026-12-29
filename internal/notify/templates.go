@@ -39,8 +39,10 @@ const (
 
 	SuspiciousActivity = "suspicious_activity"
 
-	LeadClaim      = "lead_claim"      // to the owner: another server says it is the main one
-	AccountClosing = "account_closing" // to the person who asked to delete the account
+	LeadClaim       = "lead_claim"     // to the owner: another server says it is the main one
+	AccountBanned   = "account_banned" // the last one: a banned person gets nothing after it
+	AccountUnbanned = "account_unbanned"
+	AccountClosing  = "account_closing" // to the person who asked to delete the account
 
 	BackupNotice = "backup_notice" // to those who are in the member list but not active
 	BackupAsk    = "backup_ask"    // to a member: may the backup server read their data
@@ -90,6 +92,14 @@ var Specs = map[string]Spec{
 		},
 		Path: conversationPath,
 	},
+	AccountBanned: {
+		Sample: func() map[string]any { return map[string]any{"Reason": "Asked for prepayment"} },
+		Path:   func(map[string]any) string { return "/privacy" },
+	},
+	AccountUnbanned: {
+		Sample: func() map[string]any { return map[string]any{} },
+		Path:   func(map[string]any) string { return "/" },
+	},
 	AccountClosing: {
 		Sample: func() map[string]any { return map[string]any{"Date": "2026-12-31"} },
 		Path:   func(map[string]any) string { return "/" },
@@ -114,7 +124,8 @@ func dealPath(d map[string]any) string { return fmt.Sprintf("/deals/%v", d["Deal
 
 func init() {
 	reserved := func() map[string]any {
-		return map[string]any{"Counterpart": "Boris", "Listing": "Oak chairs", "DealID": 9, "ContactName": "@boris", "ContactURL": "https://t.me/boris"}
+		return map[string]any{"Counterpart": "Boris", "Listing": "Oak chairs", "DealID": 9, "ContactName": "@boris", "ContactURL": "https://t.me/boris",
+			"Price": "90.00 EUR", "PriceBefore": "80.00 EUR"}
 	}
 	Specs[DealReservedBuyer] = Spec{Sample: reserved, Path: dealPath}
 	Specs[DealReservedSeller] = Spec{Sample: reserved, Path: dealPath}

@@ -16,19 +16,25 @@ const (
 
 // Deal mirrors the deals table.
 type Deal struct {
-	ID          int64
-	ListingID   int64
-	BuyerID     int64
-	AgreedPrice decimal.NullDecimal
-	Currency    *string
-	Status      string
-	CreatedAt   time.Time
-	ClosedAt    *time.Time
+	ID            int64
+	ListingID     int64
+	BuyerID       int64
+	AgreedPrice   decimal.NullDecimal
+	AcceptedPrice decimal.NullDecimal // what both had agreed on in the chat, if anything
+	Currency      *string
+	Status        string
+	CreatedAt     time.Time
+	ClosedAt      *time.Time
 
 	SellerConfirmedAt *time.Time
 	BuyerConfirmedAt  *time.Time
 	AutoCompleted     bool
 	CancelledBy       *int64
+}
+
+// PriceChanged: the seller reserved at another price than both had agreed on.
+func (d Deal) PriceChanged() bool {
+	return d.AcceptedPrice.Valid && !d.AcceptedPrice.Decimal.Equal(d.AgreedPrice.Decimal)
 }
 
 // LockListing takes the listing row lock for the rest of the transaction.

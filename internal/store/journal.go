@@ -16,6 +16,8 @@ const (
 	JournalListingHidden    = "listing_hidden"
 	JournalMemberSuspended  = "member_suspended"
 	JournalMemberReinstated = "member_reinstated"
+	JournalMemberBanned     = "member_banned" // on the whole server, by its admin
+	JournalMemberUnbanned   = "member_unbanned"
 	JournalReportDismissed  = "report_dismissed"
 )
 

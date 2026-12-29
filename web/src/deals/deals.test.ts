@@ -114,6 +114,17 @@ describe('deals', () => {
     await flushPromises()
     expect((document.querySelector(`${byTestId('reserve-price')} input`) as HTMLInputElement).value).toBe('3800')
     expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('You both agreed on this price')
+    const input = document.querySelector(`${byTestId('reserve-price')} input`) as HTMLInputElement
+    input.value = '4000'
+    input.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('the buyer will be warned'))
+  })
+
+  it('warns the buyer that the price is not the agreed one', async () => {
+    const { wrapper } = await mountAt('/deals/9', { 'GET /api/v1/deals/9': () => [200, deal({ role: 'buyer', accepted_price: '3500.00' })] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('deal-price-changed')).exists()).toBe(true))
+    expect(wrapper.text()).toContain('Reserved at')
+    expect(wrapper.find(byTestId('deal-price-changed')).text().replace(/\s/g, ' ')).toContain('agreed on RUB 3,500.00, but the seller reserved at RUB 3,800.00')
   })
 
   it('shows the contact; the seller confirms the hand-over and waits for the buyer', async () => {

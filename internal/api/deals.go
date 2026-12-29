@@ -29,7 +29,9 @@ type dealJSON struct {
 	ClosedAt    *time.Time `json:"closed_at"`
 	AgreedPrice *string    `json:"agreed_price"`
 	Currency    *string    `json:"currency"`
-	Role        string     `json:"role"`
+	// What both had accepted in the chat; only if the seller reserved at another price.
+	AcceptedPrice *string `json:"accepted_price,omitempty"`
+	Role          string  `json:"role"`
 	// Two-sided confirmation (DESIGN §3 step 6).
 	SellerConfirmedAt *time.Time `json:"seller_confirmed_at"`
 	BuyerConfirmedAt  *time.Time `json:"buyer_confirmed_at"`
@@ -63,6 +65,9 @@ func (h *handlers) dealJSON(r *http.Request, v app.DealView, viewer int64) (deal
 	out.CancelledByMe = d.CancelledBy != nil && *d.CancelledBy == viewer
 	priced := toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: d.AgreedPrice, Currency: d.Currency}}, viewer)
 	out.AgreedPrice, out.Currency = priced.PriceAmount, priced.Currency
+	if d.PriceChanged() {
+		out.AcceptedPrice = toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: d.AcceptedPrice, Currency: d.Currency}}, viewer).PriceAmount
+	}
 	out.Listing.ID, out.Listing.Title, out.Listing.Status = v.Listing.ID, v.Listing.Title, v.Listing.Status
 	if h.photos != nil {
 		ps, err := h.photos.ViewsOf(r.Context(), v.Listing.ID, viewer)

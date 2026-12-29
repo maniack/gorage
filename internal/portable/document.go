@@ -156,6 +156,7 @@ type Deal struct {
 	Listing           string     `json:"listing" db:"listing"`
 	Buyer             string     `json:"buyer" db:"buyer"`
 	AgreedPrice       *string    `json:"agreed_price,omitempty" db:"agreed_price"`
+	AcceptedPrice     *string    `json:"accepted_price,omitempty" db:"accepted_price"`
 	Currency          *string    `json:"currency,omitempty" db:"currency"`
 	Status            string     `json:"status" db:"status"`
 	CreatedAt         time.Time  `json:"created_at" db:"created_at"`

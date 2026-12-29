@@ -207,7 +207,7 @@ func TestAnInviteesViolationFreezesTheQuota(t *testing.T) {
 		t.Errorf("after reinstating: left %d", m.left(tgBoris))
 	}
 	// A global ban of an invitee counts too, in any community.
-	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgDmitry]), m.tok[tgAnna], nil), 204)
+	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgDmitry]), m.tok[tgAnna], `{"reason":"fraud"}`), 204)
 	if m.left(tgBoris) != 0 {
 		t.Error("an invitee's ban did not freeze the quota")
 	}

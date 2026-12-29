@@ -155,7 +155,7 @@ func TestErasureDoesNotLiftABan(t *testing.T) {
 	m.expect(m.setMember(tgAnna, tgClara, `{"status":"suspended"}`, false), 200)
 	m.expect(m.deletion(tgClara, 7), 200)
 	m.expect(m.deletion(tgBoris, 7), 200)
-	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgBoris]), m.tok[tgAnna], nil), 204)
+	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgBoris]), m.tok[tgAnna], `{"reason":"fraud"}`), 204)
 	m.clock.Advance(7 * day)
 	m.erase()
 	m.tok[tgAnna] = m.devSignIn(tgAnna).Token

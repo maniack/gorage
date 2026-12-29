@@ -153,25 +153,29 @@ func (db *DB) PhotoMatches(ctx context.Context, listingID, viewer int64, maxDist
 	return out, translate(err, "photo matches")
 }
 
-// BanUser sets banned_at and deletes the user's sessions.
-func (db *DB) BanUser(ctx context.Context, id int64, banned bool, now time.Time) error {
-	return db.InTx(ctx, func(tx *DB) error {
-		var at *time.Time
-		if banned {
-			at = &now
-		}
-		res := tx.Gorm.Model(&User{}).Where("id = ?", id).Update("banned_at", at)
-		if res.Error != nil {
-			return translate(res.Error, "ban user")
-		}
-		if res.RowsAffected == 0 {
-			return ErrNotFound
-		}
-		if banned {
-			return translate(tx.Gorm.Where("user_id = ?", id).Delete(&Session{}).Error, "revoke sessions")
-		}
-		return nil
-	})
+// BanUser sets or lifts a ban and reports whether that changed anything. A
+// ban deletes the user's sessions.
+func (db *DB) BanUser(ctx context.Context, id int64, banned bool, reason string, now time.Time) (changed bool, err error) {
+	var at *time.Time
+	if banned {
+		at = &now
+	}
+	res := db.Gorm.WithContext(ctx).Exec(`UPDATE users SET banned_at = ?, ban_reason = ? WHERE id = ? AND (banned_at IS NOT NULL) <> ?`, at, reason, id, banned)
+	if res.Error != nil {
+		return false, translate(res.Error, "ban user")
+	}
+	if banned {
+		err = db.Gorm.WithContext(ctx).Where("user_id = ?", id).Delete(&Session{}).Error
+	}
+	return res.RowsAffected > 0, translate(err, "revoke sessions")
+}
+
+// ActiveJournals are the communities whose journals tell of a ban: where the
+// person is active, except those led by another server now.
+func (db *DB) ActiveJournals(ctx context.Context, userID int64) ([]int64, error) {
+	var ids []int64
+	err := db.Gorm.WithContext(ctx).Raw(`SELECT community_id FROM memberships WHERE user_id = ? AND status = 'active' AND NOT community_moved(community_id) ORDER BY 1`, userID).Scan(&ids).Error
+	return ids, translate(err, "list journals")
 }
 
 // OwnPhotos reports the "photos taken by the seller" badge (DESIGN

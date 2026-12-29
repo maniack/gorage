@@ -103,7 +103,7 @@ async function sendReview() {
           </template>
           <v-list-item-title class="text-h6">{{ deal.listing.title }}</v-list-item-title>
           <v-list-item-subtitle>
-            <template v-if="deal.agreed_price && deal.currency">{{ $t('deal.agreed') }}: <b>{{ formatPrice(deal.agreed_price, deal.currency, locale) }}</b> <ApproxPrice :amount="deal.agreed_price" :currency="deal.currency" /> · </template>
+            <template v-if="deal.agreed_price && deal.currency">{{ $t(deal.accepted_price ? 'deal.reservedAt' : 'deal.agreed') }}: <b>{{ formatPrice(deal.agreed_price, deal.currency, locale) }}</b> <ApproxPrice :amount="deal.agreed_price" :currency="deal.currency" /> · </template>
             {{ $t('deal.since', { date: formatDate(deal.created_at, locale) }) }}
           </v-list-item-subtitle>
           <template #append>
@@ -116,6 +116,11 @@ async function sendReview() {
             </div>
           </template>
         </v-list-item>
+        <v-card-text v-if="deal.accepted_price && deal.agreed_price && deal.currency && deal.status === 'reserved'" class="pt-0">
+          <v-alert type="warning" variant="tonal" density="compact" data-testid="deal-price-changed">
+            <span class="text-high-emphasis">{{ $t(deal.role === 'buyer' ? 'deal.priceChangedBuyer' : 'deal.priceChangedSeller', { accepted: formatPrice(deal.accepted_price, deal.currency, locale), price: formatPrice(deal.agreed_price, deal.currency, locale) }) }}</span>
+          </v-alert>
+        </v-card-text>
       </v-card>
 
       <v-card :title="$t(deal.role === 'buyer' ? 'deal.seller' : 'deal.buyer')" class="mb-4">

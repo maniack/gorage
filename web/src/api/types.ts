@@ -250,6 +250,7 @@ export interface Deal {
   created_at: string
   closed_at: string | null
   agreed_price: string | null
+  accepted_price?: string // agreed on in the chat; only if the seller reserved at another price
   currency: string | null
   role: 'buyer' | 'seller'
   // Two-sided confirmation of the hand-over (DESIGN §3 step 6).
@@ -303,7 +304,7 @@ export interface Report {
   photo_matches: { listing_id: number; title: string; seller_id: number; seller_name: string | null; distance: number }[]
 }
 
-export type JournalAction = 'listing_hidden' | 'member_suspended' | 'member_reinstated' | 'report_dismissed'
+export type JournalAction = 'listing_hidden' | 'member_suspended' | 'member_reinstated' | 'member_banned' | 'member_unbanned' | 'report_dismissed'
 
 // A moderation journal entry: numbers about the target, never who.
 export interface JournalEntry {

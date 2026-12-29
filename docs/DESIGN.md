@@ -68,13 +68,13 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
    - `communities` — only in the selected communities of the seller (default: all of them);
    - `instance` — to members of every community on this instance.
 3. **Browse.** Feed per community (and an "everything I can see" feed), filters (category, price range, free only), full-text search, favourites.
-4. **Negotiate.** The buyer taps "I want it" (or "I offer N"). A **conversation** about the listing is created and the seller is notified. Before a reservation, messaging happens **only inside the app**; Telegram contacts are not disclosed. Either side may make an offer (the seller's is a counter-offer), and the other side may **accept** the last one while the listing is active. A newer offer reopens the negotiation; so does a change of the listing's currency. The accepted price is what the reservation starts from; the seller can still correct it there. The author of an offer is notified when it is accepted. The counterpart is notified about the first unread message and about every offer, not about every line of a chat.
+4. **Negotiate.** The buyer taps "I want it" (or "I offer N"). A **conversation** about the listing is created and the seller is notified. Before a reservation, messaging happens **only inside the app**; Telegram contacts are not disclosed. Either side may make an offer (the seller's is a counter-offer), and the other side may **accept** the last one while the listing is active. A newer offer reopens the negotiation; so does a change of the listing's currency. The accepted price is what the reservation starts from; the seller can still correct it there, and the buyer is then warned in the notification and on the deal page. The author of an offer is notified when it is accepted. The counterpart is notified about the first unread message and about every offer, not about every line of a chat.
 5. **Reserve.** The seller picks a buyer from the conversations → listing becomes `reserved`; others see "reserved" and may join a **waitlist**. At this point both sides **receive each other's direct contact** (§8). The conversation stays available.
 6. **Complete.** Both sides confirm the hand-over — the seller "handed over", the buyer "received", in any order; the other side is asked to confirm. When both have, the deal is `completed`, the listing `sold`, and both are asked to leave a review. If only one side confirmed, the deal completes by itself after `--deal-autoconfirm` (default 7 days) and is marked **auto-completed**: it closes the listing and allows reviews, but counts as a deal on trust cards only when both confirmed (auto-completed ones are shown separately). Either side may cancel a reservation until it is completed; the deal records who cancelled. The listing returns to `active`, the other side and the waitlist are notified (the waitlist is then cleared). While a listing is reserved or sold its content (title, description, category, condition, price, currency, photos, visibility) cannot be edited — the deal's agreed price is what counts.
 7. **Moderate.** Report a listing or member → a moderator hides the listing / suspends the member (optionally with the subtree) / dismisses the report.
 
 **Transparency without personal data (owner's decision).**
-- **Moderation journal** per community, readable by its active members: date, action (listing hidden, member suspended — with or without their invitees —, member reinstated, report dismissed), the moderator's stated reason, and the target's trust numbers at that moment (e.g. "a member with 0 deals, 3 weeks on the service") — never names, listing titles or photos. Entries form a **hash chain** (each stores the SHA-256 of its content and of the previous entry), so history cannot be rewritten unnoticed; `GET /communities/{id}/journal` reports whether the chain verifies, and a daily background job checks every community (§10.3).
+- **Moderation journal** per community, readable by its active members: date, action (listing hidden, member suspended — with or without their invitees —, member reinstated, member banned on the server or that ban lifted, report dismissed), the moderator's stated reason, and the target's trust numbers at that moment (e.g. "a member with 0 deals, 3 weeks on the service") — never names, listing titles or photos. Entries form a **hash chain** (each stores the SHA-256 of its content and of the previous entry), so history cannot be rewritten unnoticed; `GET /communities/{id}/journal` reports whether the chain verifies, and a daily background job checks every community (§10.3).
 - **"Photos taken by the seller"** badge on a listing: every photo had EXIF, all from the same camera, and none is a near-duplicate (perceptual hash) of a photo in another seller's listing.
 - **Tenure in the community** on the trust card: "in Maple House since March 2026" — the earliest membership among communities shared with the viewer (community titles are not personal data).
 - **Cancellations** on the trust card: reservations cancelled by the person out of all their reservations as a party.
@@ -115,7 +115,7 @@ messages         id, conversation_id, author_id, body, offer_amount numeric null
 erased_bans      hash (HMAC of the Telegram id), community_id null (the whole server), created_at
 waitlist         listing_id, user_id, created_at                pk(listing_id, user_id)
 
-deals            id, listing_id, buyer_id, agreed_price numeric null, currency char(3) null,
+deals            id, listing_id, buyer_id, agreed_price numeric null, accepted_price null (in the chat), currency char(3) null,
                  status (reserved|completed|cancelled), created_at, closed_at,
                  seller_confirmed_at, buyer_confirmed_at, auto_completed bool, cancelled_by → users null
                  unique(listing_id) where status = 'reserved'
@@ -226,7 +226,7 @@ POST   /deals/{id}/review
 POST   /reports                        target listing|user; community_id optional (where the reporter meets the target)
 GET    /communities/{id}/reports?status=open|closed   moderators; listing reports carry photo-hash matches
 PATCH  /reports/{id}                   moderators: hide_listing | suspend_user (+cascade) | dismiss, + reason for the journal
-PUT    /users/{id}/ban                 instance admin: global ban (revokes sessions) / DELETE lifts it
+PUT    /users/{id}/ban                 instance admin: global ban {reason, required} (revokes sessions, last notification, journals) / DELETE lifts it
 
 GET    /events                         SSE: new messages, deal and listing status changes
 GET    /dev/notifications              dev mode only: what the bot would have sent

@@ -104,14 +104,25 @@ func (s *Deals) Reserve(ctx context.Context, p Principal, listingID, buyerID int
 		if err != nil {
 			return err
 		}
-		if agreed == nil && l.PriceType != "free" {
-			if agreed, err = agreedAmount(ctx, tx, conv.ID); err != nil {
+		var accepted *string
+		if l.PriceType != "free" {
+			if accepted, err = agreedAmount(ctx, tx, conv.ID); err != nil {
 				return err
 			}
+		}
+		if agreed == nil {
+			agreed = accepted
 		}
 		deal = store.Deal{ListingID: listingID, BuyerID: buyerID, Status: store.DealReserved, CreatedAt: s.now()}
 		if err := priceDeal(&deal, l, agreed); err != nil {
 			return err
+		}
+		if accepted != nil {
+			v, err := decimal.NewFromString(*accepted)
+			if err != nil {
+				return fmt.Errorf("accepted price: %w", err)
+			}
+			deal.AcceptedPrice = decimal.NewNullDecimal(v)
 		}
 		if deal, err = tx.CreateDeal(ctx, deal); errors.Is(err, store.ErrDuplicate) {
 			return ErrConflict
@@ -142,12 +153,19 @@ func (s *Deals) exchangeContacts(ctx context.Context, tx *store.DB, d store.Deal
 	if err != nil {
 		return err
 	}
+	price, before := "", ""
+	if d.AgreedPrice.Valid {
+		price = formatAmount(d.AgreedPrice.Decimal, d.Currency)
+	}
+	if d.PriceChanged() {
+		before = formatAmount(d.AcceptedPrice.Decimal, d.Currency)
+	}
 	for _, n := range []struct {
 		to, other store.User
 		template  string
 	}{{buyer, seller, notify.DealReservedBuyer}, {seller, buyer, notify.DealReservedSeller}} {
 		c := contactOf(n.other)
-		data := map[string]any{"Counterpart": n.other.DisplayName, "Listing": l.Title, "DealID": d.ID, "ContactName": c.Name, "ContactURL": c.Link}
+		data := map[string]any{"Counterpart": n.other.DisplayName, "Listing": l.Title, "DealID": d.ID, "ContactName": c.Name, "ContactURL": c.Link, "Price": price, "PriceBefore": before}
 		if err := notify.Enqueue(ctx, tx.Gorm, n.to.ID, n.template, data, fmt.Sprintf("deal_reserved:%d:%d", d.ID, n.to.ID)); err != nil {
 			return err
 		}

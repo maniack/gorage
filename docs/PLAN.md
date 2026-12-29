@@ -740,4 +740,5 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - A backup without any rescue key used to stop copying completely, so deletions did not reach it. Now they do; new locked data still waits for a key.
 - Policy: contact and periods come from the server's settings; legal bases, rights, 18+, local laws. The author of a hidden listing now gets the moderator's reason.
 - Not covered: a disconnected backup keeps its last copy until its administrator deletes it. Listings and photos have no retention period on purpose: their owners decide (and the policy says so).
-- Afterwards: a suspended member, or somebody whose request was declined, is told so with the reason. A disclaimer in the policy. A ban on the whole server still has no reason.
+- Afterwards: a suspended member, or somebody whose request was declined, is told so with the reason. A disclaimer in the policy. A ban on the whole server needs a reason: it goes to the person (last notification, and at sign-in) and into the journals of the communities they are active in. Migration 28.
+- The buyer is warned when the seller reserves at another price than the accepted one (`deals.accepted_price`). Cancelling for that still counts as the buyer's cancellation.

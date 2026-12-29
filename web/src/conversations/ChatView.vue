@@ -144,6 +144,7 @@ const router = useRouter()
 const deals = dealsApi(useAuthStore().api)
 const reserving = ref(false)
 const agreed = ref('')
+const priceChanged = computed(() => !!conv.value?.agreed_amount && Number(agreed.value) !== Number(conv.value.agreed_amount))
 async function openReserve() {
   try {
     conv.value = await api.get(Number(props.id)) // agreed or changed since the page was opened
@@ -316,7 +317,7 @@ watch(() => props.id, load)
           v-model="agreed"
           :label="$t('deal.agreedLabel', { currency })"
           :rules="[amountRule]"
-          :hint="$t(conv?.agreed_amount ? 'deal.priceAgreed' : 'deal.priceNotAgreed')"
+          :hint="$t(!conv?.agreed_amount ? 'deal.priceNotAgreed' : priceChanged ? 'deal.priceDiffers' : 'deal.priceAgreed')"
           persistent-hint
           inputmode="decimal"
           data-testid="reserve-price"

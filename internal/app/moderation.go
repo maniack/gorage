@@ -271,10 +271,11 @@ func (s *Moderation) hide(ctx context.Context, p Principal, r store.Report, sell
 	})
 }
 
-// Ban sets or lifts a global ban; instance admins only. A ban revokes every
-// session; listings of a banned seller disappear through the visibility
-// predicate.
-func (s *Moderation) Ban(ctx context.Context, p Principal, userID int64, banned bool) error {
+// Ban sets or lifts a global ban; instance admins only. A ban needs a reason:
+// the person gets it, with their last notification and when they try to sign
+// in, and so do the journals of their communities. It revokes every session;
+// listings of a banned seller disappear through the visibility predicate.
+func (s *Moderation) Ban(ctx context.Context, p Principal, userID int64, banned bool, reason string) error {
 	if !p.IsAdmin {
 		return ErrForbidden
 	}
@@ -291,5 +292,36 @@ func (s *Moderation) Ban(ctx context.Context, p Principal, userID int64, banned 
 	if banned && slices.Contains(s.adminTgIDs, u.TgID) {
 		return invalid("user", "instance admins cannot be banned")
 	}
-	return s.db.BanUser(ctx, userID, banned, s.now())
+	if reason, err = cleanReason(reason); err != nil {
+		return err
+	}
+	if banned && reason == "" {
+		return invalid("reason", "say why")
+	}
+	action, template := store.JournalMemberUnbanned, notify.AccountUnbanned
+	if banned {
+		action, template = store.JournalMemberBanned, notify.AccountBanned
+	}
+	now := s.now()
+	return s.db.InTx(ctx, func(tx *store.DB) error {
+		changed, err := tx.BanUser(ctx, userID, banned, reason, now)
+		if err != nil || !changed {
+			return err
+		}
+		communities, err := tx.ActiveJournals(ctx, userID)
+		if err != nil {
+			return err
+		}
+		t, err := tx.TrustNumbers(ctx, userID)
+		if err != nil {
+			return err
+		}
+		t.Kind = "member"
+		for _, id := range communities {
+			if err := tx.AppendJournal(ctx, id, action, reason, t, now); err != nil {
+				return err
+			}
+		}
+		return notify.Enqueue(ctx, tx.Gorm, userID, template, map[string]any{"Reason": reason}, fmt.Sprintf("%s:%d:%d", template, userID, now.UnixNano()))
+	})
 }

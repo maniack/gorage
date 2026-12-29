@@ -120,8 +120,8 @@ func (s *server) deal(title string, buyer int64, status string) {
 		b AS (SELECT id FROM users WHERE tg_id = $2),
 		c AS (INSERT INTO conversations (listing_id, buyer_id) SELECT l.id, b.id FROM l, b RETURNING id),
 		m AS (INSERT INTO messages (conversation_id, author_id, body, offer_amount, accepted_at) SELECT c.id, b.id, 'secret words', 12.50, now() FROM c, b),
-		d AS (INSERT INTO deals (listing_id, buyer_id, agreed_price, currency, status, closed_at, seller_confirmed_at, buyer_confirmed_at)
-			SELECT l.id, b.id, 3000.50, 'RUB', $3, now(), now(), now() FROM l, b RETURNING id)
+		d AS (INSERT INTO deals (listing_id, buyer_id, agreed_price, accepted_price, currency, status, closed_at, seller_confirmed_at, buyer_confirmed_at)
+			SELECT l.id, b.id, 3000.50, 2900, 'RUB', $3, now(), now(), now() FROM l, b RETURNING id)
 		INSERT INTO reviews (deal_id, author_id, target_id, positive, text) SELECT d.id, b.id, l.seller_id, true, 'thanks' FROM d, b, l`, title, buyer, status)
 }
 
@@ -449,7 +449,7 @@ func TestExportOfUnknownCommunity(t *testing.T) {
 // notExported are columns that stay behind on purpose. A new column fails
 // this test until somebody decides whether people would miss it.
 var notExported = map[string]string{
-	"users":                 "id tg_photo_url bot_started banned_at delete_at avatar_consent avatar_key", // the last two travel as the avatar
+	"users":                 "id tg_photo_url bot_started banned_at ban_reason delete_at avatar_consent avatar_key", // the last two travel as the avatar
 	"communities":           "id term lead lead_by_owner moved_to moved_at",
 	"memberships":           "community_id invite_uid", // invites are not copied
 	"listings":              "id search visibility",

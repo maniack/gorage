@@ -137,14 +137,20 @@ func (h *handlers) resolveReport(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// PUT and DELETE /users/{id}/ban (instance admins)
+// PUT and DELETE /users/{id}/ban (instance admins); PUT takes {"reason": "..."}
 func (h *handlers) ban(on bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, ok := pathID(w, r, "id")
 		if !ok {
 			return
 		}
-		if err := h.moderation.Ban(r.Context(), principal(r.Context()), id, on); err != nil {
+		var body struct {
+			Reason string `json:"reason"`
+		}
+		if on && !decodeJSON(w, r, &body) {
+			return
+		}
+		if err := h.moderation.Ban(r.Context(), principal(r.Context()), id, on, body.Reason); err != nil {
 			writeAppError(w, r, h.logger, err)
 			return
 		}

@@ -11,6 +11,7 @@ export function moderationApi(api: ApiClient) {
       api.get<{ reports: Report[] }>(`/communities/${communityId}/reports?status=${status}`).then((r) => r.reports),
     resolve: (id: number, action: ModAction, cascade = false, reason = '') => api.patch<void>(`/reports/${id}`, { action, cascade, reason }),
     journal: (communityId: number) => api.get<Journal>(`/communities/${communityId}/journal`),
-    ban: (userId: number, on: boolean) => (on ? api.put<void>(`/users/${userId}/ban`) : api.delete<void>(`/users/${userId}/ban`)),
+    ban: (userId: number, reason: string) => api.put<void>(`/users/${userId}/ban`, { reason }),
+    unban: (userId: number) => api.delete<void>(`/users/${userId}/ban`),
   }
 }

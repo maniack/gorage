@@ -244,3 +244,37 @@ func TestPublishedAt(t *testing.T) {
 		}
 	}
 }
+
+func TestBuyerIsWarnedAboutAnotherPrice(t *testing.T) {
+	for _, tc := range []struct {
+		name, reserveAt string
+		accept, warn    bool
+	}{
+		{"the agreed price", "80.00", true, false},
+		{"a higher one", "95", true, true},
+		{"a lower one", "70", true, true},
+		{"nothing was agreed", "95", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := newMarket(t)
+			l := m.create(tgBoris, map[string]any{"title": "Lamp"})
+			conv := m.start(tgClara, l.ID, map[string]any{"body": "hi"})
+			offer := m.offer(tgClara, conv, "80")
+			if tc.accept {
+				m.expect(m.accept(tgBoris, conv, offer), 200)
+			}
+			var d struct {
+				ID            int64
+				AcceptedPrice *string `json:"accepted_price"`
+			}
+			m.expect(m.reserve(tgBoris, l.ID, tgClara, map[string]any{"agreed_price": tc.reserveAt}), 201).decode(t, &d)
+			if got := d.AcceptedPrice != nil && *d.AcceptedPrice == "80.00"; got != tc.warn {
+				t.Errorf("accepted price %v", d.AcceptedPrice)
+			}
+			text := m.lastFor(tgClara, "deal_reserved_buyer")
+			if !strings.Contains(text, "EUR") || strings.Contains(text, "80.00 EUR</b>. If the new price") != tc.warn {
+				t.Errorf("notification %q", text)
+			}
+		})
+	}
+}

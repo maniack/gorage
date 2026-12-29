@@ -31,7 +31,7 @@ const counterpartName = `CASE WHEN d.status IN ('reserved', 'completed') THEN o.
 // new table refers to people and is missing here.
 var personalSections = map[string]string{
 	"profile": `SELECT id, tg_id, tg_username, display_name, name_custom, tg_photo_url, avatar_consent, preferred_currency, language, bot_started,
-		created_at, banned_at, delete_at FROM users WHERE id = $1`,
+		created_at, banned_at, ban_reason, delete_at FROM users WHERE id = $1`,
 	"sessions": `SELECT created_at, last_seen_at, expires_at FROM sessions WHERE user_id = $1 ORDER BY id`,
 	"memberships": `SELECT c.title AS community, m.role, m.status, m.joined_at, m.suspended_at, m.invite_uid AS invite, i.display_name AS invited_by
 		FROM memberships m JOIN communities c ON c.id = m.community_id LEFT JOIN users i ON i.id = m.invited_by WHERE m.user_id = $1 ORDER BY m.joined_at`,
@@ -57,7 +57,7 @@ var personalSections = map[string]string{
 			'read_at', m.read_at, 'accepted_at', m.accepted_at) ORDER BY m.id) FROM messages m WHERE m.conversation_id = c.id) AS messages
 		FROM conversations c JOIN listings l ON l.id = c.listing_id WHERE $1 IN (c.buyer_id, l.seller_id) ORDER BY c.id`,
 	"deals": `SELECT d.id, l.title AS listing, CASE WHEN d.buyer_id = $1 THEN 'buyer' ELSE 'seller' END AS role, ` + counterpartName + ` AS counterpart,
-		d.agreed_price::text, d.currency, d.status, d.created_at, d.closed_at, d.seller_confirmed_at, d.buyer_confirmed_at, d.auto_completed,
+		d.agreed_price::text, d.accepted_price::text, d.currency, d.status, d.created_at, d.closed_at, d.seller_confirmed_at, d.buyer_confirmed_at, d.auto_completed,
 		d.cancelled_by = $1 AS cancelled_by_me
 		FROM deals d JOIN listings l ON l.id = d.listing_id JOIN users o ON o.id = CASE WHEN d.buyer_id = $1 THEN l.seller_id ELSE d.buyer_id END
 		WHERE $1 IN (d.buyer_id, l.seller_id) ORDER BY d.id`,

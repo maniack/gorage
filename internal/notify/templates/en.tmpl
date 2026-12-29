@@ -16,7 +16,7 @@
 {{define "offer_accepted"}}<b>{{if eq .From "seller"}}The seller{{else}}The buyer{{end}}</b> agreed to <b>{{.Amount}}</b> for «{{.Listing}}».{{end}}
 {{define "offer_accepted.button"}}Open the chat{{end}}
 
-{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> reserved «{{.Listing}}» for you. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
+{{define "deal_reserved_buyer"}}<b>{{.Counterpart}}</b> reserved «{{.Listing}}» for you. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{with index . "Price"}} Price: <b>{{.}}</b>.{{end}}{{with index . "PriceBefore"}} ⚠️ In the chat you agreed on <b>{{.}}</b>. If the new price does not suit you, cancel the reservation.{{end}}{{end}}
 {{define "deal_reserved_buyer.button"}}Open in the app{{end}}
 
 {{define "deal_reserved_seller"}}You reserved «{{.Listing}}» for <b>{{.Counterpart}}</b>. Contact each other directly: <a href="{{.ContactURL}}">{{.ContactName}}</a>.{{end}}
@@ -69,3 +69,9 @@
 
 {{define "backup_notice"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. It gets the member list, and you are in it: your Telegram id, your role and who invited you. If you do not want that, delete your account in the settings; it will be removed there too.{{end}}
 {{define "backup_notice.button"}}What is stored{{end}}
+
+{{define "account_banned"}}An administrator banned your account on this server.{{with .Reason}} Reason: {{.}}{{end}} You can no longer sign in, and this is the last notification. If you disagree, or want your data or its deletion, write to the administrator.{{end}}
+{{define "account_banned.button"}}Whom to write to{{end}}
+
+{{define "account_unbanned"}}The ban of your account was lifted. You can sign in again.{{end}}
+{{define "account_unbanned.button"}}Open the app{{end}}

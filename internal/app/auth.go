@@ -144,7 +144,7 @@ func (a *Auth) signIn(ctx context.Context, p store.TelegramProfile) (SignedIn, e
 		return SignedIn{}, err
 	}
 	if user.BannedAt != nil {
-		return SignedIn{}, ErrBanned
+		return SignedIn{}, &BannedError{Reason: user.BanReason}
 	}
 	var raw [32]byte
 	_, _ = rand.Read(raw[:]) // crypto/rand.Read never returns an error
@@ -172,7 +172,7 @@ func (a *Auth) Authenticate(ctx context.Context, token string) (Principal, error
 		return Principal{}, err
 	}
 	if user.BannedAt != nil {
-		return Principal{}, ErrBanned
+		return Principal{}, &BannedError{Reason: user.BanReason}
 	}
 	// Skip the write in the common case; the conditional UPDATE still guards
 	// against concurrent requests bumping it twice.

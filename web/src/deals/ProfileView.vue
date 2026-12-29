@@ -8,7 +8,7 @@ import TrustChips from '../components/TrustChips.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { formatDate } from '../format'
 import { useAuthStore } from '../stores/auth'
-import { moderationApi } from '../moderation/api'
+import BanButton from '../moderation/BanButton.vue'
 import ReportDialog from '../moderation/ReportDialog.vue'
 import { dealsApi } from './api'
 import LoadError from '../components/LoadError.vue'
@@ -21,17 +21,6 @@ const missing = ref(false)
 const failed = ref(false)
 const auth = useAuthStore()
 const reporting = ref(false)
-const banning = ref(false)
-async function toggleBan() {
-  if (!profile.value) return
-  banning.value = true
-  try {
-    await moderationApi(auth.api).ban(profile.value.id, !profile.value.banned)
-    profile.value.banned = !profile.value.banned
-  } finally {
-    banning.value = false
-  }
-}
 
 async function load() {
   missing.value = failed.value = false
@@ -52,9 +41,9 @@ watch(() => props.id, load)
   <v-progress-linear v-else-if="!profile" indeterminate color="primary" />
   <template v-else>
     <ReportDialog v-model="reporting" target-type="user" :target-id="profile.id" />
-    <div class="d-flex align-center ga-4 mb-4">
+    <div class="d-flex flex-wrap align-center ga-4 mb-4">
       <UserAvatar :name="profile.display_name" :url="profile.avatar_url" size="72" />
-      <div class="flex-grow-1">
+      <div class="who flex-grow-1">
         <h1 class="text-h5" data-testid="profile-name">
           {{ profile.display_name ?? $t('person.member') }}
           <v-chip v-if="profile.banned" color="error" size="small" variant="flat" class="ml-2" data-testid="profile-banned">{{ $t('profile.banned') }}</v-chip>
@@ -63,11 +52,9 @@ watch(() => props.id, load)
         <TrustChips v-if="profile.trust" :trust="profile.trust" listings vouching class="mt-1" />
         <div v-if="!profile.display_name" class="text-caption text-medium-emphasis mt-1" data-testid="identity-hidden">{{ $t('trust.hiddenHint') }}</div>
       </div>
-      <div v-if="profile.id !== auth.me?.id" class="d-flex flex-column ga-2">
+      <div v-if="profile.id !== auth.me?.id" class="d-flex flex-wrap ga-2">
         <v-btn variant="text" size="small" :prepend-icon="mdiFlagOutline" data-testid="report-user" @click="reporting = true">{{ $t('report.userTitle') }}</v-btn>
-        <v-btn v-if="auth.me?.is_admin" :color="profile.banned ? undefined : 'error'" variant="tonal" size="small" :loading="banning" data-testid="ban" @click="toggleBan">
-          {{ profile.banned ? $t('profile.unban') : $t('profile.ban') }}
-        </v-btn>
+        <BanButton v-if="auth.me?.is_admin" v-model="profile.banned" :user-id="profile.id" />
       </div>
     </div>
     <v-row dense class="mb-4">
@@ -96,3 +83,11 @@ watch(() => props.id, load)
     </v-card>
   </template>
 </template>
+
+<style scoped>
+/* The buttons go below rather than push the page wider than a phone. */
+.who {
+  flex-basis: 220px;
+  min-width: 0;
+}
+</style>

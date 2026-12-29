@@ -90,7 +90,7 @@ export function fakeApi(opts: FakeApiOptions = {}) {
       }
       case 'GET /api/v1/me':
         if (!auth || opts.meStatus === 401) return unauthorized()
-        if (opts.meStatus === 403) return json(403, { error: { code: 'banned', message: 'account is banned' } })
+        if (opts.meStatus === 403) return json(403, { error: { code: 'banned', message: 'account is banned', reason: 'asked for prepayment' } })
         return json(200, me)
       case 'PATCH /api/v1/me':
         if (!auth) return unauthorized()

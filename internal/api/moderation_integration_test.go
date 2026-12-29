@@ -175,16 +175,26 @@ func TestGlobalBan(t *testing.T) {
 	m := newMarket(t)
 	l := m.create(tgBoris, map[string]any{"title": "Bike"})
 	ban := fmt.Sprintf("/users/%d/ban", m.uid[tgBoris])
-	m.expect(m.do("PUT", ban, m.tok[tgClara], nil), 403)
-	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgAnna]), m.tok[tgAnna], nil), 422)   // oneself
-	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgFyodor]), m.tok[tgAnna], nil), 422) // another admin
-	m.expect(m.do("PUT", "/users/999999/ban", m.tok[tgAnna], nil), 404)
+	m.expect(m.do("PUT", ban, m.tok[tgClara], `{"reason":"x"}`), 403)
+	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgAnna]), m.tok[tgAnna], `{"reason":"x"}`), 422)   // oneself
+	m.expect(m.do("PUT", fmt.Sprintf("/users/%d/ban", m.uid[tgFyodor]), m.tok[tgAnna], `{"reason":"x"}`), 422) // another admin
+	m.expect(m.do("PUT", "/users/999999/ban", m.tok[tgAnna], `{"reason":"x"}`), 404)
 
-	m.expect(m.do("PUT", ban, m.tok[tgAnna], nil), 204)
+	m.expect(m.do("PUT", ban, m.tok[tgAnna], `{"reason":"  "}`), 422) // a ban must be explained
+
+	m.expect(m.do("PUT", ban, m.tok[tgAnna], `{"reason":"asked for prepayment"}`), 204)
+	m.expect(m.do("PUT", ban, m.tok[tgAnna], `{"reason":"twice"}`), 204) // changes nothing
+	if text := m.lastFor(tgBoris, "account_banned"); !strings.Contains(text, "asked for prepayment") {
+		t.Errorf("last notification %q", text)
+	}
 	if code := m.expect(m.do("GET", "/me", m.tok[tgBoris], nil), 401).errorCode(t); code != CodeUnauthorized {
 		t.Errorf("a banned user's sessions must be revoked: %q", code)
 	}
-	m.expect(m.do("POST", "/auth/dev", "", map[string]int64{"tg_id": tgBoris}), 403)
+	var refused struct{ Error struct{ Code, Reason string } }
+	m.expect(m.do("POST", "/auth/dev", "", map[string]int64{"tg_id": tgBoris}), 403).decode(t, &refused)
+	if refused.Error.Code != CodeBanned || refused.Error.Reason != "asked for prepayment" {
+		t.Errorf("sign-in of a banned user: %+v", refused.Error)
+	}
 	m.expect(m.do("GET", fmt.Sprintf("/listings/%d", l.ID), m.tok[tgClara], nil), 404)
 	var p struct{ Banned bool }
 	m.expect(m.do("GET", fmt.Sprintf("/users/%d", m.uid[tgBoris]), m.tok[tgAnna], nil), 200).decode(t, &p)
@@ -195,6 +205,18 @@ func TestGlobalBan(t *testing.T) {
 	m.expect(m.do("GET", fmt.Sprintf("/users/%d", m.uid[tgGleb]), m.tok[tgAnna], nil), 200)
 
 	m.expect(m.do("DELETE", ban, m.tok[tgAnna], nil), 204)
+	m.lastFor(tgBoris, "account_unbanned")
+	var j struct {
+		Verified bool
+		Entries  []struct{ Action, Reason string }
+	}
+	m.expect(m.do("GET", fmt.Sprintf("/communities/%d/journal", m.maple), m.tok[tgClara], nil), 200).decode(t, &j)
+	if !j.Verified || len(j.Entries) != 2 || j.Entries[0].Action != "member_unbanned" || j.Entries[1].Action != "member_banned" || j.Entries[1].Reason != "asked for prepayment" {
+		t.Errorf("journal %+v", j)
+	}
+	if n := m.count("mod_journal WHERE community_id = $1", m.friends); n != 0 {
+		t.Error("a community Boris is not in tells of his ban")
+	}
 	m.expect(m.do("POST", "/auth/dev", "", map[string]int64{"tg_id": tgBoris}), 200)
 	m.expect(m.do("GET", fmt.Sprintf("/listings/%d", l.ID), m.tok[tgClara], nil), 200)
 }

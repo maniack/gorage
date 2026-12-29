@@ -106,6 +106,7 @@ describe('app shell', () => {
     const { wrapper, router } = await mountAt('/', { token: 'stored', api: { meStatus: 403 } })
     expect(router.currentRoute.value.name).toBe('signin')
     expect(wrapper.text()).toContain('This account is banned')
+    expect(wrapper.find(byTestId('ban-reason')).text()).toBe('Reason: asked for prepayment')
   })
 
   it('shows not found for unknown paths', async () => {

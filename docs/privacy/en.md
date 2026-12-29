@@ -19,7 +19,7 @@ What we store, who sees it, and how trust and transparency work.
 - Listings: text, photos, price, the dates of creation and first publication, earlier prices.
 - About each photo: a fingerprint of the picture to find copies, and the camera model and the time it was taken if the file had them. We neither read nor store where it was taken.
 - Chats: messages, price offers, and when they were read or accepted.
-- Deals, reviews, favourites, waitlists and reports.
+- Deals, reviews, favourites, waitlists, reports, and the reason of a ban if there was one.
 - What you wrote to the bot and the notifications it sent you, for a short time.
 - Sign-in sessions: not the key itself, only its fingerprint.
 - In your browser: the sign-in key, language, theme and dismissed hints.
@@ -102,7 +102,7 @@ The only way into a community is an invitation, and the server remembers who bro
 
 ## What helps in a deal
 
-- The price is agreed explicitly: one side offers, the other accepts. A new offer reopens the negotiation. The reservation starts from the agreed price, but the seller can enter another. Check it on the deal page: if it is wrong, the reservation can be cancelled.
+- The price is agreed explicitly: one side offers, the other accepts. A new offer reopens the negotiation. The reservation starts from the agreed price, but the seller can enter another. You are then warned, and the reservation can be cancelled.
 - Earlier prices are on the chart: it shows if a price was raised before a “discount”. But a seller can delete the listing and create a new one without a history.
 - A reserved listing cannot be changed.
 - Both sides confirm the hand-over. If only one does, the deal closes by itself after a while and is marked so.
@@ -119,7 +119,9 @@ The only way into a community is an invitation, and the server remembers who bro
 
 You can report a listing or a member. A moderator can hide the listing, suspend the member, reinstate them or dismiss the report.
 
-Every such decision goes into a journal that all members of the community and the server's administrator can read: the date, the action, the reason and the trust numbers at that moment. It has no names or listing titles, unless the moderator wrote them in the reason. A declined request to join and a ban on the whole server are not in the journal.
+Every such decision goes into a journal that all members of the community and the server's administrator can read: the date, the action, the reason and the trust numbers at that moment. It has no names or listing titles, unless the moderator wrote them in the reason. A declined request to join is not in the journal.
+
+Only the administrator can ban a person on the whole server, and must give a reason. It goes into the journals of the communities the person was in.
 
 The entries form a chain: each holds a fingerprint of the one before. If an old entry is changed, the chain no longer matches. The server checks it daily and whenever the journal is opened. This does not protect from an administrator who recalculates the whole chain.
 
@@ -198,7 +200,7 @@ The program takes no decisions that seriously affect you: people suspend, ban an
 
 You can get your data, correct it, delete it, take it to another service, restrict its processing and object to it. The app does most of this; for the rest write to the server's administrator, whose contact is at the top of the page. They must answer within a month.
 
-If your listing was hidden or you were suspended, the bot sends you the reason, if the moderator gave one. If you disagree, write to the owner of the community or the server's administrator.
+If your listing was hidden or you were suspended, the bot sends you the reason, if the moderator gave one. If you were banned on the server, the reason comes with the last notification, and you see it when you try to sign in. You can then get or delete your data through the administrator. If you disagree, write to the owner of the community or the server's administrator.
 
 You can also complain to the data protection authority of your country.
 
