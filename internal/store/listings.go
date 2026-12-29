@@ -22,7 +22,7 @@ const (
 	VisibilityInstance    = "instance"
 )
 
-// Listing mirrors the listings table (without the generated search column).
+// Listing mirrors the listings table (without the generated search columns).
 type Listing struct {
 	ID          int64
 	SellerID    int64
@@ -74,7 +74,7 @@ func (db *DB) CreateListing(ctx context.Context, l Listing, communityIDs []int64
 		l.PublishedAt = &l.CreatedAt
 	}
 	err := db.InTx(ctx, func(tx *DB) error {
-		if err := translate(tx.Gorm.Omit("search").Create(&l).Error, "create listing"); err != nil {
+		if err := translate(tx.Gorm.Omit("search", "search_text").Create(&l).Error, "create listing"); err != nil {
 			return err
 		}
 		return tx.setListingCommunities(ctx, l.ID, communityIDs)
@@ -86,7 +86,7 @@ func (db *DB) CreateListing(ctx context.Context, l Listing, communityIDs []int64
 // have checked visibility (ListingFor) or ownership first.
 func (db *DB) ListingByID(ctx context.Context, id int64) (Listing, error) {
 	var l Listing
-	err := db.Gorm.WithContext(ctx).Omit("search").Take(&l, id).Error
+	err := db.Gorm.WithContext(ctx).Omit("search", "search_text").Take(&l, id).Error
 	return l, translate(err, "get listing")
 }
 
@@ -186,7 +186,7 @@ func (db *DB) ListingCommunitiesFor(ctx context.Context, listingID, viewer int64
 type ListingFilter struct {
 	Viewer      int64
 	CommunityID int64  // 0: everything the viewer can see
-	Query       string // full-text, websearch syntax
+	Query       string // see searchWhere
 	Category    string
 	PriceType   string
 	Min, Max    decimal.NullDecimal // in Currency
@@ -228,8 +228,9 @@ func (db *DB) Listings(ctx context.Context, f ListingFilter) ([]ListingRow, erro
 		args["community"] = f.CommunityID
 	}
 	if f.Query != "" {
-		where = append(where, "l.search @@ (websearch_to_tsquery('simple', @q) || websearch_to_tsquery('russian', @q))")
-		args["q"] = f.Query
+		if cond := searchWhere(f.Query, args); cond != "" {
+			where = append(where, cond)
+		}
 	}
 	if f.Category != "" {
 		where = append(where, "l.category = @category")
@@ -290,7 +291,7 @@ func (db *DB) SetFavorite(ctx context.Context, userID, listingID int64, on bool)
 // title; for the dev seed only.
 func (db *DB) UpsertListingByTitle(ctx context.Context, l Listing, communityIDs []int64) (Listing, error) {
 	var existing Listing
-	err := db.Gorm.WithContext(ctx).Omit("search").Where("seller_id = ? AND title = ?", l.SellerID, l.Title).Take(&existing).Error
+	err := db.Gorm.WithContext(ctx).Omit("search", "search_text").Where("seller_id = ? AND title = ?", l.SellerID, l.Title).Take(&existing).Error
 	switch err := translate(err, "find seed listing"); {
 	case errors.Is(err, ErrNotFound):
 		return db.CreateListing(ctx, l, communityIDs)

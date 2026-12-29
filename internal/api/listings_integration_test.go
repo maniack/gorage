@@ -63,7 +63,7 @@ func newMarket(t *testing.T) *market {
 
 func (m *market) create(tg int64, body map[string]any) listing {
 	m.t.Helper()
-	full := map[string]any{"title": "Thing", "category": "furniture", "condition": "good", "price_type": "fixed", "price_amount": "100", "currency": "EUR"}
+	full := map[string]any{"title": "Thing", "category": "furniture", "condition": "good", "price_type": "negotiable", "price_amount": "100", "currency": "EUR"}
 	for k, v := range body {
 		full[k] = v
 	}
@@ -332,6 +332,21 @@ func TestSearchAndFilters(t *testing.T) {
 		{"q=chair", []string{"Lamp"}},
 		{"q=" + url.QueryEscape("диван"), []string{}},
 		{"q=" + url.QueryEscape(`"desk lamp"`), []string{"Lamp"}},
+		// However it is typed, and by a part of a word.
+		{"q=" + url.QueryEscape("СТУЛЬЯ"), []string{"Стулья деревянные, 4 шт"}},
+		{"q=" + url.QueryEscape("детская КОЛЯСКА"), []string{"Детская коляска"}},
+		{"q=IPHONE", []string{"iPhone 13 Pro"}},
+		{"q=phone", []string{"iPhone 13 Pro"}},
+		{"q=" + url.QueryEscape("деревян"), []string{"Стулья деревянные, 4 шт"}},
+		{"q=" + url.QueryEscape("коляс"), []string{"Детская коляска"}},
+		{"q=chairs", []string{"Lamp"}},
+		{"q=" + url.QueryEscape("стулья для кухни"), []string{}}, // both words count
+		{"q=" + url.QueryEscape("стулья со спинкой"), []string{"Стулья деревянные, 4 шт"}},
+		{"q=" + url.QueryEscape("крёпкие"), []string{"Стулья деревянные, 4 шт"}}, // ё and е
+		{"q=" + url.QueryEscape("электроника"), []string{"iPhone 13 Pro"}},       // the category
+		{"q=" + url.QueryEscape("lamp -desk"), []string{}},
+		{"q=" + url.QueryEscape("%_'\\ :*&|!"), []string{"Lamp", "iPhone 13 Pro", "Детская коляска", "Стулья деревянные, 4 шт"}}, // no words
+		{"q=" + url.QueryEscape("lamp' | :*"), []string{"Lamp"}},
 		{"category=kids", []string{"Детская коляска"}},
 		{"price_type=free", []string{"Детская коляска"}},
 		{"min=100&max=1000", []string{"iPhone 13 Pro"}},

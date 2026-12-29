@@ -452,7 +452,7 @@ var notExported = map[string]string{
 	"users":                 "id tg_photo_url bot_started banned_at ban_reason delete_at delete_held_until trusted trusted_due mark_opt_out avatar_consent avatar_key", // the last two travel as the avatar
 	"communities":           "id term lead lead_by_owner moved_to moved_at",
 	"memberships":           "community_id invite_uid", // invites are not copied
-	"listings":              "id search visibility",
+	"listings":              "id search search_text visibility",
 	"listing_communities":   "listing_id community_id",
 	"listing_photos":        "id blob_key",
 	"listing_price_history": "id listing_id",

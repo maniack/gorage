@@ -82,7 +82,7 @@ func (d Deal) FreeCancelUntil(now time.Time) *time.Time {
 // LockListing takes the listing row lock for the rest of the transaction.
 func (db *DB) LockListing(ctx context.Context, id int64) (Listing, error) {
 	var l Listing
-	err := db.Gorm.WithContext(ctx).Omit("search").Raw(`SELECT id, seller_id, title, description, category, condition, price_type,
+	err := db.Gorm.WithContext(ctx).Omit("search", "search_text").Raw(`SELECT id, seller_id, title, description, category, condition, price_type,
 		price_amount, currency, visibility, status, created_at, updated_at, bumped_at FROM listings WHERE id = ? FOR UPDATE`, id).Scan(&l).Error
 	if err != nil {
 		return Listing{}, translate(err, "lock listing")

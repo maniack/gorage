@@ -58,7 +58,9 @@ func AdminDSN(t testing.TB) string {
 }
 
 // NewDatabase creates an empty database for this test, drops it at cleanup
-// and returns its DSN.
+// and returns its DSN. The locale is "C", as in the databases that
+// CloudNativePG and others create: there Postgres does not know the case of
+// non-ASCII letters.
 func NewDatabase(t testing.TB) string {
 	t.Helper()
 	dsn, create := ReserveDatabase(t)
@@ -81,7 +83,9 @@ func ReserveDatabase(t testing.TB) (dsn string, create func()) {
 		t.Fatal(err)
 	}
 	u.Path = "/" + name
-	return u.String(), func() { exec(t, admin, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()) }
+	return u.String(), func() {
+		exec(t, admin, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()+" LOCALE 'C' TEMPLATE template0")
+	}
 }
 
 func exec(t testing.TB, dsn, sql string) {

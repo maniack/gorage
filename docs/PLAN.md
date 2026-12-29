@@ -766,3 +766,10 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - Known: a friend can tell somebody about their mark. Warnings and marks do not move to another server with the community; the marks are computed anew there.
 - Afterwards (migration 33): renamed to "experienced member", since next to "reliable" everybody else looked unreliable; an opt-out in the settings; the calculation for the administrator.
 - `docs/privacy/assessment.md`: a template for whoever runs a server, covering all processing, not only the mark.
+
+### 2026-12-30 — search, fixed prices, footer (owner's requests)
+
+- Migration 34. With the "C" locale, which CloudNativePG gives databases, Postgres does not fold the case of Cyrillic: the search was case-sensitive in production and not in tests. Text and query now go through `search_norm` (ICU), and test databases have the "C" locale.
+- Search also finds parts of words, English word forms, "ё" as "е" and category names (`internal/store/search.go`, `internal/catalog/names.go`). Still by date, not by relevance; typing mistakes are not corrected.
+- A fixed price takes no offers, on the server too; waiting offers cannot be accepted once the seller fixes the price.
+- The desktop footer has the copyright and the version (`version` in `GET /config`).
