@@ -294,7 +294,7 @@
     "contact": "Contact",
     "noContact": "The administrator has not given a contact",
     "chats": "Chats are kept after their listing is closed",
-    "bans": "The mark of a banned person is kept after their account is deleted",
+    "bans": "The mark of a suspension or a ban is kept after the account is deleted",
     "days": "no days | {n} day | {n} days"
   },
   "listings": {
