@@ -4,6 +4,9 @@
 {{define "member_approved"}}Вы приняты в <b>{{.Community}}</b>. Добро пожаловать!{{end}}
 {{define "member_approved.button"}}Открыть сообщество{{end}}
 
+{{define "member_suspended"}}{{if eq .How "rejected"}}Вашу заявку в <b>{{.Community}}</b> отклонили.{{else if eq .How "with_inviter"}}Вас исключили из <b>{{.Community}}</b> вместе с тем, кто вас привёл: модератор исключил всех его приглашённых.{{else}}Вас исключили из <b>{{.Community}}</b>.{{end}}{{if .Reason}} Причина: {{.Reason}}{{end}} Если не согласны, напишите владельцу сообщества или администратору сервера.{{end}}
+{{define "member_suspended.button"}}Кому написать{{end}}
+
 {{define "new_message"}}<b>{{if eq .From "seller"}}Продавец{{else}}Покупатель{{end}}</b> по объявлению «{{.Listing}}»: {{.Preview}}{{end}}
 {{define "new_message.button"}}Ответить{{end}}
 

@@ -21,9 +21,31 @@ What we store, who sees it, and how trust and transparency work.
 - Chats: messages, price offers, and when they were read or accepted.
 - Deals, reviews, favourites, waitlists and reports.
 - Sign-in sessions: not the key itself, only its fingerprint.
-- In your browser: the sign-in key, language, theme and dismissed hints. There are no advertising cookies.
+- In your browser: the sign-in key, language, theme and dismissed hints.
 
 The app does not record IP addresses. Its logs contain no messages or keys; they may contain a user's internal number, for example when data collection is suspected. The hosting or proxy the server runs behind may keep logs of its own.
+
+## What we definitely do not do
+
+We do not ask for or store:
+
+- your phone number, e-mail, passwords, identity documents or card details;
+- your contacts or your chats in Telegram: the bot sees only what people write to it;
+- where you are or where a photo was taken: coordinates are removed from pictures;
+- IP addresses;
+- what you searched for and which listings you viewed. To notice data collection, the server remembers views of the last hour, but does not write them to the database.
+
+We do not:
+
+- show advertising or sell data;
+- set cookies, or embed counters and advertising trackers;
+- give your data to AI services or train them on it;
+- recognise faces: photos are compared only with photos of other listings;
+- ban people or hide listings automatically.
+
+If you write a phone or card number in a listing or a message yourself, it is stored with the text. Better not to.
+
+All this is true of the app itself. An administrator can change it or add something of their own, so it matters whether you trust them.
 
 ## Who sees what
 
@@ -110,7 +132,7 @@ A community may have backup servers in case the main one fails. To recognise peo
 - The server fetches exchange rates itself. Nothing about you is sent.
 - Backup servers: only what is described above.
 - Other known servers learn this server's name and address, but nothing about people or communities.
-- There is no advertising, and the app does not sell data. The administrator may add a system that monitors the site; ask them if this matters to you.
+- The administrator may add a system that monitors the site; ask them if this matters to you.
 
 ## How long it is kept
 
@@ -120,7 +142,8 @@ A community may have backup servers in case the main one fails. To recognise peo
 - A deleted listing photo is erased at once, and on backup servers after the next copy and the time above.
 - Chats: a year after the listing was closed, unless the server sets another period.
 - The mark of a banned person after their account is deleted: a year, unless the server sets another period.
-- Profile, listings, earlier prices, deals, reviews, reports and the journal: while the account exists or the server runs.
+- Listings, their photos and earlier prices: until you delete them. How long to keep them is up to you.
+- Profile, deals, reviews, reports and the journal: while the account exists or the server runs.
 
 This server's periods are at the top of the page.
 
@@ -166,11 +189,19 @@ The program takes no decisions that seriously affect you: people suspend, ban an
 
 You can get your data, correct it, delete it, take it to another service, restrict its processing and object to it. The app does most of this; for the rest write to the server's administrator, whose contact is at the top of the page. They must answer within a month.
 
-If your listing was hidden or you were suspended and you disagree, write to the owner of the community or the server's administrator.
+If your listing was hidden or you were suspended, the bot sends you the reason, if the moderator gave one. If you disagree, write to the owner of the community or the server's administrator.
 
 You can also complain to the data protection authority of your country.
 
 Telegram processes data by its own rules and may keep it outside the EU.
+
+## Disclaimer
+
+This service is made for friends and neighbours, and this text was not written by lawyers. We try to follow data protection laws and describe honestly how everything works. If you find a mistake, write to the server's administrator.
+
+The service comes “as is”: we do not promise that it will always be available or free of errors. We take no part in deals: the seller and the buyer answer for the items, the payment and what they agreed on.
+
+This disclaimer does not limit the rights the law gives you.
 
 ## Who this service is for
 

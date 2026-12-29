@@ -110,6 +110,10 @@ type userJSON struct {
 
 func (h *handlers) meJSON(p app.Principal) userJSON {
 	u := p.User
+	if u.DeleteAt != nil {
+		at := u.DeleteAt.UTC()
+		u.DeleteAt = &at
+	}
 	var avatar *string
 	if h.avatars != nil {
 		avatar = h.avatars.URL(u.ID, u.AvatarKey, u.AvatarConsent, u.ID)

@@ -42,7 +42,7 @@ func TestAccountDeletionCanBeCancelled(t *testing.T) {
 	if me.DeleteAt == nil || !me.DeleteAt.Equal(m.clock.Now().AddDate(0, 0, 14)) {
 		t.Errorf("delete at %v", me.DeleteAt)
 	}
-	if text := m.lastFor(tgBoris, "account_closing"); !strings.Contains(text, me.DeleteAt.Format(time.DateOnly)) {
+	if text := m.lastFor(tgBoris, "account_closing"); !strings.Contains(text, me.DeleteAt.UTC().Format(time.DateOnly)) {
 		t.Errorf("notification %q", text)
 	}
 

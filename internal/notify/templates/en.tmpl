@@ -4,6 +4,9 @@
 {{define "member_approved"}}You are now a member of <b>{{.Community}}</b>. Welcome!{{end}}
 {{define "member_approved.button"}}Open the community{{end}}
 
+{{define "member_suspended"}}{{if eq .How "rejected"}}Your request to join <b>{{.Community}}</b> was declined.{{else if eq .How "with_inviter"}}You were suspended from <b>{{.Community}}</b> together with the person who brought you in: a moderator suspended everybody they invited.{{else}}You were suspended from <b>{{.Community}}</b>.{{end}}{{if .Reason}} Reason: {{.Reason}}{{end}} If you disagree, write to the owner of the community or the administrator of this server.{{end}}
+{{define "member_suspended.button"}}Whom to write to{{end}}
+
 {{define "new_message"}}<b>{{if eq .From "seller"}}The seller{{else}}A buyer{{end}}</b> about «{{.Listing}}»: {{.Preview}}{{end}}
 {{define "new_message.button"}}Reply{{end}}
 

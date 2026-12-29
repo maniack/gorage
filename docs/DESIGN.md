@@ -258,7 +258,7 @@ Pagination is cursor-based; filtering happens in SQL before the page is cut.
 - Commands: `/start` (creates the account if needed, marks `bot_started`, replies with `bot_welcome`; an `inv_<code>` payload makes its button open the invite). Only private chats from non-bot users count; everything else is stored and ignored. Banned users get no reply and stay `bot_started = false`.
 - Messages are HTML; a Mini App `web_app` button is added only when `--public-url` is `https`. 429 → retry after `retry_after`; 403 (bot blocked) → `bot_started = false`, no retry; other 4xx → no retry.
 - Config: `--telegram-mode`, `--telegram-token` (env `GORAGE_TELEGRAM_TOKEN`), `--telegram-bot-username`, `--telegram-webhook-secret` (≥ 16 chars, required for `webhook`), `--public-url` (an origin; `https` for `webhook`).
-- Notifications: new message / offer, reservation, contact exchange, cancelled reservation, waitlist "available again", review request, membership approved / pending approval (to moderators). Delivered through the `outbox` (§10.3) with backoff that honours `retry_after`.
+- Notifications: new message / offer, reservation, contact exchange, cancelled reservation, waitlist "available again", review request, membership approved / pending approval (to moderators), suspended or declined (with the moderator's reason and whom to write to; those suspended along with their inviter are told only that). Delivered through the `outbox` (§10.3) with backoff that honours `retry_after`.
 - The bot can only message users who pressed `/start`; the UI says so when `bot_started` is false.
 - **Contact exchange on reservation.** The bot sends both sides "Listing X is reserved, contact each other directly":
   - if the other side has a `@username`: `https://t.me/<username>`;

@@ -138,6 +138,11 @@ func (s *Communities) updateMember(ctx context.Context, tx *store.DB, a access, 
 				return err
 			}
 		}
+		if in.Status != nil && *in.Status == store.StatusSuspended && target.Status != store.StatusSuspended {
+			if err := s.tellSuspended(ctx, tx, target, out.Cascaded, in.Reason); err != nil {
+				return err
+			}
+		}
 		if in.Status != nil {
 			action := ""
 			switch {
@@ -161,6 +166,33 @@ func (s *Communities) updateMember(ctx context.Context, tx *store.DB, a access, 
 		return err
 	}()
 	return out, err
+}
+
+// tellSuspended gives the people concerned the reason and a way to object.
+// The reason is about target: those suspended along with them learn only that.
+func (s *Communities) tellSuspended(ctx context.Context, tx *store.DB, target store.Membership, cascaded []int64, reason string) error {
+	c, err := tx.CommunityByID(ctx, target.CommunityID)
+	if err != nil {
+		return err
+	}
+	tell := func(userID int64, how, reason string) error {
+		// The time: somebody may be suspended again later.
+		return notify.Enqueue(ctx, tx.Gorm, userID, notify.MemberSuspended, map[string]any{"Community": c.Title, "How": how, "Reason": reason},
+			fmt.Sprintf("member_suspended:%d:%d:%d", c.ID, userID, s.now().UnixNano()))
+	}
+	how := "suspended"
+	if target.Status == store.StatusPending {
+		how = "rejected"
+	}
+	if err := tell(target.UserID, how, reason); err != nil {
+		return err
+	}
+	for _, id := range cascaded {
+		if err := tell(id, "with_inviter", ""); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // maxReason bounds a moderator's stated reason (the journal's column check).
