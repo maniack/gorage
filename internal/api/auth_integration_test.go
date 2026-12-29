@@ -81,6 +81,7 @@ type testAPI struct {
 	sink        *notify.DevSink
 	worker      *queue.Worker
 	backups     *app.Backups
+	accounts    *app.Accounts
 	origin      string
 	blobs       *media.Store
 	deps        Deps
@@ -151,6 +152,9 @@ func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
 	backups := app.NewBackups(db, blobs, federation.NewClient(true), app.ServerConfig{URL: origin}, logger)
 	backups.SetClock(c.Now)
 	deps.Backups = backups
+	accounts := app.NewAccounts(db, blobs, app.Retention{Chats: 365 * 24 * time.Hour, Bans: 365 * 24 * time.Hour}, logger)
+	accounts.SetClock(c.Now)
+	deps.Accounts = accounts
 	srv.Config.Handler = NewRouter(deps)
 	srv.Start()
 	t.Cleanup(func() {
@@ -158,7 +162,7 @@ func newTestAPI(t *testing.T, cfg app.AuthConfig) *testAPI {
 		srv.Close()
 		stopHub()
 	})
-	return &testAPI{t: t, url: srv.URL + "/api/v1", db: db, clock: c, sink: sink, worker: worker, avatars: avatars, guard: guard, communities: communities, dealSvc: deals, fx: rates, backups: backups, origin: origin, blobs: blobs, deps: deps}
+	return &testAPI{t: t, url: srv.URL + "/api/v1", db: db, clock: c, sink: sink, worker: worker, avatars: avatars, guard: guard, communities: communities, dealSvc: deals, fx: rates, backups: backups, accounts: accounts, origin: origin, blobs: blobs, deps: deps}
 }
 
 type response struct {

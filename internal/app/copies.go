@@ -87,7 +87,14 @@ func (s *Backups) copy(ctx context.Context, l store.BackupLink) (problem string,
 	if err != nil {
 		return "", err
 	}
-	if len(keys) == 0 {
+	sent, err := s.db.SentItems(ctx, l.ID)
+	if err != nil {
+		return "", err
+	}
+	// Without a key nothing new can be locked, but what people deleted must
+	// still disappear from an earlier copy.
+	noKeys := len(keys) == 0
+	if noKeys && len(sent) == 0 {
 		return problemNoKeys, nil
 	}
 	lock := sha256.New()
@@ -130,10 +137,6 @@ func (s *Backups) copy(ctx context.Context, l store.BackupLink) (problem string,
 	if err != nil {
 		return "", err
 	}
-	sent, err := s.db.SentItems(ctx, l.ID)
-	if err != nil {
-		return "", err
-	}
 	out := &copySender{s: s, link: l, server: srv, key: self}
 	var names []string
 	for _, it := range items {
@@ -144,6 +147,12 @@ func (s *Backups) copy(ctx context.Context, l store.BackupLink) (problem string,
 		sum := sha256.Sum256(append(bytes.Clone(it.Digest), how...))
 		if bytes.Equal(sent[it.Name], sum[:]) {
 			names = append(names, it.Name)
+			continue
+		}
+		if noKeys && !it.Readable {
+			if sent[it.Name] != nil {
+				names = append(names, it.Name) // the earlier version stays
+			}
 			continue
 		}
 		data, err := it.Load(ctx)
@@ -192,6 +201,9 @@ func (s *Backups) copy(ctx context.Context, l store.BackupLink) (problem string,
 	}
 	if len(resp.Missing) > 0 {
 		return problemFailed, fmt.Errorf("the backup lacks %d items; they will be sent again", len(resp.Missing))
+	}
+	if noKeys {
+		return problemNoKeys, nil
 	}
 	s.logger.InfoContext(ctx, "backup renewed", "link", l.ID, "items", len(names), "sent", out.count)
 	return "", s.db.CopyDone(ctx, l.ID, started)

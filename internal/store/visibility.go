@@ -22,7 +22,7 @@ const visibleTo = `(l.deleted_at IS NULL AND (
 	l.seller_id = @viewer
 	OR (
 		l.status IN ('active', 'reserved', 'sold', 'hidden')
-		AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = l.seller_id AND su.banned_at IS NOT NULL)
+		AND NOT EXISTS (SELECT 1 FROM users su WHERE su.id = l.seller_id AND (su.banned_at IS NOT NULL OR su.delete_at IS NOT NULL))
 		AND (
 			(l.status <> 'hidden' AND (
 				(l.visibility = 'communities' AND EXISTS (

@@ -256,7 +256,7 @@ func (s *Moderation) hide(ctx context.Context, p Principal, r store.Report, sell
 			if err != nil {
 				return err
 			}
-			data := map[string]any{"Listing": l.Title, "ListingID": l.ID, "Community": c.Title}
+			data := map[string]any{"Listing": l.Title, "ListingID": l.ID, "Community": c.Title, "Reason": reason}
 			if err := notify.Enqueue(ctx, tx.Gorm, l.SellerID, notify.ListingHidden, data, fmt.Sprintf("hidden:%d:%d", l.ID, r.ID)); err != nil {
 				return err
 			}

@@ -25,6 +25,13 @@
     "back": "Back to the feed"
   },
   "settings": {
+    "deleteAccount": "Delete my account",
+    "deleteTitle": "Delete your account?",
+    "deleteText": "Others stop seeing your listings at once, and nobody can reserve anything for you. When the time comes, your profile, listings, photos and the text of your messages will be erased for good. The other side keeps the record of a deal, without your name. Until then you can change your mind.",
+    "deleteWhen": "When to erase",
+    "deleteIn": "in no days | in {n} day | in {n} days",
+    "deleteOwner": "You own a community with other members. Hand it over first.",
+    "deleteDeals": "You have open reservations. Complete or cancel them first.",
     "data": "My data",
     "dataText": "An archive with everything the server keeps about you: profile, listings with photos, chats, deals and reviews. If the download does not start inside Telegram, open the site in a browser.",
     "export": "Download my data",
@@ -215,6 +222,7 @@
     "quotaExhausted": "You have no invites left for now."
   },
   "join": {
+    "backups": "The community has a backup server: {servers}. It gets the member list: your Telegram id, your role and who invited you.",
     "invitedBy": "{name} invites you to join.",
     "approvalNote": "A moderator approves new members.",
     "join": "Join",
@@ -272,6 +280,22 @@
     "good": "Good",
     "fair": "Fair",
     "for_parts": "For parts"
+  },
+  "closing": {
+    "title": "Your account will be deleted on {date}",
+    "text": "Others do not see it any more. You can still change your mind: everything will be as it was.",
+    "restore": "Keep my account",
+    "restored": "Your account is back"
+  },
+  "privacy": {
+    "server": "This server",
+    "admin": "Answers for your data",
+    "unnamed": "Not named",
+    "contact": "Contact",
+    "noContact": "The administrator has not given a contact",
+    "chats": "Chats are kept after their listing is closed",
+    "bans": "The mark of a banned person is kept after their account is deleted",
+    "days": "no days | {n} day | {n} days"
   },
   "listings": {
     "delete": "Delete",
@@ -353,6 +377,8 @@
     "empty": "Nothing sent yet"
   },
   "chat": {
+    "erased": "This message was deleted with its author's account",
+    "closed": "The other person has deleted their account.",
     "want": "I want it",
     "wantText": "Hi! I'd like to take it. When could I pick it up?",
     "makeOffer": "Make an offer",
@@ -575,7 +601,7 @@
     "badCode": "The code is wrong, has expired or has been used. Ask for a new one.",
     "unreachable": "The other server does not answer.",
     "offer": "Keep a backup of “{community}” from {server}?",
-    "offerHint": "Your server will store a copy of the community. If the other server disappears, its people will come to yours.",
+    "offerHint": "Your server will store a copy of the community. If the other server disappears, its people will come to yours. You may use it for that only. What people delete there will be deleted here too; if somebody asks you to delete their data, you must.",
     "accept": "Agree",
     "passReply": "Give this reply code back to the community's owner. The servers connect once they enter it.",
     "requests": "Owners ask for a backup",

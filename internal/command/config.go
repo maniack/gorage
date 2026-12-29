@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/mail"
 	"net/url"
 	"os"
 	"regexp"
@@ -58,6 +59,10 @@ type Config struct {
 	ScrapeThreshold int
 	InviteQuota     app.QuotaConfig
 	DealAutoConfirm time.Duration
+	AdminName       string
+	AdminContact    string // an e-mail address or a link
+	ChatRetention   time.Duration
+	BanRetention    time.Duration
 	FXProvider      string // erapi, frankfurter, none
 	OTLPEndpoint    string
 	TraceSample     float64
@@ -99,6 +104,10 @@ type snapshot struct {
 	InviteQuotaFreeMembers int     `json:"invite_quota_free_members"`
 	InvitePenalty          string  `json:"invite_penalty"`
 	DealAutoConfirm        string  `json:"deal_autoconfirm"`
+	AdminName              string  `json:"admin_name"`
+	AdminContact           string  `json:"admin_contact"`
+	ChatRetention          string  `json:"chat_retention"`
+	BanRetention           string  `json:"ban_retention"`
 	FXProvider             string  `json:"fx_provider"`
 	OTLPEndpoint           string  `json:"otlp_endpoint"`
 	TraceSampleRatio       float64 `json:"trace_sample_ratio"`
@@ -149,6 +158,10 @@ func (c *Config) snapshot() snapshot {
 		InviteQuotaFreeMembers: c.InviteQuota.FreeMembers,
 		InvitePenalty:          c.InviteQuota.Penalty.String(),
 		DealAutoConfirm:        c.DealAutoConfirm.String(),
+		AdminName:              c.AdminName,
+		AdminContact:           c.AdminContact,
+		ChatRetention:          c.ChatRetention.String(),
+		BanRetention:           c.BanRetention.String(),
 		FXProvider:             c.FXProvider,
 		OTLPEndpoint:           redact(c.OTLPEndpoint), // may carry credentials
 		TraceSampleRatio:       c.TraceSample,
@@ -232,6 +245,12 @@ func (c *Config) validate() error {
 	if c.DealAutoConfirm < time.Hour {
 		errs = append(errs, errors.New("deal-autoconfirm must be at least 1h"))
 	}
+	if c.ChatRetention < 24*time.Hour || c.BanRetention < 24*time.Hour {
+		errs = append(errs, errors.New("chat-retention and ban-retention must be at least 24h"))
+	}
+	if c.AdminContact != "" && !validContact(c.AdminContact) {
+		errs = append(errs, errors.New("admin-contact must be an e-mail address or an https link"))
+	}
 	if q := c.InviteQuota; q.Base < 0 || q.Cap < q.Base || q.Window <= 0 || q.FreeMembers < 0 || q.Penalty < 0 {
 		errs = append(errs, errors.New("invite quota: base ≥ 0, cap ≥ base, window > 0, free-members ≥ 0, penalty ≥ 0"))
 	}
@@ -250,6 +269,15 @@ func (c *Config) validate() error {
 		errs = append(errs, errors.New("shutdown-timeout must be positive"))
 	}
 	return errors.Join(errs...)
+}
+
+// validContact: the page makes a link of it.
+func validContact(s string) bool {
+	if u, err := url.Parse(s); err == nil && u.Scheme == "https" && u.Host != "" {
+		return true
+	}
+	a, err := mail.ParseAddress(s)
+	return err == nil && a.Address == s
 }
 
 // settings builds flags whose values come from flag > GORAGE_* env > YAML key

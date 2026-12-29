@@ -69,7 +69,11 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	defer blobs.Close()
 	backups := app.NewBackups(db, blobs, federation.NewClient(cfg.Dev), app.ServerConfig{Name: cfg.ServerName, URL: cfg.PublicURL,
 		CopyEvery: cfg.BackupInterval, MaxCopySize: int64(cfg.BackupMaxSizeMB) << 20, BotID: botID(cfg.TelegramToken), BotName: cfg.TelegramBot}, logger)
-	bg, err := newBackground(cfg, db, deals, rates, backups, reg, logger)
+	accounts := app.NewAccounts(db, blobs, app.Retention{Chats: cfg.ChatRetention, Bans: cfg.BanRetention}, logger)
+	if !cfg.Dev && (cfg.AdminName == "" || cfg.AdminContact == "") {
+		logger.WarnContext(ctx, "admin-name and admin-contact are not set: the privacy page cannot say who answers for the data")
+	}
+	bg, err := newBackground(cfg, db, deals, rates, backups, accounts, reg, logger)
 	if err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
@@ -90,9 +94,10 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	photos := app.NewPhotos(db, listings, blobs, signer, logger)
 	deps := api.Deps{Logger: logger, Metrics: api.NewMetrics(reg), Web: webui.Dist(),
 		Auth: app.NewAuth(db, authCfg), Communities: communities, Moderation: app.NewModeration(db, communities, cfg.AdminTgIDs),
-		Avatars: app.NewAvatars(db, blobs, signer, logger), FX: rates, Backups: backups,
+		Avatars: app.NewAvatars(db, blobs, signer, logger), FX: rates, Backups: backups, Accounts: accounts,
 		Guard: app.NewGuard(db, app.GuardConfig{ReadsPerMinute: cfg.ReadRate, Burst: cfg.ReadBurst, ScrapeThreshold: cfg.ScrapeThreshold}, logger), Listings: listings, Photos: photos, Conversations: app.NewConversations(db), Deals: deals,
-		Hub: bg.hub, DevSink: bg.devSink, Public: api.PublicConfig{TelegramBot: cfg.TelegramBot, Dev: cfg.Dev, Federation: backups.Enabled()}}
+		Hub: bg.hub, DevSink: bg.devSink, Public: api.PublicConfig{TelegramBot: cfg.TelegramBot, Dev: cfg.Dev, Federation: backups.Enabled(),
+			AdminName: cfg.AdminName, AdminContact: cfg.AdminContact, ChatRetentionDays: days(cfg.ChatRetention), BanRetentionDays: days(cfg.BanRetention)}}
 	if cfg.TelegramMode == "webhook" {
 		deps.TelegramWebhook = tgbot.WebhookHandler(cfg.WebhookSecret, app.NewBot(db).Store, logger)
 	}
@@ -125,6 +130,9 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	logger.InfoContext(ctx, "stopped")
 	return nil
 }
+
+// days rounds up: the page must not promise less than the server keeps.
+func days(d time.Duration) int { return int((d + 24*time.Hour - 1) / (24 * time.Hour)) }
 
 var errMigrationsPending = errors.New("migrations not applied yet")
 

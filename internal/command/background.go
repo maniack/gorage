@@ -35,7 +35,7 @@ type background struct {
 	wg      sync.WaitGroup
 }
 
-func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, backups *app.Backups, reg prometheus.Registerer, logger *slog.Logger) (*background, error) {
+func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, backups *app.Backups, accounts *app.Accounts, reg prometheus.Registerer, logger *slog.Logger) (*background, error) {
 	b := &background{}
 	var notifiers notify.Tee
 	if cfg.TelegramMode != "off" {
@@ -101,6 +101,8 @@ func newBackground(cfg *Config, db *store.DB, deals *app.Deals, rates *app.FX, b
 			_, err := journals.run(ctx)
 			return err
 		}},
+		{Name: "account-erasure", Every: time.Hour, Run: accounts.EraseDue},
+		{Name: "retention", Every: 24 * time.Hour, Run: accounts.DropOld},
 		{Name: "outbox-cleanup", Every: 6 * time.Hour, Run: func(ctx context.Context) error {
 			if err := db.DeleteTelegramUpdates(ctx, time.Now().Add(-tgUpdatesKeep)); err != nil {
 				return err

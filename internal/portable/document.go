@@ -8,6 +8,8 @@ package portable
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/maniack/gorage/internal/store"
 )
 
 // Format is raised when older servers would misread the file.
@@ -22,7 +24,7 @@ const (
 
 // AnonymousName stands for people outside the community: they appear as a
 // side of its deals, without identity.
-const AnonymousName = "Member"
+const AnonymousName = store.Nameless
 
 type Document struct {
 	Format        int            `json:"format"`
@@ -146,6 +148,7 @@ type Message struct {
 	CreatedAt    time.Time  `json:"created_at" db:"created_at"`
 	ReadAt       *time.Time `json:"read_at,omitempty" db:"read_at"`
 	AcceptedAt   *time.Time `json:"accepted_at,omitempty" db:"accepted_at"`
+	ErasedAt     *time.Time `json:"erased_at,omitempty" db:"erased_at"`
 }
 
 type Deal struct {

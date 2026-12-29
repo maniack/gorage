@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import en from '../../../docs/privacy/en.md'
 import ru from '../../../docs/privacy/ru.md'
 import type { Locale } from '../i18n'
+import ServerFacts from './ServerFacts.vue'
 
 // The policy lives in docs/privacy, one file per language; the build turns it
 // into HTML (vite.config.ts). It is our own text, hence v-html.
@@ -13,6 +14,7 @@ const html = computed(() => texts[locale.value as Locale])
 </script>
 
 <template>
+  <ServerFacts />
   <v-card>
     <!-- eslint-disable-next-line vue/no-v-html -->
     <article class="policy pa-4 pa-sm-6" data-testid="privacy" v-html="html" />

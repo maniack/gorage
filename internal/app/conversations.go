@@ -95,12 +95,24 @@ func (s *Conversations) Send(ctx context.Context, p Principal, conversationID in
 	if p.User.ID == sellerID {
 		counterpart = conv.BuyerID
 	}
+	if gone, err := s.Gone(ctx, counterpart); err != nil {
+		return store.Message{}, err
+	} else if gone {
+		return store.Message{}, ErrConflict
+	}
 	err = s.db.InTx(ctx, func(tx *store.DB) error {
 		var err error
 		msg, err = s.post(ctx, tx, p, conv, l, msg, counterpart)
 		return err
 	})
 	return msg, err
+}
+
+// Gone reports whether nobody can read messages to this person any more:
+// the account was erased, or never was on this server.
+func (s *Conversations) Gone(ctx context.Context, userID int64) (bool, error) {
+	u, err := s.db.UserByID(ctx, userID)
+	return u.TgID == 0, err
 }
 
 // post stores the message, notifies the counterpart about the first unread

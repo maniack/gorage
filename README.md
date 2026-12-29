@@ -88,6 +88,11 @@ Exchange rates come from [ExchangeRate-API](https://www.exchangerate-api.com) wi
 [Frankfurter](https://frankfurter.dev) as a fallback; users never cause a request to them.
 `--fx-provider none` turns fetching off: prices are then shown without estimates.
 
+`--admin-name` and `--admin-contact` (an e-mail address or an https link) are shown on the privacy
+page as whoever answers for people's data; set them on every server that others use. Chats are
+erased `--chat-retention` (8760h, a year) after their listing was closed; `--ban-retention` (8760h)
+is how long a ban outlives a deleted account.
+
 Traces are exported over OTLP/HTTP when `--otlp-endpoint` is set (the full URL, e.g.
 `http://collector:4318/v1/traces`); `--trace-sample-ratio` (0.1) is the share of requests recorded.
 Spans, logs and metrics name routes only: no paths, client addresses or message texts.

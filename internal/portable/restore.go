@@ -470,8 +470,8 @@ func (in *restorer) insertConversations(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		batch.Queue(`INSERT INTO messages (uid, conversation_id, author_id, body, offer_amount, created_at, read_at, accepted_at) VALUES ($1, $2, $3, $4, $5::text::numeric, $6, $7, $8)`,
-			m.UID, conversation, author, m.Body, m.OfferAmount, m.CreatedAt, m.ReadAt, m.AcceptedAt)
+		batch.Queue(`INSERT INTO messages (uid, conversation_id, author_id, body, offer_amount, created_at, read_at, accepted_at, erased_at) VALUES ($1, $2, $3, $4, $5::text::numeric, $6, $7, $8, $9)`,
+			m.UID, conversation, author, m.Body, m.OfferAmount, m.CreatedAt, m.ReadAt, m.AcceptedAt, m.ErasedAt)
 	}
 	if err := in.tx.SendBatch(ctx, batch).Close(); err != nil {
 		return fmt.Errorf("insert messages: %w", err)

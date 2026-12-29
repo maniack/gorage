@@ -52,7 +52,8 @@ func (s *Backups) Consents(ctx context.Context, p Principal, communityID int64) 
 	return s.db.Consents(ctx, communityID, p.User.ID)
 }
 
-// AskMembers asks those who have not answered, newcomers included; a job.
+// AskMembers asks those who have not answered, newcomers included, and tells
+// the rest of the member list; a job.
 func (s *Backups) AskMembers(ctx context.Context) error {
 	if !s.Enabled() {
 		return nil
@@ -66,7 +67,11 @@ func (s *Backups) AskMembers(ctx context.Context) error {
 			if err := tx.CountQuestion(ctx, q, s.now()); err != nil {
 				return err
 			}
-			return notify.Enqueue(ctx, tx.Gorm, q.UserID, notify.BackupAsk, map[string]any{"Community": q.Community, "CommunityID": q.CommunityID, "Server": q.Server},
+			template := notify.BackupAsk
+			if !q.Active {
+				template = notify.BackupNotice
+			}
+			return notify.Enqueue(ctx, tx.Gorm, q.UserID, template, map[string]any{"Community": q.Community, "CommunityID": q.CommunityID, "Server": q.Server},
 				fmt.Sprintf("backup_ask:%d:%d:%d", q.LinkID, q.UserID, q.Asked))
 		})
 		if err != nil {

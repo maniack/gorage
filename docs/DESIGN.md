@@ -52,13 +52,14 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 - Per-user **rate limits** on reading listings, profiles and member lists (per process; default 120/min with a burst of 60, `--read-rate`, `--read-burst`; 429 `rate_limited` with `Retry-After`; the SPA retries reads quietly). A member who opens `--scrape-threshold` (default 150) distinct listings or profiles within an hour is reported to their communities' moderators as possible scraping (`suspicious_activity`, once a day per moderator); own listings and profile do not count. Admins are exempt.
 - **Chat safety hints:** messages containing links, payment details (card numbers, "prepayment"), phone numbers or invitations to move to Telegram/WhatsApp before a reservation are marked for the recipient with a warning (`warnings` on the counterpart's messages, computed on read, never stored or blocking; phone/messenger hints stop once a deal exists).
 
-**Personal data rights (owner's decision; planned, PLAN G1–G4).**
+**Personal data rights (owner's decision).**
 - **Export:** a member downloads their own data as an archive: JSON and their photos. Other people's names stay hidden by the usual rules.
 - **Deleting a listing:** without deals, everything goes (photos, prices, chats). With a deal, the description and photos go; the deal and the title stay for the other side, and the chat with the buyer of a completed deal. The title also stays if moderators hid the listing, since that counts as a violation. A listing that is reserved or has an open report cannot be deleted (409).
-- **Deleting an account:** the member chooses a delay of 7, 14 or 30 days. The account is hidden at once and can be restored until then. After that the profile, the link to Telegram, photos, sessions, favourites and listings are erased. The other side's deals and reviews keep a nameless "Member". The text of their messages is erased; offered amounts stay. An owner first hands the community over; open reservations are closed first.
-- **Banned people** cannot evade a ban by deleting the account: a keyed hash of the Telegram id is kept for a year (Telegram ids are few enough to try them all against a plain hash). It is still personal data, so it has a retention period, a server setting.
+- **Deleting an account:** the member chooses a delay of 7, 14 or 30 days. The account is hidden at once and can be restored until then. After that the profile, the link to Telegram, photos, sessions, favourites and listings are erased. The other side's deals and reviews keep a nameless "Member". The text of their messages is erased; offered amounts stay. Until the day comes the account can only be restored, exported or signed out of (403 `account_closing` otherwise). An owner first hands the community over (409 `owns_community`), unless nobody else is active in it: then it is deleted too. Open reservations are closed first (409 `open_deals`). Reviews about the person go; those they wrote stay. The deletion reaches connected backups with the next copy, even when no rescue key is left.
+- **Banned people**, and those suspended in a community, cannot evade it by deleting the account: a keyed hash of the Telegram id is kept for a year (Telegram ids are few enough to try them all against a plain hash). It is still personal data, so it has a retention period, a server setting.
 - **Old chats** are erased a year after the listing was closed; the period is a server setting.
 - The administrator's name and contact are server settings, shown on `/privacy`.
+- **Backups:** everybody in the member list is told when a backup server is connected (those who are not active only once), and newcomers before they join. Whoever objects can delete the account.
 
 ## 3. Core scenarios
 
@@ -110,7 +111,8 @@ listing_photos   id, listing_id, position, blob_key, width, height, created_at,
 conversations    id, listing_id, buyer_id, created_at, last_message_at
                  unique(listing_id, buyer_id)
 messages         id, conversation_id, author_id, body, offer_amount numeric null,
-                 created_at, read_at, accepted_at (offers)
+                 created_at, read_at, accepted_at (offers), erased_at (the author's account is gone)
+erased_bans      hash (HMAC of the Telegram id), community_id null (the whole server), created_at
 waitlist         listing_id, user_id, created_at                pk(listing_id, user_id)
 
 deals            id, listing_id, buyer_id, agreed_price numeric null, currency char(3) null,
@@ -197,6 +199,8 @@ POST   /listings
 GET    /listings/{id}                  incl. price_history: earlier published prices, for everyone who sees the listing; never those only a draft had
 PATCH  /listings/{id}
 DELETE /listings/{id}
+PUT    /me/deletion                    {days: 7|14|30}
+DELETE /me/deletion                    restores the account
 GET    /me/export                      ZIP: data.json and photos, everything kept about the caller
 POST   /listings/{id}/photos           multipart
 DELETE /listings/{id}/photos/{pid}

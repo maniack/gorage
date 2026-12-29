@@ -101,6 +101,9 @@ func (b *Bot) process(ctx context.Context, updateID int64) error {
 		return nil
 	}
 	from := tgauth.User{ID: m.From.ID, FirstName: m.From.FirstName, LastName: m.From.LastName, Username: m.From.Username}
+	if banned, err := b.db.ErasedWhileBanned(ctx, from.ID, nil); err != nil || banned {
+		return err
+	}
 	return b.db.InTx(ctx, func(tx *store.DB) error {
 		user, err := tx.BotStartedProfile(ctx, store.TelegramProfile{TgID: from.ID, Username: optional(from.Username),
 			DisplayName: displayName(from), Language: LanguageFromTag(m.From.LanguageCode)})

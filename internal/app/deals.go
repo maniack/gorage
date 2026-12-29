@@ -92,6 +92,11 @@ func (s *Deals) Reserve(ctx context.Context, p Principal, listingID, buyerID int
 		if l.Status != store.ListingActive {
 			return ErrConflict
 		}
+		if open, err := tx.AccountsOpen(ctx, l.SellerID, buyerID); err != nil {
+			return err
+		} else if !open {
+			return ErrConflict
+		}
 		conv, err := tx.ConversationByBuyer(ctx, listingID, buyerID)
 		if errors.Is(err, store.ErrNotFound) {
 			return invalid("buyer_id", "reserve only for someone you have a conversation with")

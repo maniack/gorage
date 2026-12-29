@@ -67,7 +67,19 @@ func (h *handlers) readLimit(next http.Handler) http.Handler {
 	})
 }
 
+// requireUser also turns away those whose account waits to be erased: it is
+// hidden from others, so it must not act either.
 func (h *handlers) requireUser(next http.Handler) http.Handler {
+	return h.requireAccount(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if principal(r.Context()).User.DeleteAt != nil {
+			writeError(w, r, http.StatusForbidden, CodeAccountClosing, "the account is about to be deleted")
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
+}
+
+func (h *handlers) requireAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, err := h.auth.Authenticate(r.Context(), bearerToken(r))
 		if err != nil {
@@ -80,19 +92,20 @@ func (h *handlers) requireUser(next http.Handler) http.Handler {
 
 // userJSON is the caller's own view of their account (GET /me).
 type userJSON struct {
-	ID                int64     `json:"id"`
-	TgID              int64     `json:"tg_id"`
-	TgUsername        *string   `json:"tg_username"`
-	DisplayName       string    `json:"display_name"`
-	NameCustom        bool      `json:"name_custom"`
-	AvatarURL         *string   `json:"avatar_url"`
-	AvatarConsent     bool      `json:"avatar_consent"`
-	HasTelegramPhoto  bool      `json:"has_telegram_photo"`
-	PreferredCurrency *string   `json:"preferred_currency"`
-	Language          string    `json:"language"`
-	BotStarted        bool      `json:"bot_started"`
-	IsAdmin           bool      `json:"is_admin"`
-	CreatedAt         time.Time `json:"created_at"`
+	ID                int64      `json:"id"`
+	TgID              int64      `json:"tg_id"`
+	TgUsername        *string    `json:"tg_username"`
+	DisplayName       string     `json:"display_name"`
+	NameCustom        bool       `json:"name_custom"`
+	AvatarURL         *string    `json:"avatar_url"`
+	AvatarConsent     bool       `json:"avatar_consent"`
+	HasTelegramPhoto  bool       `json:"has_telegram_photo"`
+	PreferredCurrency *string    `json:"preferred_currency"`
+	Language          string     `json:"language"`
+	BotStarted        bool       `json:"bot_started"`
+	IsAdmin           bool       `json:"is_admin"`
+	CreatedAt         time.Time  `json:"created_at"`
+	DeleteAt          *time.Time `json:"delete_at,omitempty"` // the account waits to be erased
 }
 
 func (h *handlers) meJSON(p app.Principal) userJSON {
@@ -105,7 +118,7 @@ func (h *handlers) meJSON(p app.Principal) userJSON {
 		ID: u.ID, TgID: u.TgID, TgUsername: u.TgUsername, DisplayName: u.DisplayName, NameCustom: u.NameCustom,
 		AvatarURL: avatar, AvatarConsent: u.AvatarConsent, HasTelegramPhoto: app.HasTelegramPhoto(u),
 		PreferredCurrency: trimCurrency(u.PreferredCurrency), Language: u.Language, BotStarted: u.BotStarted,
-		IsAdmin: p.IsAdmin, CreatedAt: u.CreatedAt.UTC(),
+		IsAdmin: p.IsAdmin, CreatedAt: u.CreatedAt.UTC(), DeleteAt: u.DeleteAt,
 	}
 }
 

@@ -119,6 +119,7 @@ func (h *handlers) previewInvite(w http.ResponseWriter, r *http.Request) {
 		"inviter_name": pv.InviterName,
 		"expires_at":   pv.Invite.ExpiresAt.UTC(),
 		"membership":   m,
+		"backups":      append([]string{}, pv.Backups...), // people should know before they join
 	}, nil)
 }
 

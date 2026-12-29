@@ -68,9 +68,9 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 - [x] F6. Introductions and the "Known servers" page
 - [x] F7. Handing the owner's role over (owner's addition)
 - [x] G1. Data export; deleting a listing (owner's addition)
-- [ ] G2. Deleting an account, with a delay of 7, 14 or 30 days
-- [ ] G3. Retention: old chats, hashes of banned people; server settings
-- [ ] G4. Policy: administrator's contact, legal bases, rights
+- [x] G2. Deleting an account, with a delay of 7, 14 or 30 days
+- [x] G3. Retention: old chats, hashes of banned people; server settings
+- [x] G4. Policy: administrator's contact, legal bases, rights
 
 ---
 
@@ -331,7 +331,7 @@ The rules are in DESIGN §2, "Personal data rights".
 - **G3.** Settings with defaults of a year. Done when: a job erases what is due and the policy names the periods in force.
 - **G4.** Settings for the administrator's name and contact; the missing sections in both languages.
 
-Open, the owner decides: a backup server gets the member list (Telegram ids, who invited whom) without the members' consent.
+Decided: a backup server keeps getting the member list with Telegram ids. A hash would not hide them from its administrator, who needs the key to recognise people. Members are told, and can delete their accounts.
 
 ## Log
 
@@ -730,3 +730,13 @@ Open, the owner decides: a backup server gets the member list (Telegram ids, who
 - `GET /me/export` (`internal/store/personal.go`). `TestExportCoversEveryTable` fails when a new table refers to people and nobody decided whether it belongs in the export. Reports about the person are not included; the policy says so.
 - In Telegram's own browser the download may not start; the page says to use an ordinary one.
 - Decided by the owner: hashes of banned people are kept for a year, as a setting.
+
+### 2026-12-29 — steps G2–G4: deleting an account, retention, policy
+
+- Migration 27. `internal/store/account.go` erases a person in one transaction; an hourly job does it when due. The row stays nameless only if deals, reviews or messages of others refer to it. `refuse_moved()` lets erasure through in communities that moved away.
+- `TestErasedAccountLeavesNothing` looks through every table for the person's id, name and username.
+- `erased_bans` keeps the HMAC of a banned or suspended person's Telegram id. Its key is in the same database: it protects a leaked table, not from the administrator.
+- Retention: a daily job (`--chat-retention`, `--ban-retention`, 8760h each).
+- A backup without any rescue key used to stop copying completely, so deletions did not reach it. Now they do; new locked data still waits for a key.
+- Policy: contact and periods come from the server's settings; legal bases, rights, 18+, local laws. The author of a hidden listing now gets the moderator's reason.
+- Not covered: a suspended member gets no notification; a disconnected backup keeps its last copy until its administrator deletes it; photos and listings have no retention period.

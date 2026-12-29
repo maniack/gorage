@@ -134,6 +134,11 @@ func (a *Auth) SignInDev(ctx context.Context, tgID int64) (SignedIn, error) {
 }
 
 func (a *Auth) signIn(ctx context.Context, p store.TelegramProfile) (SignedIn, error) {
+	if banned, err := a.db.ErasedWhileBanned(ctx, p.TgID, nil); err != nil {
+		return SignedIn{}, err
+	} else if banned {
+		return SignedIn{}, ErrBanned
+	}
 	user, err := a.db.UpsertTelegramUser(ctx, p)
 	if err != nil {
 		return SignedIn{}, err

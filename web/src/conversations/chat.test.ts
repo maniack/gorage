@@ -243,6 +243,16 @@ describe('chat', () => {
     expect(wrapper.find(byTestId('offer-accept')).exists()).toBe(false)
   })
 
+  it('shows an erased message, and no composer when the other side is gone', async () => {
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, conv({ closed: true })],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: [msg(1, { mine: false, body: '', erased: true })], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('message-erased')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('chat-closed')).exists()).toBe(true)
+    expect(wrapper.find(byTestId('composer')).exists()).toBe(false)
+  })
+
   it('shows the unread count in the navigation', async () => {
     const { wrapper } = await mountAt('/', { 'GET /api/v1/conversations': () => [200, { conversations: [conv({ unread: 2 }), conv({ id: 4, unread: 1 })] }] })
     await vi.waitFor(() => expect(wrapper.find(byTestId('nav-unread')).text()).toBe('3'))

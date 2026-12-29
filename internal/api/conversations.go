@@ -19,11 +19,12 @@ type messageJSON struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	ReadAt      *time.Time `json:"read_at"`
 	AcceptedAt  *time.Time `json:"accepted_at"`        // an offer the other side agreed to
+	Erased      bool       `json:"erased,omitempty"`   // the text went with its author's account
 	Warnings    []string   `json:"warnings,omitempty"` // safety hints on the counterpart's messages
 }
 
 func toMessageJSON(m store.Message, viewer int64) messageJSON {
-	out := messageJSON{ID: m.ID, AuthorID: m.AuthorID, Mine: m.AuthorID == viewer, Body: m.Body, CreatedAt: m.CreatedAt.UTC()}
+	out := messageJSON{ID: m.ID, AuthorID: m.AuthorID, Mine: m.AuthorID == viewer, Body: m.Body, CreatedAt: m.CreatedAt.UTC(), Erased: m.ErasedAt != nil}
 	if m.OfferAmount.Valid {
 		s := m.OfferAmount.Decimal.String()
 		out.OfferAmount = &s
@@ -61,6 +62,7 @@ type conversationJSON struct {
 	LastMessageAt time.Time `json:"last_message_at"`
 	BuyerID       int64     `json:"buyer_id"`
 	DealID        *int64    `json:"deal_id,omitempty"`       // the current deal between the two (single conversation only)
+	Closed        bool      `json:"closed,omitempty"`        // the other side has no account any more (single conversation only)
 	AgreedAmount  *string   `json:"agreed_amount,omitempty"` // the accepted offer, unless a newer one follows (single conversation only)
 }
 
@@ -133,6 +135,10 @@ func (h *handlers) getConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := h.conversationJSON(c, p)
+	if out.Closed, err = h.conversations.Gone(r.Context(), c.Counterpart.ID); err != nil {
+		writeAppError(w, r, h.logger, err)
+		return
+	}
 	if out.AgreedAmount, err = h.conversations.AgreedAmount(r.Context(), c.ID); err != nil {
 		writeAppError(w, r, h.logger, err)
 		return

@@ -38,6 +38,7 @@ export const useAuthStore = defineStore('auth', () => {
   let loading: Promise<void> | null = null
 
   const signedIn = computed(() => me.value !== null)
+  const closing = computed(() => !!me.value?.delete_at)
   const needsOnboarding = computed(() => me.value !== null && me.value.preferred_currency === null)
 
   // The UI language follows the account once it is known.
@@ -142,12 +143,23 @@ export const useAuthStore = defineStore('auth', () => {
     me.value = await api.patch<Me>('/me', patch)
   }
 
+  async function requestDeletion(days: number) {
+    me.value = await api.put<Me>('/me/deletion', { days })
+  }
+
+  async function cancelDeletion() {
+    me.value = await api.delete<Me>('/me/deletion')
+  }
+
   return {
     api,
     me,
     banned,
     signedIn,
     needsOnboarding,
+    closing,
+    requestDeletion,
+    cancelDeletion,
     ensureLoaded,
     refreshMe,
     devUsers,

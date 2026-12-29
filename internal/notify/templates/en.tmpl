@@ -31,7 +31,7 @@
 {{define "report_new"}}New report in <b>{{.Community}}</b> about {{.Target}}: {{.Reason}}{{end}}
 {{define "report_new.button"}}Review the report{{end}}
 
-{{define "listing_hidden"}}Your listing «{{.Listing}}» was hidden by the moderators of <b>{{.Community}}</b>.{{end}}
+{{define "listing_hidden"}}Your listing «{{.Listing}}» was hidden by the moderators of <b>{{.Community}}</b>.{{with index . "Reason"}} Reason: {{.}}{{end}} If you disagree, write to the owner of the community or the administrator of this server.{{end}}
 {{define "listing_hidden.button"}}Open the listing{{end}}
 
 {{define "suspicious_activity"}}<b>{{.Member}}</b> ({{.Community}}) opened {{.Count}} different listings and profiles within an hour. Someone may be collecting members’ data.{{end}}
@@ -49,7 +49,7 @@
 {{define "lead_claim"}}“{{.Server}}” says it is now the main server of <b>{{.Community}}</b>, by your or a rescuer's decision. This server keeps working until you confirm. If it was not you, refuse.{{end}}
 {{define "lead_claim.button"}}Decide{{end}}
 
-{{define "backup_ask"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. If this server disappears, the community goes on there. May it keep your listings, deals and chats readable, so that you can go on at once? Without your answer they are kept locked.{{end}}
+{{define "backup_ask"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. If this server disappears, the community goes on there. May it keep your listings, deals and chats readable, so that you can go on at once? Without your answer they are kept locked. It always gets the member list: Telegram ids, roles and who invited whom. If you do not want that, delete your account in the settings; it will be removed there too.{{end}}
 {{define "backup_ask.button"}}Decide{{end}}
 
 {{define "ownership_offer"}}The owner of <b>{{.Community}}</b> offers you to become its owner. Nothing changes until you accept; the offer is open for 7 days.{{end}}
@@ -60,3 +60,9 @@
 
 {{define "ownership_declined"}}<b>{{.Member}}</b> declined to become the owner of <b>{{.Community}}</b>. You remain the owner.{{end}}
 {{define "ownership_declined.button"}}Open the community{{end}}
+
+{{define "account_closing"}}Your account will be deleted on <b>{{.Date}}</b>. Until then others do not see it, and you can still change your mind.{{end}}
+{{define "account_closing.button"}}Open the app{{end}}
+
+{{define "backup_notice"}}<b>{{.Community}}</b> has a backup server now: “{{.Server}}”. It gets the member list, and you are in it: your Telegram id, your role and who invited you. If you do not want that, delete your account in the settings; it will be removed there too.{{end}}
+{{define "backup_notice.button"}}What is stored{{end}}

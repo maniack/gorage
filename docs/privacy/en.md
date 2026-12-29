@@ -100,6 +100,7 @@ A community may have backup servers in case the main one fails. To recognise peo
 
 - It can read your profile, listings, deals and reviews only if you pressed “Allow”, and a chat only if both people did.
 - It keeps everything else encrypted. Only the key of the owner or a rescuer opens such a copy.
+- When a backup server is connected, all members are told, and new ones before they join.
 - Silence is not consent. You can withdraw it: new data will no longer be sent readable, but the server may have kept what it already received.
 
 ## What leaves the server
@@ -117,13 +118,18 @@ A community may have backup servers in case the main one fails. To recognise peo
 - Sent notifications: 7 days. Messages to the bot: 30 days.
 - Old versions of backup copies: 7 days.
 - A deleted listing photo is erased at once, and on backup servers after the next copy and the time above.
-- Profile, listings, earlier prices, chats, deals, reviews, reports and the journal: with no time limit, while the server runs.
+- Chats: a year after the listing was closed, unless the server sets another period.
+- The mark of a banned person after their account is deleted: a year, unless the server sets another period.
+- Profile, listings, earlier prices, deals, reviews, reports and the journal: while the account exists or the server runs.
+
+This server's periods are at the top of the page.
 
 ## What you can do
 
 - Change your name, show or hide your photo.
 - Choose which communities see a listing, archive it or delete it.
 - Download an archive of your data in the settings.
+- Delete your account in the settings.
 - Allow or forbid a backup server to read your data.
 - Sign out: the session on this device stops working at once.
 
@@ -131,7 +137,46 @@ Deleting a listing erases its description, photos, earlier prices and chats. If 
 
 The archive does not include other people's reports about you: ask the server's administrator about them.
 
-There is no button yet to delete your account. Ask the server's administrator, who is responsible for the data kept here.
+## Deleting your account
+
+You choose when: in 7, 14 or 30 days. Your listings are hidden at once, and nobody can reserve anything for you. Until that day you can sign in and take everything back.
+
+On that day your profile, the link to Telegram, photos, listings, favourites, answers about backup servers and the text of your messages are erased. This stays, without your name:
+
+- the record of a deal and the title of the item, for the other side;
+- reviews you wrote about others;
+- amounts you offered in chats;
+- a report of yours, until it is resolved.
+
+Open reservations must be closed first. The owner of a community with other members first hands it over; a community with nobody else is deleted together with the account.
+
+If you were banned on the server or suspended in a community, a mark stays by which the server will recognise you if you come back. It is a fingerprint of your Telegram id, not the id itself.
+
+Your data leaves backup servers with the next copy, and old versions 7 days later. If a backup server is disconnected or does not answer, the deletion will not reach it: write to its administrator. On a server the community has already moved to, delete your account separately.
+
+## Legal bases
+
+- **To make the service work** (contract, Art. 6(1)(b) GDPR): profile, listings, chats, deals, notifications.
+- **A legitimate interest** in safety and trust (Art. 6(1)(f)): the trust card, invitations, moderation and the journal, photo checks, marks of banned people, the member list on a backup server.
+- **Your consent** (Art. 6(1)(a)): showing your photo, and a backup server reading your data. You can withdraw it at any time.
+
+The program takes no decisions that seriously affect you: people suspend, ban and hide.
+
+## Your rights
+
+You can get your data, correct it, delete it, take it to another service, restrict its processing and object to it. The app does most of this; for the rest write to the server's administrator, whose contact is at the top of the page. They must answer within a month.
+
+If your listing was hidden or you were suspended and you disagree, write to the owner of the community or the server's administrator.
+
+You can also complain to the data protection authority of your country.
+
+Telegram processes data by its own rules and may keep it outside the EU.
+
+## Who this service is for
+
+People aged 18 or over.
+
+Laws differ from country to country. If yours forbids or restricts a service like this, please do not use it. If you decide to use it anyway, you do so at your own risk.
 
 ## What this does not protect from
 

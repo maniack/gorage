@@ -34,6 +34,7 @@ type User struct {
 	BotStarted        bool
 	CreatedAt         time.Time
 	BannedAt          *time.Time
+	DeleteAt          *time.Time // the person asked to erase the account; hidden until then
 }
 
 // TelegramProfile is what a sign-in learns about a user. Username and photo

@@ -134,6 +134,7 @@ type InvitePreview struct {
 	Community   store.Community
 	MemberCount int
 	InviterName string
+	Backups     []string          // names of the servers that get the member list, too
 	Membership  *store.Membership // the caller's, if signed in and a member
 }
 
@@ -149,6 +150,15 @@ func (s *Communities) PreviewInvite(ctx context.Context, p *Principal, code stri
 		return InvitePreview{}, err
 	}
 	out := InvitePreview{Invite: inv, Community: c, MemberCount: n, InviterName: inviter.DisplayName}
+	links, err := s.db.CommunityBackups(ctx, c.ID)
+	if err != nil {
+		return InvitePreview{}, err
+	}
+	for _, l := range links {
+		if l.Status == store.LinkConnected {
+			out.Backups = append(out.Backups, l.ServerName)
+		}
+	}
 	if p != nil {
 		if m, err := s.db.MembershipOf(ctx, c.ID, p.User.ID); err == nil {
 			out.Membership = &m
@@ -186,6 +196,11 @@ func (s *Communities) AcceptInvite(ctx context.Context, p Principal, code string
 			return nil
 		case !errors.Is(err, store.ErrNotFound):
 			return err
+		}
+		if suspended, err := tx.ErasedWhileBanned(ctx, p.User.TgID, &c.ID); err != nil {
+			return err
+		} else if suspended {
+			return ErrForbidden
 		}
 		if _, err := tx.ConsumeInvite(ctx, code, s.now()); errors.Is(err, store.ErrNotFound) {
 			return ErrInviteUnavailable // used up by a concurrent accept
@@ -274,6 +289,9 @@ func (s *Communities) usableInvite(ctx context.Context, code string) (store.Invi
 	inviter, err := s.db.UserByID(ctx, inv.CreatedBy)
 	if err != nil {
 		return store.Invite{}, store.Community{}, store.User{}, err
+	}
+	if inviter.DeleteAt != nil {
+		return store.Invite{}, store.Community{}, store.User{}, ErrInviteUnavailable
 	}
 	return inv, c, inviter, nil
 }

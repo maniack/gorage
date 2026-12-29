@@ -32,6 +32,7 @@ type Deps struct {
 	Avatars       *app.Avatars
 	FX            *app.FX
 	Backups       *app.Backups
+	Accounts      *app.Accounts
 	Guard         *app.Guard      // nil: no rate limits on reads
 	Hub           *events.Hub     // nil: no /events
 	DevSink       *notify.DevSink // non-nil only with --dev
@@ -47,6 +48,11 @@ type PublicConfig struct {
 	Federation  bool   `json:"federation"`
 	TelegramBot string `json:"telegram_bot_username,omitempty"` // Login Widget, start links
 	Dev         bool   `json:"dev"`
+	// For the privacy page: who runs the server, and its retention periods.
+	AdminName         string `json:"admin_name,omitempty"`
+	AdminContact      string `json:"admin_contact,omitempty"`
+	ChatRetentionDays int    `json:"chat_retention_days"`
+	BanRetentionDays  int    `json:"ban_retention_days"`
 }
 
 type handlers struct {
@@ -61,6 +67,7 @@ type handlers struct {
 	avatars       *app.Avatars
 	fx            *app.FX
 	backups       *app.Backups
+	accounts      *app.Accounts
 	guard         *app.Guard
 	hub           *events.Hub
 	devSink       *notify.DevSink
@@ -90,7 +97,7 @@ func NewRouter(deps Deps) http.Handler {
 		public := deps.Public
 		r.Get("/config", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, r, http.StatusOK, public) })
 		if deps.Auth != nil {
-			mountAPI(r, &handlers{logger: deps.Logger, auth: deps.Auth, communities: deps.Communities, listings: deps.Listings, photos: deps.Photos, conversations: deps.Conversations, deals: deps.Deals, moderation: deps.Moderation, avatars: deps.Avatars, fx: deps.FX, backups: deps.Backups, guard: deps.Guard,
+			mountAPI(r, &handlers{logger: deps.Logger, auth: deps.Auth, communities: deps.Communities, listings: deps.Listings, photos: deps.Photos, conversations: deps.Conversations, deals: deps.Deals, moderation: deps.Moderation, avatars: deps.Avatars, fx: deps.FX, backups: deps.Backups, accounts: deps.Accounts, guard: deps.Guard,
 				hub: deps.Hub, devSink: deps.DevSink})
 		}
 	})
@@ -116,16 +123,23 @@ func mountAPI(r chi.Router, h *handlers) {
 		h.mountRescue(r)
 	}
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser)
+		r.Use(h.requireAccount)
 		r.Delete("/auth/session", h.signOut)
 		r.Get("/me", h.getMe)
+		if h.photos != nil {
+			r.With(h.readLimit).Get("/me/export", h.exportMe)
+		}
+		if h.accounts != nil {
+			r.Put("/me/deletion", h.requestDeletion)
+			r.Delete("/me/deletion", h.cancelDeletion)
+		}
+	})
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
 		if h.hub != nil {
 			r.Get("/events", h.streamEvents)
 		}
 		r.Patch("/me", h.patchMe)
-		if h.photos != nil {
-			r.With(h.readLimit).Get("/me/export", h.exportMe)
-		}
 
 		r.Get("/fx/rates", h.fxRates)
 

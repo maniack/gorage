@@ -46,7 +46,7 @@ The codes carry the fingerprints of the servers' keys and a random secret, so ea
 | A chat, if **both** people pressed Allow | Yes |
 | Everything else | No: a **locked copy** |
 
-**Silence is not consent.** Members are told who runs the backup and what it would read, and are reminded for a week; they can allow later or withdraw. People who join later are asked while joining. Somebody who has not allowed appears in other people's deals and reviews as "Member", under an id the backup cannot connect with them; when they recover their data, they take their place again.
+**Silence is not consent.** Members are told who runs the backup and what it would read, and are reminded for a week; they can allow later or withdraw. People who join later are told before they join and asked then. Members who are pending or suspended are in the member list too, so they are told once. Somebody who has not allowed appears in other people's deals and reviews as "Member", under an id the backup cannot connect with them; when they recover their data, they take their place again.
 
 **The answer is recorded on the main server only**, which already holds the data. A backup cannot claim that somebody agreed.
 

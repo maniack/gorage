@@ -26,6 +26,7 @@ type Message struct {
 	CreatedAt      time.Time
 	ReadAt         *time.Time
 	AcceptedAt     *time.Time // offers only: the other side agreed
+	ErasedAt       *time.Time // the author's account is gone, and the text with it
 }
 
 // completedWithBuyer: the listing was sold to the buyer of conversation c.

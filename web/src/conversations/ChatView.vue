@@ -254,6 +254,7 @@ watch(() => props.id, load)
             :loading="accepting"
             @accept="accept(m)"
           />
+          <div v-if="m.erased" class="font-italic" data-testid="message-erased">{{ $t('chat.erased') }}</div>
           <div v-if="m.body" class="body">{{ m.body }}</div>
           <div v-if="m.warnings?.length" class="warning mt-2" role="alert" data-testid="message-warning">
             <v-icon :icon="mdiAlertOutline" size="16" class="mr-1" /><b>{{ $t('chat.warning.title') }}.</b>&nbsp;{{ warningText(m.warnings) }}
@@ -264,7 +265,8 @@ watch(() => props.id, load)
     </div>
 
     <v-divider />
-    <v-form class="pa-3" @submit.prevent="send">
+    <div v-if="conv.closed" class="pa-4 text-body-2 text-medium-emphasis text-center" data-testid="chat-closed">{{ $t('chat.closed') }}</div>
+    <v-form v-else class="pa-3" @submit.prevent="send">
       <v-expand-transition>
         <v-text-field
           v-if="offering"

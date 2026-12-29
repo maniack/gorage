@@ -27,7 +27,7 @@ const { mdAndUp, lgAndUp } = useDisplay()
 const FAB_HIDDEN = ['listing-new', 'listing-edit', 'conversation']
 
 // Sign-in and first-run screens get only the brand bar.
-const chrome = computed(() => auth.signedIn && !route.meta.bare)
+const chrome = computed(() => auth.signedIn && !auth.closing && !route.meta.bare)
 
 const query = ref('')
 watch(
@@ -49,7 +49,7 @@ const ui = useUiStore()
 const live = useLiveStore()
 const inbox = useInboxStore()
 watch(
-  () => (auth.signedIn ? auth.token : null),
+  () => (auth.signedIn && !auth.closing ? auth.token : null),
   (token) => {
     if (token) {
       live.start(token)

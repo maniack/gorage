@@ -48,19 +48,21 @@ type ConsentQuestion struct {
 	Community   string
 	Server      string
 	Asked       int
+	Active      bool // can answer; the others are only told, once
 }
 
 // UnansweredConsents are members never asked, or last asked before the given
-// time and fewer than times times.
+// time and fewer than times times. Those who are pending or suspended are in
+// the list a backup gets, too.
 func (db *DB) UnansweredConsents(ctx context.Context, before time.Time, times int) ([]ConsentQuestion, error) {
 	var out []ConsentQuestion
 	err := db.Gorm.WithContext(ctx).Raw(`
-		SELECT b.id AS link_id, b.community_id, m.user_id, co.title AS community, s.name AS server, coalesce(c.asked, 0) AS asked
+		SELECT b.id AS link_id, b.community_id, m.user_id, co.title AS community, s.name AS server, coalesce(c.asked, 0) AS asked, m.status = 'active' AS active
 		FROM backup_links b JOIN communities co ON co.id = b.community_id JOIN servers s ON s.key = b.server_key
 		     JOIN memberships m ON m.community_id = b.community_id JOIN users u ON u.id = m.user_id
 		     LEFT JOIN backup_consents c ON c.link_id = b.id AND c.user_id = m.user_id
-		WHERE b.side = 'main' AND b.status = 'connected' AND NOT community_moved(b.community_id) AND m.status = 'active' AND u.banned_at IS NULL
-		  AND (c.link_id IS NULL OR (c.allowed IS NULL AND c.asked < ? AND (c.asked_at IS NULL OR c.asked_at < ?)))
+		WHERE b.side = 'main' AND b.status = 'connected' AND NOT community_moved(b.community_id) AND u.banned_at IS NULL AND u.tg_id IS NOT NULL
+		  AND (c.link_id IS NULL OR (m.status = 'active' AND c.allowed IS NULL AND c.asked < ? AND (c.asked_at IS NULL OR c.asked_at < ?)))
 		ORDER BY b.id, m.user_id LIMIT 1000`, times, before).Scan(&out).Error
 	return out, translate(err, "list unanswered consents")
 }

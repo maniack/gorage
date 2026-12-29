@@ -70,7 +70,7 @@ func configCheck(t *testing.T, args ...string) snapshot {
 func TestDefaults(t *testing.T) {
 	clearEnv(t)
 	want := snapshot{LogFormat: "json", LogLevel: "info", Listen: ":8080", OpsListen: ":9090", ShutdownTimeout: "15s",
-		DBDSN: redacted, DBMaxConns: 8, Migrate: true, TelegramAuthTTL: "24h0m0s", TelegramMode: "off", AdminTgIDs: []int64{}, BlobURL: "file://./var/blobs",
+		DBDSN: redacted, DBMaxConns: 8, Migrate: true, TelegramAuthTTL: "24h0m0s", TelegramMode: "off", AdminTgIDs: []int64{}, ChatRetention: "8760h0m0s", BanRetention: "8760h0m0s", BlobURL: "file://./var/blobs",
 		ReadRate: 120, ReadBurst: 60, ScrapeThreshold: 150,
 		BackupInterval: "1h0m0s", BackupMaxSizeMB: 5120, InviteQuotaBase: 3, InviteQuotaCap: 10, InviteQuotaWindow: "720h0m0s", InviteQuotaFreeMembers: 50, InvitePenalty: "720h0m0s", DealAutoConfirm: "168h0m0s", FXProvider: "erapi", TraceSampleRatio: 0.1}
 	if diff := cmp.Diff(want, configCheck(t)); diff != "" {
@@ -136,6 +136,10 @@ func TestInvalidConfiguration(t *testing.T) {
 		{"short photo secret", map[string]string{"GORAGE_PHOTO_URL_SECRET": "secret-value"}, nil, "photo-url-secret"},
 		{"negative read rate", nil, []string{"--read-rate", "-1"}, "read-rate"},
 		{"zero read burst", nil, []string{"--read-burst", "0"}, "read-burst"},
+		{"short chat retention", nil, []string{"--chat-retention", "1h"}, "chat-retention"},
+		{"short ban retention", nil, []string{"--ban-retention", "0s"}, "ban-retention"},
+		{"contact without a scheme", nil, []string{"--admin-contact", "example.org"}, "admin-contact"},
+		{"script as a contact", nil, []string{"--admin-contact", "javascript:alert(1)"}, "admin-contact"},
 		{"short deal autoconfirm", nil, []string{"--deal-autoconfirm", "10m"}, "deal-autoconfirm"},
 		{"otlp endpoint without a scheme", nil, []string{"--otlp-endpoint", "collector:4318"}, "otlp-endpoint"},
 		{"trace ratio over 1", nil, []string{"--trace-sample-ratio", "2"}, "trace-sample-ratio"},

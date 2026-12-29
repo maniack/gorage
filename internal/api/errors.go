@@ -28,6 +28,11 @@ const (
 	CodeInviteUnavailable = "invite_unavailable"
 	// CodeServerUnreachable: the other gorage server does not answer.
 	CodeServerUnreachable = "server_unreachable"
+	// CodeAccountClosing: the account waits to be erased; only that can be cancelled.
+	CodeAccountClosing = "account_closing"
+	// CodeOwnsCommunity, CodeOpenDeals: why an account cannot be deleted yet.
+	CodeOwnsCommunity = "owns_community"
+	CodeOpenDeals     = "open_deals"
 	// CodeMoved: another server leads the community; here it is read-only.
 	CodeMoved = "community_moved"
 	// CodeQuotaExhausted: the member has no invites left in the quota window.
@@ -64,6 +69,10 @@ func writeAppError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, 
 		writeError(w, r, http.StatusForbidden, CodeBanned, "account is banned")
 	case errors.Is(err, app.ErrForbidden):
 		writeError(w, r, http.StatusForbidden, CodeForbidden, "not allowed")
+	case errors.Is(err, app.ErrOwnsCommunity):
+		writeError(w, r, http.StatusConflict, CodeOwnsCommunity, "hand your community over first")
+	case errors.Is(err, app.ErrOpenDeals):
+		writeError(w, r, http.StatusConflict, CodeOpenDeals, "complete or cancel your reservations first")
 	case errors.Is(err, app.ErrConflict):
 		writeError(w, r, http.StatusConflict, CodeConflict, "already exists")
 	case errors.Is(err, app.ErrServerUnreachable):

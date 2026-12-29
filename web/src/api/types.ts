@@ -14,6 +14,7 @@ export interface Me {
   bot_started: boolean
   is_admin: boolean
   created_at: string
+  delete_at?: string // the account waits to be erased
 }
 
 export interface Session {
@@ -33,6 +34,10 @@ export interface PublicConfig {
   telegram_bot_username?: string
   dev: boolean
   federation?: boolean // communities can have backup servers here
+  admin_name?: string
+  admin_contact?: string // an e-mail address or an https link
+  chat_retention_days?: number
+  ban_retention_days?: number
 }
 
 
@@ -132,6 +137,7 @@ export interface InvitePreview {
   inviter_name: string
   expires_at: string
   membership: MembershipInfo | null
+  backups?: string[] // servers that get the member list, too
 }
 
 export type PriceType = 'fixed' | 'negotiable' | 'free'
@@ -208,6 +214,7 @@ export interface ChatMessage {
   created_at: string
   read_at: string | null
   accepted_at?: string | null // an offer the other side agreed to
+  erased?: boolean // the text went with its author's account
   warnings?: SafetyWarning[] // only on the counterpart's messages
 }
 
@@ -231,6 +238,7 @@ export interface Conversation {
   last_message_at: string
   buyer_id: number
   deal_id?: number
+  closed?: boolean // the other side has no account any more
   agreed_amount?: string // the accepted offer, unless a newer one follows
 }
 

@@ -22,6 +22,9 @@ services:
       GORAGE_TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?set it in .env}
       GORAGE_TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:?run ./init.sh}
       GORAGE_ADMIN_TG_IDS: ${ADMIN_TG_IDS:?set it in .env}
+      # Shown on the privacy page: who answers for people's data.
+      GORAGE_ADMIN_NAME: ${ADMIN_NAME:-}
+      GORAGE_ADMIN_CONTACT: ${ADMIN_CONTACT:-}
       GOMEMLIMIT: 850MiB
     volumes:
       - photos:/data

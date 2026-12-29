@@ -38,8 +38,11 @@ const (
 
 	SuspiciousActivity = "suspicious_activity"
 
-	LeadClaim = "lead_claim" // to the owner: another server says it is the main one
-	BackupAsk = "backup_ask" // to a member: may the backup server read their data
+	LeadClaim      = "lead_claim"      // to the owner: another server says it is the main one
+	AccountClosing = "account_closing" // to the person who asked to delete the account
+
+	BackupNotice = "backup_notice" // to those who are in the member list but not active
+	BackupAsk    = "backup_ask"    // to a member: may the backup server read their data
 )
 
 // Spec describes a template: its sample data (used by tests to render every
@@ -79,6 +82,14 @@ var Specs = map[string]Spec{
 			return map[string]any{"From": "buyer", "Listing": "Oak chairs", "Amount": "3500 RUB", "ConversationID": 3}
 		},
 		Path: conversationPath,
+	},
+	AccountClosing: {
+		Sample: func() map[string]any { return map[string]any{"Date": "2026-12-31"} },
+		Path:   func(map[string]any) string { return "/" },
+	},
+	BackupNotice: {
+		Sample: func() map[string]any { return map[string]any{"Community": "Old Friends", "Server": "Bob's server"} },
+		Path:   func(map[string]any) string { return "/privacy" },
 	},
 	BackupAsk: {
 		Sample: func() map[string]any {
@@ -142,7 +153,7 @@ func init() {
 	}
 	Specs[ListingHidden] = Spec{
 		Sample: func() map[string]any {
-			return map[string]any{"Listing": "Oak chairs", "ListingID": 5, "Community": "Maple House"}
+			return map[string]any{"Listing": "Oak chairs", "ListingID": 5, "Community": "Maple House", "Reason": "Looks like a scam"}
 		},
 		Path: func(d map[string]any) string { return fmt.Sprintf("/listings/%v", d["ListingID"]) },
 	}
