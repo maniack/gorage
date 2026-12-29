@@ -46,10 +46,12 @@ type member struct {
 	Role        string `json:"role"`
 	Status      string `json:"status"`
 	InvitedBy   *int64 `json:"invited_by"`
+	InviteUID   string `json:"invite_uid"`
 }
 
 type invite struct {
 	Code  string `json:"code"`
+	UID   string `json:"uid"`
 	Uses  int    `json:"uses"`
 	State string `json:"state"`
 }
@@ -458,6 +460,164 @@ func TestCascadeSuspension(t *testing.T) {
 		}
 		if f.members(tgAnna)[f.uid[tgGleb]].Status != "active" {
 			t.Error("cascade reached outside the subtree")
+		}
+	})
+}
+
+func TestMembersCarryTheInviteTheyCameBy(t *testing.T) {
+	f := newFixture(t, "members")
+	first, second := f.invite(tgAnna, nil), f.invite(tgAnna, nil)
+	if first.UID == "" || first.UID == second.UID || strings.Contains(first.Code, strings.ToLower(first.UID)) {
+		t.Fatalf("uids %q and %q, code %q", first.UID, second.UID, first.Code)
+	}
+	f.join(tgBoris, first.Code)
+	f.join(tgClara, first.Code)
+	f.join(tgDmitry, second.Code)
+	f.join(tgBoris, second.Code) // already a member: stays under the first one
+	own := f.invite(tgBoris, nil)
+	f.join(tgEmma, own.Code)
+
+	for _, tc := range []struct {
+		name   string
+		viewer int64
+		want   map[int64]string
+	}{
+		{"the owner sees every invite", tgAnna, map[int64]string{tgAnna: "", tgBoris: first.UID, tgClara: first.UID, tgDmitry: second.UID, tgEmma: own.UID}},
+		{"an inviter sees theirs and their invitees'", tgBoris, map[int64]string{tgAnna: "", tgBoris: first.UID, tgEmma: own.UID}},
+		{"an invitee does not see how their inviter got in", tgEmma, map[int64]string{tgBoris: "", tgEmma: own.UID}},
+	} {
+		got, want := map[int64]string{}, map[int64]string{}
+		for id, m := range f.members(tc.viewer) {
+			got[id] = m.InviteUID
+		}
+		for tg, uid := range tc.want {
+			want[f.uid[tg]] = uid
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", tc.name, diff)
+		}
+	}
+
+	// The code admits people; the number must not.
+	raw := string(f.do("GET", f.path("/members"), f.tok[tgAnna], nil).body)
+	for _, code := range []string{first.Code, second.Code, own.Code} {
+		if strings.Contains(raw, code) {
+			t.Errorf("the member list leaks an invite code: %s", raw)
+		}
+	}
+	f.expect(f.do("POST", "/invites/"+first.UID+"/accept", f.tok[tgGleb], nil), 404)
+	f.expect(f.do("POST", "/invites/"+strings.ToLower(first.UID)+"/accept", f.tok[tgGleb], nil), 404)
+
+	var list struct{ Invites []invite }
+	f.expect(f.do("GET", f.path("/invites"), f.tok[tgBoris], nil), 200).decode(t, &list)
+	if len(list.Invites) != 1 || list.Invites[0].UID != own.UID {
+		t.Errorf("Boris's invites %+v, want uid %s", list.Invites, own.UID)
+	}
+}
+
+func TestSuspendEveryoneByInvite(t *testing.T) {
+	// Anna's link: Boris, Clara, Dmitry. Clara → Emma → Hanna. Another link: Gleb, Ivan.
+	setup := func(t *testing.T) (*fixture, invite, invite) {
+		f := newFixture(t, "members")
+		bad, good := f.invite(tgAnna, nil), f.invite(tgAnna, nil)
+		for _, tg := range []int64{tgBoris, tgClara, tgDmitry} {
+			f.join(tg, bad.Code)
+		}
+		f.invitedBy(tgClara, tgEmma)
+		f.invitedBy(tgEmma, tgHanna)
+		f.join(tgGleb, good.Code)
+		f.join(tgIvan, good.Code)
+		f.expect(f.setMember(tgAnna, tgGleb, `{"role":"moderator"}`, false), 200)
+		return f, bad, good
+	}
+	suspend := func(f *fixture, by int64, uid, body string) response {
+		return f.do("POST", f.path("/invites/%s/suspend", uid), f.tok[by], body)
+	}
+	check := func(f *fixture, r response, want ...int64) {
+		f.t.Helper()
+		var out struct{ Suspended []int64 }
+		f.expect(r, 200).decode(f.t, &out)
+		got := map[int64]bool{}
+		for _, id := range out.Suspended {
+			got[id] = true
+		}
+		listed := map[int64]bool{}
+		for _, tg := range want {
+			listed[f.uid[tg]] = true
+		}
+		if diff := cmp.Diff(listed, got); diff != "" {
+			f.t.Errorf("suspended (-want +got):\n%s", diff)
+		}
+		for id, m := range f.members(tgAnna) {
+			if (m.Status == "suspended") != listed[id] {
+				f.t.Errorf("user %d is %s", id, m.Status)
+			}
+		}
+	}
+	journal := func(f *fixture) (out struct {
+		Entries []struct {
+			Action, Reason string
+			Target         struct{ Invitees int }
+		}
+		Verified bool
+	}) {
+		f.t.Helper()
+		f.expect(f.do("GET", f.path("/journal"), f.tok[tgAnna], nil), 200).decode(f.t, &out)
+		return out
+	}
+
+	t.Run("who may, and what is refused", func(t *testing.T) {
+		f, bad, _ := setup(t)
+		f.expect(suspend(f, tgBoris, bad.UID, `{}`), 403)
+		f.expect(suspend(f, tgFyodor, bad.UID, `{}`), 403) // an instance admin is not a moderator here
+		f.expect(f.do("POST", f.path("/invites/%s/suspend", bad.UID), "", `{}`), 401)
+		f.expect(suspend(f, tgAnna, "0000000000", `{}`), 404)
+		f.expect(suspend(f, tgAnna, bad.Code, `{}`), 404) // the number, not the code
+		f.expect(suspend(f, tgAnna, bad.UID, fmt.Sprintf(`{"reason":%q}`, strings.Repeat("x", 1001))), 422)
+
+		var other community
+		f.expect(f.do("POST", "/communities", f.tok[tgAnna], map[string]string{"slug": "other", "title": "Other", "invite_policy": "members"}), 201).decode(t, &other)
+		f.expect(f.do("POST", fmt.Sprintf("/communities/%d/invites/%s/suspend", other.ID, bad.UID), f.tok[tgAnna], `{}`), 404)
+		f.expect(f.do("POST", fmt.Sprintf("/communities/%d/invites/%s/suspend", other.ID, bad.UID), f.tok[tgBoris], `{}`), 404)
+		f.expect(f.do("GET", "/invites/"+bad.Code, "", nil), 200) // no refusal has revoked it
+		for id, m := range f.members(tgAnna) {
+			if m.Status != "active" {
+				t.Errorf("user %d is %s", id, m.Status)
+			}
+		}
+	})
+
+	t.Run("takes the whole group with its chains and closes the link", func(t *testing.T) {
+		f, bad, good := setup(t)
+		check(f, suspend(f, tgGleb, bad.UID, `{"reason":" spam "}`), tgBoris, tgClara, tgDmitry, tgEmma, tgHanna)
+		f.expect(f.do("GET", "/invites/"+bad.Code, "", nil), 410)
+		f.expect(f.do("GET", "/invites/"+good.Code, "", nil), 200)
+
+		j := journal(f)
+		invitees := 0
+		for _, e := range j.Entries {
+			if e.Action != "member_suspended" || e.Reason != "spam" {
+				t.Errorf("entry %+v", e)
+			}
+			invitees += e.Target.Invitees
+		}
+		if len(j.Entries) != 3 || invitees != 2 || !j.Verified {
+			t.Errorf("journal %+v, want 3 entries with 2 invitees", j)
+		}
+		// Again: nobody is left, and the journal does not grow.
+		var again struct{ Suspended []int64 }
+		f.expect(suspend(f, tgAnna, bad.UID, `{}`), 200).decode(t, &again)
+		if len(again.Suspended) != 0 || len(journal(f).Entries) != 3 {
+			t.Errorf("second time: %+v", again)
+		}
+	})
+
+	t.Run("a moderator skips another moderator but not their invitees", func(t *testing.T) {
+		f, bad, _ := setup(t)
+		f.expect(f.setMember(tgAnna, tgClara, `{"role":"moderator"}`, false), 200)
+		check(f, suspend(f, tgGleb, bad.UID, `{}`), tgBoris, tgDmitry, tgEmma, tgHanna)
+		if n := len(journal(f).Entries); n != 3 { // Boris, Dmitry, Emma with Hanna
+			t.Errorf("%d journal entries, want 3", n)
 		}
 	})
 }

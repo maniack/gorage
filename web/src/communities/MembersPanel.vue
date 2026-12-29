@@ -7,7 +7,7 @@ import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 import { communitiesApi } from './api'
 import MemberNode from './MemberNode.vue'
-import { buildTree, descendants, isModerator } from './tree'
+import { buildTree, descendants, isModerator, reachOfInvite } from './tree'
 import LoadError from '../components/LoadError.vue'
 
 const props = defineProps<{ community: Community }>()
@@ -40,6 +40,7 @@ const tree = computed(() => buildTree(members.value?.filter((m) => m.status !== 
 const confirm = ref<{ member: Member; status: 'suspended' | 'active'; cascade: boolean; count: number; reason: string } | null>(null)
 const busy = ref(false)
 const heir = ref<Member | null>(null)
+const group = ref<{ uid: string; count: number; reason: string } | null>(null)
 
 async function apply(member: Member, body: { role?: Role; status?: MemberStatus; reason?: string }, cascade = false) {
   busy.value = true
@@ -53,6 +54,25 @@ async function apply(member: Member, body: { role?: Role; status?: MemberStatus;
   } finally {
     busy.value = false
     confirm.value = null
+  }
+}
+
+function askSuspendInvite(uid: string) {
+  group.value = { uid, count: reachOfInvite(members.value ?? [], uid, props.community.membership, auth.me?.id ?? 0), reason: '' }
+}
+
+async function suspendInvite(uid: string, reason: string) {
+  busy.value = true
+  try {
+    const r = await api.suspendInvited(props.community.id, uid, reason.trim())
+    ui.notify(t('members.suspendedInvite', { n: r.suspended.length }))
+    await load()
+    emit('changed')
+  } catch {
+    ui.notify(t('errors.generic'), 'error')
+  } finally {
+    busy.value = false
+    group.value = null
   }
 }
 
@@ -111,7 +131,7 @@ function onAction(member: Member, action: string) {
     <v-card :title="$t('members.treeTitle')" :subtitle="moderator ? $t('members.treeHint') : undefined">
       <v-card-text v-if="!moderator" class="pt-0 text-body-2 text-medium-emphasis" data-testid="members-near-hint">{{ $t('members.nearHint') }}</v-card-text>
       <v-list density="comfortable" data-testid="member-tree">
-        <MemberNode v-for="n in tree" :key="n.member.user_id" :node="n" :depth="0" :community="community" :busy="busy" @action="onAction" />
+        <MemberNode v-for="n in tree" :key="n.member.user_id" :node="n" :depth="0" :community="community" :busy="busy" @action="onAction" @suspend-invite="askSuspendInvite" />
       </v-list>
     </v-card>
   </template>
@@ -123,6 +143,21 @@ function onAction(member: Member, action: string) {
         <v-spacer />
         <v-btn @click="heir = null">{{ $t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :loading="busy" data-testid="confirm-ownership" @click="offerOwnership(heir)">{{ $t('ownership.offer') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog :model-value="group !== null" max-width="480" @update:model-value="group = null">
+    <v-card v-if="group">
+      <v-card-title class="text-wrap">{{ $t('members.suspendInviteTitle', { uid: group.uid }) }}</v-card-title>
+      <v-card-text>
+        <p class="mb-3" data-testid="suspend-invite-text">{{ $t('members.suspendInviteText', { n: group.count }) }}</p>
+        <v-textarea v-model="group.reason" :label="$t('journal.reasonLabel')" :hint="$t('journal.reasonHint')" persistent-hint rows="2" auto-grow maxlength="1000" variant="outlined" data-testid="invite-reason" />
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn @click="group = null">{{ $t('common.cancel') }}</v-btn>
+        <v-btn color="error" variant="flat" :loading="busy" data-testid="confirm-suspend-invite" @click="suspendInvite(group.uid, group.reason)">{{ $t('members.suspend') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

@@ -134,7 +134,8 @@
   },
   "members": {
     "treeTitle": "Members",
-    "treeHint": "Grouped by who invited whom.",
+    "treeHint": "Grouped by who invited whom and by which invite.",
+    "invite": "Invite",
     "pendingTitle": "Waiting for approval",
     "waiting": "Wants to join",
     "approve": "Approve",
@@ -147,11 +148,16 @@
     "suspendTreeText": "They and everyone they brought in ({n} people) lose access to the community. The owner is never affected.",
     "suspend": "Suspend",
     "suspendedCascade": "{name} and {n} more suspended",
+    "suspendInviteTitle": "Suspend everyone who came by invite #{uid}?",
+    "suspendInviteText": "Everyone who joined by this invite and everyone they brought in lose access to the community: {n} in all. The link stops working. The owner is never affected.",
+    "suspendedInvite": "Suspended: {n}",
+    "inviteActions": "Actions for invite #{uid}",
     "action": {
       "promote": "Make moderator",
       "demote": "Remove moderator rights",
       "suspend": "Suspend",
       "suspend-tree": "Suspend with everyone they invited",
+      "suspend-invite": "Suspend everyone who came by it",
       "reinstate": "Reinstate",
       "offer-ownership": "Offer ownership"
     },

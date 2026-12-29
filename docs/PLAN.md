@@ -687,3 +687,10 @@ DESIGN §2, FEDERATION §2 and §5.
 - **Logs and metrics:** `job done` is at DEBUG. The SPA is labelled `web:page` and `web:file`; `unmatched` is left for a missing asset or a wrong method. The server cannot tell a page that does not exist from one that does, so probes for `/wp-admin` count as `web:page`.
 - **Sign-in events** (`web/src/rum.ts`): if the operator adds Grafana Faro, the page reports `signin_shown`, `signin_widget_loaded` / `_failed` / `_opened`, `signin_open_miniapp`, `signin_ok`, `signin_failed` with fixed words and error codes only. Without Faro nothing is sent. "Loaded" means that Telegram's frame answered, even with an error text inside; what happens in Telegram's own window stays unseen.
 - Checked in headless Chrome: the events with the real Faro scripts under our CSP; a message sent while the server was restarting appeared in the open chat by itself.
+
+### 2026-12-29 — members by invite: grouped, suspended together (owner's request)
+
+- Migration 22: `invites.uid`, a random public number, and `memberships.invite_uid`. The tree shows "Invite #…" between the inviter and the people who came by it; the Invites tab shows the same number. The code is never in the member list.
+- Members who joined earlier get their invite where only one invite of their inviter was usable at that moment; the others stay directly under the inviter, as do members of restored communities (invites are not copied).
+- An ordinary member does not see by which invite their inviter came.
+- `POST /communities/{id}/invites/{uid}/suspend`: a moderator suspends everyone who came by an invite with everyone they brought in, and the invite is revoked (`internal/app/invite_group.go`). Reinstating is still one person at a time.

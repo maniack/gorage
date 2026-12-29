@@ -27,6 +27,7 @@ type Membership struct {
 	Role        string
 	Status      string
 	InvitedBy   *int64
+	InviteUID   *string // the invite they joined through; nil if unknown
 	JoinedAt    time.Time
 	SuspendedAt *time.Time
 }
@@ -189,6 +190,20 @@ func (db *DB) SetMembership(ctx context.Context, communityID, userID int64, role
 		return ErrNotFound
 	}
 	return nil
+}
+
+// MembersByInvite returns those who joined through the invite.
+func (db *DB) MembersByInvite(ctx context.Context, communityID int64, uid string) ([]Membership, error) {
+	var out []Membership
+	err := db.Gorm.WithContext(ctx).Where("community_id = ? AND invite_uid = ?", communityID, uid).Order("joined_at, user_id").Find(&out).Error
+	return out, translate(err, "list members by invite")
+}
+
+// InviteesOf returns those the member brought in directly.
+func (db *DB) InviteesOf(ctx context.Context, communityID, userID int64) ([]Membership, error) {
+	var out []Membership
+	err := db.Gorm.WithContext(ctx).Where("community_id = ? AND invited_by = ? AND user_id <> ?", communityID, userID, userID).Order("joined_at, user_id").Find(&out).Error
+	return out, translate(err, "list invitees")
 }
 
 // Descendants returns everyone brought into the community, directly or

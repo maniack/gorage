@@ -434,7 +434,7 @@ func TestExportOfUnknownCommunity(t *testing.T) {
 var notExported = map[string]string{
 	"users":               "id tg_photo_url bot_started banned_at avatar_consent avatar_key", // the last two travel as the avatar
 	"communities":         "id term lead lead_by_owner moved_to moved_at",
-	"memberships":         "community_id",
+	"memberships":         "community_id invite_uid", // invites are not copied
 	"listings":            "id search visibility",
 	"listing_communities": "listing_id community_id",
 	"listing_photos":      "id blob_key",

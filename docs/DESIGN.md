@@ -32,7 +32,9 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 **Invites**
 - An invite link with expiry and max uses: `https://t.me/<bot>?startapp=inv_<code>` (opens the Mini App) or `https://<host>/join/<code>` (web).
 - A membership stores `invited_by`; together they form an **invitation tree** per community.
+- It also stores which invite the person came by, and the tree groups people under it. The tree shows the invite's `uid`, a random number that admits nobody; the code never leaves the invite list. Unknown for restored communities and for some who joined before this was recorded. An ordinary member does not see by which invite their inviter came.
 - A moderator can suspend a member **together with the subtree** they brought in — the main defence against "I'll invite anyone".
+- A moderator can also suspend **everyone who came by one invite**, together with the people they brought in; the invite is revoked. The rules are the same as for the subtree. The journal gets an entry for each person at the top of a suspended chain.
 - Community `invite_policy`: `members` (any member can invite) | `moderators` (only moderators) | `approval` (any member can invite, the invitee waits for a moderator).
 
 **Vouching and invite quota (owner's decision: a fair closed club).** An invite is a guarantee given by the inviter:
@@ -77,11 +79,12 @@ users            id, tg_id (unique), tg_username, display_name, name_custom bool
 sessions         id, user_id, token_hash (unique), created_at, expires_at, last_seen_at
 communities      id, slug (unique), title, description, invite_policy, invite_quota bool, created_by, created_at
 memberships      community_id, user_id, role (member|moderator|owner),
-                 status (pending|active|suspended), invited_by → users null, joined_at, suspended_at null
+                 status (pending|active|suspended), invited_by → users null,
+                 invite_uid → invites(uid) null, joined_at, suspended_at null
                  pk(community_id, user_id)
 ownership_transfers  id, community_id, from_user_id, to_user_id, offered_at, expires_at,
                  accepted_at null (unanswered: one per community)
-invites          code (pk), community_id, created_by, expires_at, max_uses, uses, revoked_at
+invites          code (pk, secret), uid (unique, public), community_id, created_by, expires_at, max_uses, uses, revoked_at
 
 listings         id, seller_id, title, description, category,
                  condition (new|like_new|good|fair|for_parts),
@@ -165,7 +168,7 @@ GET    /communities                    my communities
 POST   /communities                    instance admin
 GET    /communities/{id}
 PATCH  /communities/{id}               owner
-GET    /communities/{id}/members       incl. invited_by (tree is built client-side)
+GET    /communities/{id}/members       incl. invited_by, invite_uid (tree is built client-side)
 PATCH  /communities/{id}/members/{uid} role / status (+ reason for the journal); ?cascade=true suspends the subtree
 GET    /communities/{id}/journal       active members: moderation journal + whether its hash chain verifies
 POST   /communities/{id}/ownership-offer          owner: {user_id}; 409 while another offer waits
@@ -173,6 +176,7 @@ DELETE /communities/{id}/ownership-offer          the owner withdraws, or the ot
 POST   /communities/{id}/ownership-offer/accept
 POST   /communities/{id}/invites
 GET    /communities/{id}/invites
+POST   /communities/{id}/invites/{uid}/suspend  {reason?}: everyone who came by it, with their subtrees; revokes it
 DELETE /invites/{code}
 GET    /invites/{code}                 preview (community title), no membership needed
 POST   /invites/{code}/accept

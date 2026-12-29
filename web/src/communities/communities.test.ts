@@ -50,10 +50,10 @@ const community = (extra: Partial<Community> = {}): Community => ({
 
 // Boris (user id 2) owns the community in these tests.
 const members: Member[] = [
-  { user_id: 2, display_name: 'Boris', avatar_url: null, role: 'owner', status: 'active', invited_by: null, joined_at: '2026-01-01T00:00:00Z' },
-  { user_id: 3, display_name: 'Clara', avatar_url: null, role: 'moderator', status: 'active', invited_by: 2, joined_at: '2026-01-02T00:00:00Z' },
-  { user_id: 4, display_name: 'Dmitry', avatar_url: null, role: 'member', status: 'active', invited_by: 3, joined_at: '2026-01-03T00:00:00Z' },
-  { user_id: 6, display_name: 'Fyodor', avatar_url: null, role: 'member', status: 'pending', invited_by: 3, joined_at: '2026-01-04T00:00:00Z' },
+  { user_id: 2, display_name: 'Boris', avatar_url: null, role: 'owner', status: 'active', invited_by: null, invite_uid: null, joined_at: '2026-01-01T00:00:00Z' },
+  { user_id: 3, display_name: 'Clara', avatar_url: null, role: 'moderator', status: 'active', invited_by: 2, invite_uid: 'A1B2C3D4E5', joined_at: '2026-01-02T00:00:00Z' },
+  { user_id: 4, display_name: 'Dmitry', avatar_url: null, role: 'member', status: 'active', invited_by: 3, invite_uid: null, joined_at: '2026-01-03T00:00:00Z' },
+  { user_id: 6, display_name: 'Fyodor', avatar_url: null, role: 'member', status: 'pending', invited_by: 3, invite_uid: null, joined_at: '2026-01-04T00:00:00Z' },
 ]
 
 describe('communities', () => {
@@ -77,6 +77,41 @@ describe('communities', () => {
     expect(admin.wrapper.find(byTestId('new-community')).exists()).toBe(true)
   })
 
+  it('suspends everyone who came by an invite, after a confirmation', async () => {
+    const { wrapper, fake } = await mountAt('/communities/7', {
+      routes: {
+        'GET /api/v1/communities/7': () => [200, community()],
+        'GET /api/v1/communities/7/members': () => [200, { members }],
+        'POST /api/v1/communities/7/invites/A1B2C3D4E5/suspend': () => [200, { suspended: [3, 4, 6] }],
+      },
+    })
+    const click = async (id: string) => {
+      ;(document.querySelector(byTestId(id)) as HTMLElement).click()
+      await flushPromises()
+    }
+    await wrapper.find(byTestId('invite-actions')).trigger('click')
+    await flushPromises()
+    await click('action-suspend-invite')
+    expect(document.querySelector(byTestId('suspend-invite-text'))!.textContent).toContain('3 in all')
+    expect(fake.calls.some((c) => c.method === 'POST' && c.path.endsWith('/suspend'))).toBe(false)
+    const reason = document.querySelector(`${byTestId('invite-reason')} textarea`) as HTMLTextAreaElement
+    reason.value = ' spam '
+    reason.dispatchEvent(new Event('input'))
+    await click('confirm-suspend-invite')
+    expect(fake.calls.find((c) => c.path.endsWith('/suspend'))).toMatchObject({ method: 'POST', body: { reason: 'spam' } })
+  })
+
+  it('offers an ordinary member no action on an invite', async () => {
+    const { wrapper } = await mountAt('/communities/7', {
+      routes: {
+        'GET /api/v1/communities/7': () => [200, community({ membership: { role: 'member', status: 'active', joined_at: '' } })],
+        'GET /api/v1/communities/7/members': () => [200, { members }],
+      },
+    })
+    expect(wrapper.find(byTestId('invite-group')).exists()).toBe(true)
+    expect(wrapper.find(byTestId('invite-actions')).exists()).toBe(false)
+  })
+
   it('shows the owner the invitation tree, pending members and settings', async () => {
     const { wrapper, fake } = await mountAt('/communities/7', {
       routes: {
@@ -93,6 +128,10 @@ describe('communities', () => {
     const indent = (i: number) => parseInt((rows[i]!.element as HTMLElement).style.paddingInlineStart)
     expect(indent(1)).toBeGreaterThan(indent(0))
     expect(indent(2)).toBeGreaterThan(indent(1))
+    // Clara came by a known invite, Dmitry by an unknown one.
+    const groups = wrapper.findAll(byTestId('invite-group'))
+    expect(groups.map((g) => g.text())).toEqual(['Invite #A1B2C3D4E5'])
+    expect(groups[0]!.element.nextElementSibling).toBe(rows[1]!.element)
     // The owner can act on the moderator and the member, never on themselves.
     expect(rows[0]!.find(byTestId('member-actions')).exists()).toBe(false)
     expect(rows[1]!.find(byTestId('member-actions')).exists()).toBe(true)

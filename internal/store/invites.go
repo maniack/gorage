@@ -7,7 +7,8 @@ import (
 
 // Invite mirrors the invites table.
 type Invite struct {
-	Code        string `gorm:"primaryKey"`
+	Code        string `gorm:"primaryKey"`  // secret: whoever has it can join
+	UID         string `gorm:"default:(-)"` // set by the database; safe to show
 	CommunityID int64
 	CreatedBy   int64
 	CreatedAt   time.Time
@@ -31,6 +32,13 @@ func (db *DB) InviteByCode(ctx context.Context, code string) (Invite, error) {
 	var inv Invite
 	err := db.Gorm.WithContext(ctx).Where("code = ?", code).Take(&inv).Error
 	return inv, translate(err, "get invite")
+}
+
+// InviteByUID finds an invite by its public number.
+func (db *DB) InviteByUID(ctx context.Context, communityID int64, uid string) (Invite, error) {
+	var inv Invite
+	err := db.Gorm.WithContext(ctx).Where("community_id = ? AND uid = ?", communityID, uid).Take(&inv).Error
+	return inv, translate(err, "get invite by uid")
 }
 
 // Invites lists a community's invites, newest first; createdBy limits them

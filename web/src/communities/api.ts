@@ -21,6 +21,8 @@ export function communitiesApi(api: ApiClient) {
     invites: (id: number) => api.get<{ invites: Invite[] }>(`/communities/${id}/invites`).then((r) => r.invites),
     createInvite: (id: number, body: { expires_in_hours: number; max_uses: number }) =>
       api.post<Invite>(`/communities/${id}/invites`, body),
+    suspendInvited: (id: number, uid: string, reason: string) =>
+      api.post<{ suspended: number[] }>(`/communities/${id}/invites/${encodeURIComponent(uid)}/suspend`, { reason }),
     revokeInvite: (code: string) => api.delete<void>(`/invites/${encodeURIComponent(code)}`),
     preview: (code: string) => api.get<InvitePreview>(`/invites/${encodeURIComponent(code)}`),
     accept: (code: string) =>

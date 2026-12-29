@@ -62,6 +62,7 @@ type memberJSON struct {
 	Role        string    `json:"role"`
 	Status      string    `json:"status"`
 	InvitedBy   *int64    `json:"invited_by"`
+	InviteUID   *string   `json:"invite_uid"` // never the code
 	JoinedAt    time.Time `json:"joined_at"`
 }
 
@@ -166,7 +167,7 @@ func (h *handlers) listMembers(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, memberJSON{
 			UserID: m.UserID, DisplayName: m.DisplayName, AvatarURL: avatar,
-			Role: m.Role, Status: m.Status, InvitedBy: m.InvitedBy, JoinedAt: m.JoinedAt.UTC(),
+			Role: m.Role, Status: m.Status, InvitedBy: m.InvitedBy, InviteUID: m.InviteUID, JoinedAt: m.JoinedAt.UTC(),
 		})
 	}
 	h.respond(w, r, http.StatusOK, map[string]any{"members": out}, err)

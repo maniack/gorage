@@ -12,6 +12,7 @@ import (
 
 type inviteJSON struct {
 	Code        string     `json:"code"`
+	UID         string     `json:"uid"`
 	CommunityID int64      `json:"community_id"`
 	CreatedBy   int64      `json:"created_by"`
 	CreatorName string     `json:"creator_name"`
@@ -30,7 +31,7 @@ func toInviteJSON(inv store.InviteRow, now time.Time) inviteJSON {
 		revoked = &t
 	}
 	return inviteJSON{
-		Code: inv.Code, CommunityID: inv.CommunityID, CreatedBy: inv.CreatedBy, CreatorName: inv.CreatorName,
+		Code: inv.Code, UID: inv.UID, CommunityID: inv.CommunityID, CreatedBy: inv.CreatedBy, CreatorName: inv.CreatorName,
 		CreatedAt: inv.CreatedAt.UTC(), ExpiresAt: inv.ExpiresAt.UTC(), MaxUses: inv.MaxUses, Uses: inv.Uses,
 		RevokedAt: revoked, State: app.InviteState(inv.Invite, now),
 	}
@@ -68,6 +69,25 @@ func (h *handlers) listInvites(w http.ResponseWriter, r *http.Request) {
 		out = append(out, toInviteJSON(inv, now))
 	}
 	h.respond(w, r, http.StatusOK, map[string]any{"invites": out}, err)
+}
+
+// POST /communities/{id}/invites/{uid}/suspend: {"reason"?: "..."}
+func (h *handlers) suspendInvited(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	var body struct {
+		Reason string `json:"reason"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	ids, err := h.communities.SuspendInvited(r.Context(), principal(r.Context()), id, chi.URLParam(r, "uid"), body.Reason)
+	if ids == nil {
+		ids = []int64{}
+	}
+	h.respond(w, r, http.StatusOK, map[string]any{"suspended": ids}, err)
 }
 
 // DELETE /invites/{code}

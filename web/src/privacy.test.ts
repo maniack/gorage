@@ -165,6 +165,7 @@ describe('identity privacy', () => {
       role: 'member',
       status: 'active',
       invited_by: by,
+      invite_uid: null,
       joined_at: `2026-01-0${id}T00:00:00Z`,
     })
     const { wrapper } = await mountAt('/communities/7', {

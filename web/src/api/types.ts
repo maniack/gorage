@@ -106,6 +106,7 @@ export interface Member {
   role: Role
   status: MemberStatus
   invited_by: number | null
+  invite_uid: string | null // the invite they came by; null: unknown
   joined_at: string
 }
 
@@ -113,6 +114,7 @@ export type InviteState = 'active' | 'expired' | 'used_up' | 'revoked'
 
 export interface Invite {
   code: string
+  uid: string // shown in the member tree; unlike the code, it admits nobody
   community_id: number
   created_by: number
   creator_name: string

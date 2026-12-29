@@ -98,8 +98,8 @@ describe('transparency', () => {
   it('asks a moderator for the reason when reinstating a member', async () => {
     let patched: unknown
     const members: Member[] = [
-      { user_id: 2, display_name: 'Boris', avatar_url: null, role: 'owner', status: 'active', invited_by: null, joined_at: '2026-01-01T00:00:00Z' },
-      { user_id: 3, display_name: 'Clara', avatar_url: null, role: 'member', status: 'suspended', invited_by: 2, joined_at: '2026-01-02T00:00:00Z' },
+      { user_id: 2, display_name: 'Boris', avatar_url: null, role: 'owner', status: 'active', invited_by: null, invite_uid: null, joined_at: '2026-01-01T00:00:00Z' },
+      { user_id: 3, display_name: 'Clara', avatar_url: null, role: 'member', status: 'suspended', invited_by: 2, invite_uid: null, joined_at: '2026-01-02T00:00:00Z' },
     ]
     const w = await mountAt('/communities/7', {
       'GET /api/v1/communities/7': () => [200, community('owner')],

@@ -132,7 +132,7 @@ const stateColor: Record<string, string> = { active: 'success', expired: 'grey',
   <v-card v-else-if="invites && invites.length" :title="moderator ? $t('invites.allTitle') : $t('invites.mineTitle')">
     <v-list lines="two" data-testid="invites">
       <v-list-item v-for="i in invites" :key="i.code" data-testid="invite">
-        <v-list-item-title class="text-mono">…/join/{{ i.code }}</v-list-item-title>
+        <v-list-item-title class="text-mono text-wrap">#{{ i.uid }}<span class="d-none d-sm-inline"> · …/join/{{ i.code }}</span></v-list-item-title>
         <v-list-item-subtitle>
           {{ $t('invites.uses', { uses: i.uses, max: i.max_uses }) }} ·
           {{ $t('invites.until', { date: formatDateTime(i.expires_at, locale) }) }}
@@ -153,5 +153,6 @@ const stateColor: Record<string, string> = { active: 'success', expired: 'grey',
 <style scoped>
 .text-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
 }
 </style>

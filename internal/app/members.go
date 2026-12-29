@@ -27,7 +27,17 @@ func (s *Communities) Members(ctx context.Context, p Principal, communityID int6
 		return nil, ErrForbidden // pending members do not see the member list yet
 	}
 	// Ordinary members see only themselves, their inviter and their invitees.
-	return s.db.Members(ctx, communityID, statuses, p.User.ID, !a.moderator() && !a.admin)
+	near := !a.moderator() && !a.admin
+	rows, err := s.db.Members(ctx, communityID, statuses, p.User.ID, near)
+	if near {
+		// How their inviter got in is not their business.
+		for i, m := range rows {
+			if m.UserID != p.User.ID && (m.InvitedBy == nil || *m.InvitedBy != p.User.ID) {
+				rows[i].InviteUID = nil
+			}
+		}
+	}
+	return rows, err
 }
 
 // MemberPatch changes a member's role and/or status. Cascade (only with
@@ -68,9 +78,8 @@ func (s *Communities) UpdateMember(ctx context.Context, p Principal, communityID
 	if in.Cascade && (in.Status == nil || *in.Status != store.StatusSuspended) {
 		return MemberChange{}, invalid("cascade", "only applies to status=suspended")
 	}
-	in.Reason = strings.TrimSpace(in.Reason)
-	if utf8.RuneCountInString(in.Reason) > maxReason {
-		return MemberChange{}, invalid("reason", fmt.Sprintf("at most %d characters", maxReason))
+	if in.Reason, err = cleanReason(in.Reason); err != nil {
+		return MemberChange{}, err
 	}
 	var out MemberChange
 	err = s.db.InTx(ctx, func(tx *store.DB) error {
@@ -156,6 +165,14 @@ func (s *Communities) updateMember(ctx context.Context, tx *store.DB, a access, 
 
 // maxReason bounds a moderator's stated reason (the journal's column check).
 const maxReason = 1000
+
+func cleanReason(reason string) (string, error) {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) > maxReason {
+		return "", invalid("reason", fmt.Sprintf("at most %d characters", maxReason))
+	}
+	return reason, nil
+}
 
 func checkRoleChange(a access, target store.Membership, role string) error {
 	switch {

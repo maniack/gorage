@@ -207,3 +207,59 @@ func TestPortableRollbackKeepsDeals(t *testing.T) {
 		t.Errorf("%d users, %v", n, err)
 	}
 }
+
+// Members who joined before migration 22 get their invite only where there
+// is no doubt about it.
+func TestInviteOfEarlierMembers(t *testing.T) {
+	db := open(t, pgtest.NewDatabase(t))
+	m := migrator(t, db)
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	st, err := m.Status(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range st {
+		if s.Version >= 22 {
+			if err := m.Down(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// Day n of January; user 1 invites the others.
+	if _, err := db.Pool.Exec(t.Context(), `
+		INSERT INTO users (tg_id, display_name, language) SELECT n, 'U' || n, 'en' FROM generate_series(1, 6) n;
+		INSERT INTO communities (slug, title, created_by) VALUES ('here', 'Here', 1), ('gone', 'Gone', 1);
+		INSERT INTO invites (code, community_id, created_by, created_at, expires_at, max_uses, uses, revoked_at) VALUES
+			('first',   1, 1, '2026-01-01', '2026-01-08', 10, 2, NULL),
+			('second',  1, 1, '2026-01-05', '2026-01-12', 10, 1, NULL),
+			('unused',  1, 1, '2026-01-01', '2026-01-30', 10, 0, NULL),
+			('revoked', 1, 1, '2026-01-14', '2026-01-30', 10, 1, '2026-01-16'),
+			('moved',   2, 1, '2026-01-01', '2026-01-08', 10, 1, NULL);
+		INSERT INTO memberships (community_id, user_id, role, invited_by, joined_at) VALUES
+			(1, 1, 'owner',  NULL, '2026-01-01'),
+			(1, 2, 'member', 1, '2026-01-02'),
+			(1, 3, 'member', 1, '2026-01-06'),
+			(1, 4, 'member', 1, '2026-01-10'),
+			(1, 5, 'member', 1, '2026-01-15'),
+			(1, 6, 'member', 1, '2026-01-20'),
+			(2, 2, 'member', 1, '2026-01-02');
+		INSERT INTO servers (key, name, url, card_version, card) VALUES (decode(repeat('01', 32), 'hex'), 'Other', 'https://other.example', 1, '{}');
+		UPDATE communities SET moved_to = decode(repeat('01', 32), 'hex'), moved_at = now(), term = term + 1 WHERE id = 2;`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	if err := db.Gorm.WithContext(t.Context()).Raw(`
+		SELECT m.community_id || ':' || m.user_id || ' ' || coalesce(i.code, '-')
+		FROM memberships m LEFT JOIN invites i ON i.uid = m.invite_uid ORDER BY m.community_id, m.user_id`).Scan(&got).Error; err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"1:1 -", "1:2 first", "1:3 -", "1:4 second", "1:5 revoked", "1:6 -", "2:2 -"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("invites of earlier members (-want +got):\n%s", diff)
+	}
+}

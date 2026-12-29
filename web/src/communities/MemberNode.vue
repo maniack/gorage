@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { mdiDotsVertical } from '@mdi/js'
+import { mdiDotsVertical, mdiLinkVariant } from '@mdi/js'
 import { computed } from 'vue'
 import type { Community, Member } from '../api/types'
 import UserAvatar from '../components/UserAvatar.vue'
 import { useAuthStore } from '../stores/auth'
-import { canActOn, type TreeNode } from './tree'
+import { canActOn, isModerator, type TreeNode } from './tree'
 
 const props = defineProps<{ node: TreeNode; depth: number; community: Community; busy: boolean }>()
-const emit = defineEmits<{ action: [Member, string] }>()
+const emit = defineEmits<{ action: [Member, string]; suspendInvite: [string] }>()
 const auth = useAuthStore()
 
 const m = computed(() => props.node.member)
@@ -25,7 +25,7 @@ const actions = computed(() => {
 </script>
 
 <template>
-  <v-list-item :style="{ paddingInlineStart: `${16 + depth * 28}px` }" :class="{ 'text-disabled': m.status === 'suspended' }" data-testid="member">
+  <v-list-item :style="{ paddingInlineStart: `${16 + depth * 16}px` }" :class="{ 'text-disabled': m.status === 'suspended' }" data-testid="member">
     <template #prepend>
       <UserAvatar :name="m.display_name" :url="m.avatar_url" size="36" />
     </template>
@@ -46,5 +46,30 @@ const actions = computed(() => {
       </v-menu>
     </template>
   </v-list-item>
-  <MemberNode v-for="c in node.children" :key="c.member.user_id" :node="c" :depth="depth + 1" :community="community" :busy="busy" @action="(x, a) => emit('action', x, a)" />
+  <!-- Unknown invites first: below a group they would seem to belong to it. -->
+  <MemberNode v-for="c in node.children" :key="c.member.user_id" :node="c" :depth="depth + 2" :community="community" :busy="busy" @action="(x, a) => emit('action', x, a)" @suspend-invite="(uid) => emit('suspendInvite', uid)" />
+  <template v-for="g in node.invites" :key="g.uid">
+    <v-list-item density="compact" :style="{ paddingInlineStart: `${16 + (depth + 1) * 16}px` }" class="text-medium-emphasis" data-testid="invite-group">
+      <v-list-item-title class="text-body-2 text-wrap">
+        <v-icon :icon="mdiLinkVariant" size="16" class="mr-1" />{{ $t('members.invite') }} <span class="text-mono">#{{ g.uid }}</span>
+      </v-list-item-title>
+      <template v-if="isModerator(community.membership)" #append>
+        <v-menu location="bottom end">
+          <template #activator="{ props: menu }">
+            <v-btn v-bind="menu" :icon="mdiDotsVertical" variant="text" size="small" :disabled="busy" :aria-label="$t('members.inviteActions', { uid: g.uid })" data-testid="invite-actions" />
+          </template>
+          <v-list density="compact">
+            <v-list-item :title="$t('members.action.suspend-invite')" data-testid="action-suspend-invite" @click="emit('suspendInvite', g.uid)" />
+          </v-list>
+        </v-menu>
+      </template>
+    </v-list-item>
+    <MemberNode v-for="c in g.children" :key="c.member.user_id" :node="c" :depth="depth + 2" :community="community" :busy="busy" @action="(x, a) => emit('action', x, a)" @suspend-invite="(uid) => emit('suspendInvite', uid)" />
+  </template>
 </template>
+
+<style scoped>
+.text-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+</style>

@@ -197,7 +197,7 @@ func (s *Communities) AcceptInvite(ctx context.Context, p Principal, code string
 			status = store.StatusPending
 		}
 		inviter := inv.CreatedBy
-		out = store.Membership{CommunityID: c.ID, UserID: p.User.ID, Role: store.RoleMember, Status: status, InvitedBy: &inviter, JoinedAt: s.now()}
+		out = store.Membership{CommunityID: c.ID, UserID: p.User.ID, Role: store.RoleMember, Status: status, InvitedBy: &inviter, InviteUID: &inv.UID, JoinedAt: s.now()}
 		if err := tx.AddMembership(ctx, out); err != nil {
 			return err
 		}

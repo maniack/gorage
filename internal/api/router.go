@@ -138,6 +138,7 @@ func mountAPI(r chi.Router, h *handlers) {
 		r.Post("/communities/{id}/ownership-offer/accept", h.acceptOwnership)
 		r.Post("/communities/{id}/invites", h.createInvite)
 		r.Get("/communities/{id}/invites", h.listInvites)
+		r.Post("/communities/{id}/invites/{uid}/suspend", h.suspendInvited)
 		r.Delete("/invites/{code}", h.revokeInvite)
 		r.Post("/invites/{code}/accept", h.acceptInvite)
 
