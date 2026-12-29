@@ -52,6 +52,14 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 - Per-user **rate limits** on reading listings, profiles and member lists (per process; default 120/min with a burst of 60, `--read-rate`, `--read-burst`; 429 `rate_limited` with `Retry-After`; the SPA retries reads quietly). A member who opens `--scrape-threshold` (default 150) distinct listings or profiles within an hour is reported to their communities' moderators as possible scraping (`suspicious_activity`, once a day per moderator); own listings and profile do not count. Admins are exempt.
 - **Chat safety hints:** messages containing links, payment details (card numbers, "prepayment"), phone numbers or invitations to move to Telegram/WhatsApp before a reservation are marked for the recipient with a warning (`warnings` on the counterpart's messages, computed on read, never stored or blocking; phone/messenger hints stop once a deal exists).
 
+**Personal data rights (owner's decision; planned, PLAN G1–G4).**
+- **Export:** a member downloads their own data as an archive: JSON and their photos. Other people's names stay hidden by the usual rules.
+- **Deleting a listing:** without deals, everything goes (photos, prices, chats). With a deal, the description and photos go and the deal stays for the other side. A reserved listing cannot be deleted.
+- **Deleting an account:** the member chooses a delay of 7, 14 or 30 days. The account is hidden at once and can be restored until then. After that the profile, the link to Telegram, photos, sessions, favourites and listings are erased. The other side's deals and reviews keep a nameless "Member". The text of their messages is erased; offered amounts stay. An owner first hands the community over; open reservations are closed first.
+- **Banned people** cannot evade a ban by deleting the account: a keyed hash of the Telegram id is kept (Telegram ids are few enough to try them all against a plain hash). It is still personal data, so it has a retention period, a server setting.
+- **Old chats** are erased a year after the listing was closed; the period is a server setting.
+- The administrator's name and contact are server settings, shown on `/privacy`.
+
 ## 3. Core scenarios
 
 1. **Join.** Open an invite link → sign in with Telegram → become a member (or wait for approval).

@@ -67,6 +67,10 @@ Federation ([FEDERATION.md](FEDERATION.md), read it in full before F2–F6):
 - [x] F5. Members' consent and readable copies
 - [x] F6. Introductions and the "Known servers" page
 - [x] F7. Handing the owner's role over (owner's addition)
+- [ ] G1. Data export; deleting a listing (owner's addition)
+- [ ] G2. Deleting an account, with a delay of 7, 14 or 30 days
+- [ ] G3. Retention: old chats, hashes of banned people; server settings
+- [ ] G4. Policy: administrator's contact, legal bases, rights
 
 ---
 
@@ -317,6 +321,17 @@ DESIGN §2, FEDERATION §2 and §5.
 **Done when:** tests cover the offer, its refusal, withdrawal and expiry, and a switch by the previous owner on a backup that has not heard of the change.
 
 ---
+
+## G1–G4. Personal data rights (added by the owner after F7)
+
+The rules are in DESIGN §2, "Personal data rights".
+
+- **G1.** `GET /me/export`, `DELETE /listings/{id}`. Done when: an export has everything the policy lists and no name hidden from the member; a deleted listing leaves no row or file, except the deal of the other side.
+- **G2.** Request, cancel, erase by a job. A plain `DELETE FROM users` would cascade into other people's deals and chats: the row stays, nameless, like people outside a restored community (`portable.AnonymousName`). Done when: nothing of the person is left in any table or file, also in `outbox`, `tg_updates` and the next backup copy; signing in again makes a new account.
+- **G3.** Settings with defaults of a year. Done when: a job erases what is due and the policy names the periods in force.
+- **G4.** Settings for the administrator's name and contact; the missing sections in both languages.
+
+Open, the owner decides: a backup server gets the member list (Telegram ids, who invited whom) without the members' consent.
 
 ## Log
 
