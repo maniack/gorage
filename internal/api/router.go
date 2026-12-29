@@ -49,6 +49,7 @@ type PublicConfig struct {
 	Federation  bool   `json:"federation"`
 	TelegramBot string `json:"telegram_bot_username,omitempty"` // Login Widget, start links
 	Dev         bool   `json:"dev"`
+	Version     string `json:"version,omitempty"`
 	// For the privacy page: who runs the server, and its retention periods.
 	AdminName         string `json:"admin_name,omitempty"`
 	AdminContact      string `json:"admin_contact,omitempty"`

@@ -31,3 +31,14 @@ body {
   font-size: 0.7rem;
   letter-spacing: 0;
 }
+
+/* The desktop footer: copyright on the left, version on the right. */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 16px 24px;
+}

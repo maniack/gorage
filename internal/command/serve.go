@@ -101,7 +101,7 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 		Auth: app.NewAuth(db, authCfg), Communities: communities, Moderation: app.NewModeration(db, communities, cfg.AdminTgIDs),
 		Avatars: app.NewAvatars(db, blobs, signer, logger), FX: rates, Backups: backups, Accounts: accounts, Marks: marks,
 		Guard: app.NewGuard(db, app.GuardConfig{ReadsPerMinute: cfg.ReadRate, Burst: cfg.ReadBurst, ScrapeThreshold: cfg.ScrapeThreshold}, logger), Listings: listings, Photos: photos, Conversations: app.NewConversations(db), Deals: deals,
-		Hub: bg.hub, DevSink: bg.devSink, Public: api.PublicConfig{TelegramBot: cfg.TelegramBot, Dev: cfg.Dev, Federation: backups.Enabled(),
+		Hub: bg.hub, DevSink: bg.devSink, Public: api.PublicConfig{TelegramBot: cfg.TelegramBot, Dev: cfg.Dev, Version: version, Federation: backups.Enabled(),
 			AdminName: cfg.AdminName, AdminContact: cfg.AdminContact, ChatRetentionDays: days(cfg.ChatRetention), BanRetentionDays: days(cfg.BanRetention)}}
 	if cfg.TelegramMode == "webhook" {
 		deps.TelegramWebhook = tgbot.WebhookHandler(cfg.WebhookSecret, app.NewBot(db).Store, logger)

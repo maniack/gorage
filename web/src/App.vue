@@ -37,9 +37,16 @@ watch(
 )
 const searchOpen = ref(false)
 function search() {
-  const q = query.value.trim()
-  void router.push({ name: 'home', query: q ? { q } : {} })
+  const q = query.value?.trim() // null once cleared
+  // In the feed the filters stay: the search is one of them.
+  const { q: _, ...filters } = route.name === 'home' ? route.query : {}
+  void router.push({ name: 'home', query: q ? { ...filters, q } : filters })
   searchOpen.value = false
+}
+
+function clearSearch() {
+  query.value = ''
+  if (route.query.q) search()
 }
 
 const handle = computed(() => (auth.me?.tg_username ? '@' + auth.me.tg_username : ''))
@@ -73,6 +80,10 @@ live.on('notification', (data) => {
 const rates = useRatesStore()
 watch(() => route.fullPath, rates.refresh)
 const cfg = useConfigStore()
+// A build between releases is named by its commit: seven digits are enough.
+const version = computed(() => cfg.config?.version?.replace(/^([0-9a-f]{7})[0-9a-f]{33}$/, '$1') ?? '')
+const thisYear = new Date().getFullYear()
+const years = thisYear > 2026 ? `2026–${thisYear}` : '2026'
 onMounted(async () => {
   try {
     ui.devMode = (await cfg.load()).dev
@@ -140,8 +151,10 @@ async function signOut() {
           rounded="lg"
           hide-details
           single-line
+          clearable
           data-testid="search"
           @keydown.enter="search"
+          @click:clear="clearSearch"
         />
         <v-btn v-else icon :aria-label="t('search.open')" data-testid="search-toggle" @click="searchOpen = !searchOpen">
           <v-icon :icon="mdiMagnify" />
@@ -178,9 +191,11 @@ async function signOut() {
           flat
           hide-details
           single-line
+          clearable
           autofocus
           data-testid="search"
           @keydown.enter="search"
+          @click:clear="clearSearch"
         />
       </template>
     </v-app-bar>
@@ -195,6 +210,12 @@ async function signOut() {
           <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" class="text-medium-emphasis">Rates By Exchange Rate API</a>
         </footer>
       </v-container>
+      <!-- Phones have the bottom bar there. -->
+      <footer v-if="mdAndUp" class="about border-t text-caption text-medium-emphasis" data-testid="about">
+        <span>{{ t('app.title') }} © {{ years }} maniack</span>
+        <router-link :to="{ name: 'privacy' }" class="text-medium-emphasis">{{ t('nav.privacy') }}</router-link>
+        <span v-if="version" :title="cfg.config?.version" data-testid="version">{{ version }}</span>
+      </footer>
     </v-main>
 
     <v-snackbar v-model="toastOpen" :timeout="ui.toast?.action ? 6000 : 2000" :color="ui.toast?.color" data-testid="toast">

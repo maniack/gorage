@@ -108,6 +108,27 @@ describe('app shell', () => {
     expect(wrapper.text()).toContain('This account is banned')
   })
 
+  it.each([
+    ['0123456789abcdef0123456789abcdef01234567', '0123456'],
+    ['v1.2.0', 'v1.2.0'],
+  ])('shows the copyright and the version %s on wide screens only', async (version, shown) => {
+    const routes = { 'GET /api/v1/config': () => [200, { dev: true, version }] as [number, unknown] }
+    const { wrapper } = await mountAt('/', { token: 'stored', api: { currency: 'EUR', routes } })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('version')).text()).toBe(shown))
+    expect(wrapper.find(byTestId('about')).text()).toContain('Garage Sale © 2026')
+    wrapper.unmount()
+    const phone = await mountAt('/', { token: 'stored', width: 390, api: { currency: 'EUR', routes } })
+    expect(phone.wrapper.find(byTestId('about')).exists()).toBe(false)
+  })
+
+  it('keeps the filters of the feed when searching', async () => {
+    const { wrapper, router } = await mountAt('/?category=kids', { token: 'stored', api: { currency: 'EUR' } })
+    const input = wrapper.find(`${byTestId('search')} input`)
+    await input.setValue('pram')
+    await input.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ category: 'kids', q: 'pram' }))
+  })
+
   it('shows not found for unknown paths', async () => {
     const { wrapper } = await mountAt('/no/such/page', { token: 'stored', api: { currency: 'USD' } })
     expect(wrapper.text()).toContain('Page not found')

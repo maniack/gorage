@@ -506,6 +506,7 @@
     "reserveFor": "Reserve for {name}",
     "reserveText": "The listing will be shown as reserved, and you will both receive each other's Telegram contact.",
     "priceAgreed": "You both agreed on this price in the chat.",
+    "priceFixed": "The price is fixed.",
     "priceNotAgreed": "You have not agreed on a price in the chat yet: check it with the buyer.",
     "agreedLabel": "Agreed price, {currency}",
     "reservedAt": "Reserved at",

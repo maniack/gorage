@@ -37,6 +37,7 @@ export interface FxRates {
 export interface PublicConfig {
   telegram_bot_username?: string
   dev: boolean
+  version?: string
   federation?: boolean // communities can have backup servers here
   admin_name?: string
   admin_contact?: string // an e-mail address or an https link
