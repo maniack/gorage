@@ -19,6 +19,7 @@ type personJSON struct {
 type trustJSON struct {
 	Deals     int64 `json:"deals"`      // completed and confirmed by both sides
 	AutoDeals int64 `json:"auto_deals"` // completed by timeout, one side's word
+	MetDeals  int64 `json:"met_deals"`  // of deals: confirmed by the code at the hand-over
 	// Cancellations (DESIGN "Transparency"): reservations the person cancelled out of all they were party to.
 	Cancelled    int64       `json:"cancelled"`
 	Reservations int64       `json:"reservations"`
@@ -75,7 +76,7 @@ func trust(p store.Person) *trustJSON {
 	t := &trustJSON{Deals: p.Deals, Listings: p.Listings, Positive: p.Positive, Negative: p.Negative,
 		Since: p.Since.UTC(), Newcomer: time.Since(p.Since) < store.NewcomerAge, Rating: rating(p.Positive, p.Negative),
 		Invitees: inviteesJSON{Count: p.InviteesCount, Deals: p.InviteesDeals, Violations: p.InviteesViolations}}
-	t.AutoDeals, t.Cancelled, t.Reservations = p.AutoDeals, p.Cancelled, p.Reservations
+	t.AutoDeals, t.MetDeals, t.Cancelled, t.Reservations = p.AutoDeals, p.MetDeals, p.Cancelled, p.Reservations
 	if p.Tenure != nil {
 		t.Tenure = &tenureJSON{Community: p.Tenure.Title, Since: p.Tenure.Since.UTC()}
 	}

@@ -32,11 +32,32 @@ type Deal struct {
 	CancelledBy       *int64
 	ConsentPrice      decimal.NullDecimal // the most the buyer had consented to; none in earlier deals
 	CancelledForPrice bool                // counts as the seller's cancellation
+	HandoverCode      *string
+	HandoverAttempts  int  // wrong ones
+	Met               bool // completed by the code
 }
 
 // PriceChanged: the seller reserved at another price than both had agreed on.
 func (d Deal) PriceChanged() bool {
 	return d.AcceptedPrice.Valid && !d.AcceptedPrice.Decimal.Equal(d.AgreedPrice.Decimal)
+}
+
+// HandoverTries is how many wrong codes turn the code off.
+const HandoverTries = 5
+
+// CodeWorks: the deal can be completed by the hand-over code.
+func (d Deal) CodeWorks() bool {
+	return d.Status == DealReserved && d.HandoverCode != nil && d.HandoverAttempts < HandoverTries
+}
+
+func (db *DB) CountHandoverAttempt(ctx context.Context, id int64) error {
+	return translate(db.Gorm.WithContext(ctx).Exec(`UPDATE deals SET handover_attempts = handover_attempts + 1 WHERE id = ?`, id).Error, "count attempt")
+}
+
+// ConfirmMeeting records both confirmations at once, keeping earlier ones.
+func (db *DB) ConfirmMeeting(ctx context.Context, id int64, now time.Time) error {
+	return translate(db.Gorm.WithContext(ctx).Exec(`UPDATE deals SET met = true, seller_confirmed_at = coalesce(seller_confirmed_at, ?),
+		buyer_confirmed_at = coalesce(buyer_confirmed_at, ?) WHERE id = ?`, now, now, id).Error, "confirm meeting")
 }
 
 // FreeCancelTime is how long the buyer can refuse a raised price for free.

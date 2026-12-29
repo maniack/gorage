@@ -327,6 +327,20 @@
     "openDeals": "This person has an open reservation. Ask the other side to cancel it first.",
     "owner": "This person owns a community with other members."
   },
+  "handover": {
+    "show": "I have the item: show the code",
+    "buyerText": "Show this to the seller. They scan it with an ordinary camera or type the digits, and the deal is done for both of you.",
+    "qr": "QR code for the seller",
+    "warning": "Show the code only when the item is in your hands. Never send it in a chat or read it out over the phone: whoever asks for it in advance is cheating.",
+    "hide": "Hide",
+    "sellerText": "Has the buyer got the item? Scan their QR code with your phone's camera, or type the digits from their screen.",
+    "scanned": "The code is filled in. Confirm that you have handed the item over.",
+    "code": "Code from the buyer's screen",
+    "confirm": "Confirm the hand-over",
+    "wrong": "The code does not match. After five mistakes it stops working, and the buttons below remain.",
+    "or": "Not meeting in person? Each of you can confirm with the button below.",
+    "met": "Confirmed in person"
+  },
   "listings": {
     "delete": "Delete",
     "deleteTitle": "Delete the listing?",
@@ -577,6 +591,7 @@
     "dealsShort": "{n} deal | {n} deals",
     "noDealsShort": "no deals yet",
     "invites": "Brought in {n}",
+    "metDeals": "{n} confirmed in person",
     "autoDeals": "+{n} unconfirmed",
     "tenure": "In {community} since {date}",
     "cancellations": "Cancelled reservations: {n} of {total}",

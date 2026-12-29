@@ -44,6 +44,7 @@ type Person struct {
 	Visible       bool
 	Deals         int64   // completed and confirmed by both sides, as seller or buyer
 	AutoDeals     int64   // completed by timeout with one side's confirmation
+	MetDeals      int64   // of Deals: confirmed by the code at the hand-over
 	Reservations  int64   // deals the person was a party to, any status
 	Cancelled     int64   // reservations the person cancelled
 	Tenure        *Tenure `gorm:"serializer:json"` // earliest membership in a community shared with the viewer
@@ -74,6 +75,8 @@ func personColumns(subject, prefix string) string {
 			WHERE td.status = 'completed' AND NOT td.auto_completed AND (td.buyer_id = %[1]s OR tl.seller_id = %[1]s)) AS %[2]sdeals,
 		(SELECT count(*) FROM deals ta2 JOIN listings tl2 ON tl2.id = ta2.listing_id
 			WHERE ta2.status = 'completed' AND ta2.auto_completed AND (ta2.buyer_id = %[1]s OR tl2.seller_id = %[1]s)) AS %[2]sauto_deals,
+		(SELECT count(*) FROM deals tm JOIN listings tl4 ON tl4.id = tm.listing_id
+			WHERE tm.status = 'completed' AND tm.met AND (tm.buyer_id = %[1]s OR tl4.seller_id = %[1]s)) AS %[2]smet_deals,
 		(SELECT count(*) FROM deals tr2 JOIN listings tl3 ON tl3.id = tr2.listing_id
 			WHERE tr2.buyer_id = %[1]s OR tl3.seller_id = %[1]s) AS %[2]sreservations,
 		(SELECT count(*) FROM deals tc JOIN listings tcl ON tcl.id = tc.listing_id

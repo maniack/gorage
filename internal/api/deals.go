@@ -36,7 +36,11 @@ type dealJSON struct {
 	// Until then the buyer can cancel, and it counts as the seller's cancellation.
 	FreeCancelUntil   *time.Time `json:"free_cancel_until,omitempty"`
 	CancelledForPrice bool       `json:"cancelled_for_price,omitempty"`
-	Role              string     `json:"role"`
+	// The buyer sees the code, the seller only that one can be entered.
+	HandoverCode *string `json:"handover_code,omitempty"`
+	CodeWorks    bool    `json:"code_works,omitempty"`
+	Met          bool    `json:"met,omitempty"` // completed by the code
+	Role         string  `json:"role"`
 	// Two-sided confirmation (DESIGN §3 step 6).
 	SellerConfirmedAt *time.Time `json:"seller_confirmed_at"`
 	BuyerConfirmedAt  *time.Time `json:"buyer_confirmed_at"`
@@ -71,6 +75,10 @@ func (h *handlers) dealJSON(r *http.Request, v app.DealView, viewer int64) (deal
 	priced := toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: d.AgreedPrice, Currency: d.Currency}}, viewer)
 	out.AgreedPrice, out.Currency = priced.PriceAmount, priced.Currency
 	out.FreeCancelUntil, out.CancelledForPrice = utcPtr(v.FreeCancelUntil), d.CancelledForPrice
+	out.CodeWorks, out.Met = d.CodeWorks(), d.Met
+	if v.Role == "buyer" && d.CodeWorks() {
+		out.HandoverCode = d.HandoverCode
+	}
 	if d.PriceRaised() {
 		out.ConsentPrice = toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: d.ConsentPrice, Currency: d.Currency}}, viewer).PriceAmount
 	}
@@ -146,6 +154,22 @@ func (h *handlers) closeDeal(complete bool) http.HandlerFunc {
 		v, err := do(r.Context(), principal(r.Context()), id)
 		h.respondDeal(w, r, http.StatusOK, v, err)
 	}
+}
+
+// POST /deals/{id}/handover: {"code": "123456"} from the seller
+func (h *handlers) handOver(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	var body struct {
+		Code string `json:"code"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	v, err := h.deals.HandOver(r.Context(), principal(r.Context()), id, body.Code)
+	h.respondDeal(w, r, http.StatusOK, v, err)
 }
 
 // POST /deals/{id}/review: {"positive": true, "text": "…"}

@@ -23,8 +23,8 @@ const { t } = useI18n()
 const { mdAndUp, lgAndUp } = useDisplay()
 
 // Where the floating button would cover the page's own controls: the editor
-// itself and the chat's send button.
-const FAB_HIDDEN = ['listing-new', 'listing-edit', 'conversation']
+// itself, the chat's send button, and the QR code of a deal.
+const FAB_HIDDEN = ['listing-new', 'listing-edit', 'conversation', 'deal']
 
 // Sign-in and first-run screens get only the brand bar.
 const chrome = computed(() => auth.signedIn && !auth.confined && !route.meta.bare)

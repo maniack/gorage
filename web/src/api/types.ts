@@ -57,6 +57,7 @@ export type MePatch = Partial<Pick<Me, 'preferred_currency' | 'language' | 'disp
 export interface Trust {
   deals: number // completed and confirmed by both sides, as seller or buyer
   auto_deals: number // completed by timeout on one side's word
+  met_deals?: number // of deals: confirmed by the code at the hand-over
   cancelled: number // reservations the person cancelled…
   reservations: number // …out of all they were a party to
   tenure: { community: string; since: string } | null // earliest membership in a community shared with the viewer
@@ -257,6 +258,9 @@ export interface Deal {
   consent_price?: string // the most the buyer had consented to; only if the price is above it
   free_cancel_until?: string // until then a cancellation by the buyer counts as the seller's
   cancelled_for_price?: boolean
+  handover_code?: string // the buyer's: shown to the seller at the hand-over
+  code_works?: boolean // the deal can be completed by the code
+  met?: boolean // it was
   currency: string | null
   role: 'buyer' | 'seller'
   // Two-sided confirmation of the hand-over (DESIGN §3 step 6).

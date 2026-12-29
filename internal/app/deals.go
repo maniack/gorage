@@ -124,6 +124,11 @@ func (s *Deals) Reserve(ctx context.Context, p Principal, listingID, buyerID int
 		if !talk.Own.Valid || !talk.Own.Decimal.Equal(deal.AgreedPrice.Decimal) { // not a price the buyer named
 			deal.AcceptedPrice = talk.Accepted
 		}
+		code, err := newHandoverCode()
+		if err != nil {
+			return err
+		}
+		deal.HandoverCode = &code
 		if deal, err = tx.CreateDeal(ctx, deal); errors.Is(err, store.ErrDuplicate) {
 			return ErrConflict
 		} else if err != nil {

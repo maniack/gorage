@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiCheckCircleOutline, mdiClockOutline, mdiMessageOutline, mdiSend, mdiThumbDownOutline, mdiThumbUpOutline } from '@mdi/js'
+import { mdiCheckCircleOutline, mdiClockOutline, mdiMessageOutline, mdiQrcode, mdiSend, mdiThumbDownOutline, mdiThumbUpOutline } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '../api/client'
@@ -13,8 +13,16 @@ import { RECONNECTED, useLiveStore } from '../stores/live'
 import { useUiStore } from '../stores/ui'
 import { dealsApi } from './api'
 import LoadError from '../components/LoadError.vue'
+import HandoverCode from './HandoverCode.vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const props = defineProps<{ id: string }>()
+const route = useRoute()
+const router = useRouter()
+// From the buyer's QR code. It leaves the address bar at once: such links get
+// shared and kept in the history.
+const scanned = ref(typeof route.query.code === 'string' ? route.query.code : '')
+if (route.query.code !== undefined) void router.replace({ query: {} })
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -72,6 +80,11 @@ async function act(kind: 'confirm' | 'cancel') {
   }
 }
 
+function handedOver(d: Deal) {
+  deal.value = d
+  ui.notify(t('deal.completedToast'))
+}
+
 async function sendReview() {
   if (positive.value === null) return
   busy.value = true
@@ -121,13 +134,16 @@ const priceWarning = computed(() => {
           <template #append>
             <div class="d-flex flex-column align-end ga-1">
               <v-chip :color="statusColor[deal.status]" variant="tonal" data-testid="deal-status">{{ $t(`deal.status.${deal.status}`) }}</v-chip>
-              <v-chip v-if="deal.auto_completed" size="small" variant="tonal" :prepend-icon="mdiClockOutline" data-testid="deal-auto">{{ $t('deal.auto') }}</v-chip>
-              <span v-if="deal.status === 'cancelled'" class="text-caption text-medium-emphasis" data-testid="deal-cancelled-by">
-                {{ $t(deal.cancelled_by_me ? 'deal.cancelledByMe' : 'deal.cancelledByThem') }}<template v-if="deal.cancelled_for_price">. {{ $t(deal.role === 'buyer' ? 'deal.notCounted' : 'deal.countedToYou') }}</template>
-              </span>
             </div>
           </template>
         </v-list-item>
+        <v-card-text v-if="deal.auto_completed || deal.met || deal.status === 'cancelled'" class="pt-0">
+          <span v-if="deal.status === 'cancelled'" class="text-caption text-medium-emphasis" data-testid="deal-cancelled-by">
+            {{ $t(deal.cancelled_by_me ? 'deal.cancelledByMe' : 'deal.cancelledByThem') }}<template v-if="deal.cancelled_for_price">. {{ $t(deal.role === 'buyer' ? 'deal.notCounted' : 'deal.countedToYou') }}</template>
+          </span>
+          <v-chip v-if="deal.auto_completed" size="small" variant="tonal" :prepend-icon="mdiClockOutline" data-testid="deal-auto">{{ $t('deal.auto') }}</v-chip>
+          <v-chip v-if="deal.met" size="small" color="success" variant="tonal" :prepend-icon="mdiQrcode" data-testid="deal-met">{{ $t('handover.met') }}</v-chip>
+        </v-card-text>
         <v-card-text v-if="priceWarning" class="pt-0">
           <v-alert type="warning" variant="tonal" density="compact" data-testid="deal-price-changed">
             <span class="text-high-emphasis">{{ priceWarning }}</span>
@@ -168,6 +184,10 @@ const priceWarning = computed(() => {
           </v-alert>
           <template v-else>{{ $t(deal.role === 'seller' ? 'deal.sellerHint' : 'deal.buyerHint') }}</template>
           <p class="text-caption text-medium-emphasis mt-2">{{ $t('deal.lockHint') }}</p>
+        </v-card-text>
+        <v-card-text v-if="deal.code_works" class="pt-0">
+          <HandoverCode :deal="deal" :scanned="scanned" @done="handedOver" />
+          <div class="text-caption text-medium-emphasis text-center mt-3">{{ $t('handover.or') }}</div>
         </v-card-text>
         <v-card-actions class="px-4 pb-4 d-flex flex-column ga-2">
           <v-btn v-if="!myConfirm" block color="success" variant="flat" :prepend-icon="mdiCheckCircleOutline" :loading="busy" data-testid="deal-confirm" @click="act('confirm')">

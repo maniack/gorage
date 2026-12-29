@@ -215,6 +215,7 @@ func mountAPI(r chi.Router, h *handlers) {
 		r.Delete("/listings/{id}/waitlist", h.waitlist(false))
 		r.Get("/deals/{id}", h.getDeal)
 		r.Post("/deals/{id}/confirm", h.closeDeal(true))
+		r.Post("/deals/{id}/handover", h.handOver)
 		r.Post("/deals/{id}/cancel", h.closeDeal(false))
 		r.Post("/deals/{id}/review", h.review)
 		r.With(h.readLimit).Get("/users/{id}", h.getProfile)

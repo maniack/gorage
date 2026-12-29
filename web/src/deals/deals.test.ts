@@ -123,6 +123,37 @@ describe('deals', () => {
     await vi.waitFor(() => expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('the buyer will be warned'))
   })
 
+  it('shows the buyer a code only when asked', async () => {
+    const { wrapper } = await mountAt('/deals/9', { 'GET /api/v1/deals/9': () => [200, deal({ role: 'buyer', code_works: true, handover_code: '012345' })] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('handover-show')).exists()).toBe(true))
+    expect(wrapper.text()).not.toContain('012 345')
+    await wrapper.find(byTestId('handover-show')).trigger('click')
+    expect(wrapper.find(byTestId('handover-code')).text()).toBe('012 345')
+    expect(wrapper.find(`${byTestId('handover-buyer')} svg path`).attributes('d')).toMatch(/^M3,3h1v1h-1z/) // the corner of a finder pattern
+    expect(wrapper.text()).toContain('Never send it in a chat')
+  })
+
+  it('fills in a scanned code, but the seller confirms', async () => {
+    const sent: unknown[] = []
+    const { wrapper, router } = await mountAt('/deals/9?code=012345', {
+      'GET /api/v1/deals/9': () => [200, deal({ code_works: true })],
+      'POST /api/v1/deals/9/handover': ({ body }) => {
+        sent.push(body)
+        return sent.length === 1 ? [422, { error: { code: 'wrong_code', message: 'x' } }] : [200, deal({ status: 'completed', met: true })]
+      },
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('handover-seller')).exists()).toBe(true))
+    expect((wrapper.find(`${byTestId('handover-input')} input`).element as HTMLInputElement).value).toBe('012345')
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/deals/9')) // not left in the address bar
+    expect(sent).toEqual([])
+    await wrapper.find(byTestId('handover-seller')).trigger('submit')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('The code does not match'))
+    await wrapper.find(`${byTestId('handover-input')} input`).setValue('543 210')
+    await wrapper.find(byTestId('handover-seller')).trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('deal-met')).exists()).toBe(true))
+    expect(sent).toEqual([{ code: '012345' }, { code: '543210' }])
+  })
+
   it('says whose cancellation it will be when the price was raised', async () => {
     const raised = { consent_price: '3500.00', free_cancel_until: '2026-12-23T10:00:00Z' }
     const buyer = await mountAt('/deals/9', { 'GET /api/v1/deals/9': () => [200, deal({ role: 'buyer', ...raised })] })

@@ -751,3 +751,9 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - Migration 30. Unresolved reports put an erasure off (`internal/app/holds.go`); staff and the person are told.
 - Cancelling over a raised price counts as the seller's (`internal/store/consent_price.go`). Closed ways around it: a lower or unchanged price gives no free cancellation; it is the seller's mark rather than nobody's, so raising the price is no way to drop a buyer; neither an unanswered newer offer nor a last-minute edit of the listing changes the consent; the seller's own "handed over" does not end the buyer's right; the buyer's "received" or 3 days do.
 - Known: if both agree on a higher price outside the app, the buyer can still cancel at the seller's expense. The seller avoids it with a new offer in the chat that the buyer accepts.
+
+### 2026-12-30 — hand-over code (owner's idea)
+
+- Migration 31. One code, shown by the buyer: it means "I have the item". The seller enters it, so the buyer cannot confirm by themselves, and the seller cannot without the buyer.
+- The QR code is a link for the phone's own camera (`t.me/<bot>?startapp=d_<id>_<code>`, or the website without a bot): the app asks for no camera access. `uqr` (MIT, no dependencies) draws it.
+- Optional on purpose: things are left at the door or handed over through relatives. It does not prevent two accomplices from faking a deal.

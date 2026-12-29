@@ -166,6 +166,7 @@ type Deal struct {
 	SellerConfirmedAt *time.Time `json:"seller_confirmed_at,omitempty" db:"seller_confirmed_at"`
 	BuyerConfirmedAt  *time.Time `json:"buyer_confirmed_at,omitempty" db:"buyer_confirmed_at"`
 	AutoCompleted     bool       `json:"auto_completed" db:"auto_completed"`
+	Met               bool       `json:"met,omitempty" db:"met"`
 	CancelledBy       *string    `json:"cancelled_by,omitempty" db:"cancelled_by"`
 }
 

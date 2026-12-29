@@ -58,8 +58,9 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
     data-testid="bot-banner"
     @click:close="dismiss"
   >
-    {{ $t('telegram.bannerText') }}
-    <template #append>
+    <!-- Below the text on a phone: beside it, the button leaves no room to read. -->
+    <div class="d-flex flex-wrap align-center ga-2">
+      <span class="text">{{ $t('telegram.bannerText') }}</span>
       <v-btn
         :href="link!"
         target="_blank"
@@ -72,6 +73,12 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
       >
         {{ $t('telegram.startBot') }}
       </v-btn>
-    </template>
+    </div>
   </v-alert>
 </template>
+
+<style scoped>
+.text {
+  flex: 1 1 260px;
+}
+</style>

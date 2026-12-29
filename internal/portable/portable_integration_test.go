@@ -120,8 +120,8 @@ func (s *server) deal(title string, buyer int64, status string) {
 		b AS (SELECT id FROM users WHERE tg_id = $2),
 		c AS (INSERT INTO conversations (listing_id, buyer_id) SELECT l.id, b.id FROM l, b RETURNING id),
 		m AS (INSERT INTO messages (conversation_id, author_id, body, offer_amount, accepted_at) SELECT c.id, b.id, 'secret words', 12.50, now() FROM c, b),
-		d AS (INSERT INTO deals (listing_id, buyer_id, agreed_price, accepted_price, consent_price, cancelled_for_price, currency, status, closed_at, seller_confirmed_at, buyer_confirmed_at)
-			SELECT l.id, b.id, 3000.50, 2900, 2950, true, 'RUB', $3, now(), now(), now() FROM l, b RETURNING id)
+		d AS (INSERT INTO deals (listing_id, buyer_id, agreed_price, accepted_price, consent_price, cancelled_for_price, met, currency, status, closed_at, seller_confirmed_at, buyer_confirmed_at)
+			SELECT l.id, b.id, 3000.50, 2900, 2950, true, true, 'RUB', $3, now(), now(), now() FROM l, b RETURNING id)
 		INSERT INTO reviews (deal_id, author_id, target_id, positive, text) SELECT d.id, b.id, l.seller_id, true, 'thanks' FROM d, b, l`, title, buyer, status)
 }
 
@@ -459,7 +459,7 @@ var notExported = map[string]string{
 	"waitlist":              "",
 	"conversations":         "id",
 	"messages":              "id",
-	"deals":                 "id",
+	"deals":                 "id handover_code handover_attempts",
 	"reviews":               "",
 	"reports":               "id community_id target_id",
 	"mod_journal":           "id community_id",

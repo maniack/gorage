@@ -33,6 +33,8 @@ const (
 	// CodeOwnsCommunity, CodeOpenDeals: why an account cannot be deleted yet.
 	CodeOwnsCommunity = "owns_community"
 	CodeOpenDeals     = "open_deals"
+	// CodeWrongCode: the hand-over code is wrong, or was tried too often.
+	CodeWrongCode = "wrong_code"
 	// CodeMoved: another server leads the community; here it is read-only.
 	CodeMoved = "community_moved"
 	// CodeQuotaExhausted: the member has no invites left in the quota window.
@@ -73,6 +75,8 @@ func writeAppError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, 
 		writeError(w, r, http.StatusConflict, CodeOwnsCommunity, "hand your community over first")
 	case errors.Is(err, app.ErrOpenDeals):
 		writeError(w, r, http.StatusConflict, CodeOpenDeals, "complete or cancel your reservations first")
+	case errors.Is(err, app.ErrWrongCode):
+		writeError(w, r, http.StatusUnprocessableEntity, CodeWrongCode, "the code does not match")
 	case errors.Is(err, app.ErrConflict):
 		writeError(w, r, http.StatusConflict, CodeConflict, "already exists")
 	case errors.Is(err, app.ErrServerUnreachable):

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiAccountMultipleOutline, mdiCalendarOutline, mdiCloseCircleOutline, mdiShieldCheckOutline, mdiSproutOutline, mdiThumbUpOutline } from '@mdi/js'
+import { mdiAccountMultipleOutline, mdiCalendarOutline, mdiCloseCircleOutline, mdiQrcode, mdiShieldCheckOutline, mdiSproutOutline, mdiThumbUpOutline } from '@mdi/js'
 import { useI18n } from 'vue-i18n'
 import type { Trust } from '../api/types'
 import { formatDate } from '../format'
@@ -20,6 +20,7 @@ const { locale } = useI18n()
       </v-chip>
       <v-chip v-if="trust.deals === 0" size="x-small" color="warning" variant="tonal" data-testid="trust-no-deals">{{ $t('trust.noDeals') }}</v-chip>
       <v-chip v-else size="x-small" variant="tonal" data-testid="trust-deals">{{ $t('trust.deals', trust.deals) }}</v-chip>
+      <v-chip v-if="vouching && trust.met_deals" size="x-small" color="success" variant="tonal" :prepend-icon="mdiQrcode" data-testid="trust-met">{{ $t('trust.metDeals', { n: trust.met_deals }) }}</v-chip>
       <v-chip v-if="vouching && trust.auto_deals" size="x-small" variant="tonal" data-testid="trust-auto">{{ $t('trust.autoDeals', { n: trust.auto_deals }) }}</v-chip>
       <v-chip v-if="trust.rating !== null" size="x-small" variant="tonal" :prepend-icon="mdiThumbUpOutline" data-testid="trust-rating">
         {{ $t('trust.rating', { rating: trust.rating, n: trust.positive + trust.negative }) }}

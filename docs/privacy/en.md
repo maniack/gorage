@@ -85,7 +85,7 @@ After a cancelled reservation the app hides the contact again. What the other si
 
 It helps you decide whether to deal with a person without revealing who they are. It shows:
 
-- Completed deals: only those both sides confirmed. Deals closed automatically are shown separately.
+- Completed deals: only those both sides confirmed. Deals closed automatically are shown separately, and so are those confirmed by a code in person.
 - The share of positive reviews. A review is possible only after a deal.
 - How many reservations were cancelled because of this person, and out of how many. Usually these are the ones they cancelled themselves. If a seller raised the price above the agreed one and the buyer refused, the cancellation counts as the seller's.
 - Since when they have been in a community you share. They are marked as a newcomer while the account is younger than 14 days.
@@ -105,7 +105,8 @@ The only way into a community is an invitation, and the server remembers who bro
 - The price is agreed explicitly: one side offers, the other accepts. A new offer reopens the negotiation. The reservation starts from the agreed price, but the seller can enter another. You are then warned, and the reservation can be cancelled. If the price is above what you agreed to, a cancellation in the first 3 days counts as the seller's, not yours.
 - Earlier prices are on the chart: it shows if a price was raised before a “discount”. But a seller can delete the listing and create a new one without a history.
 - A reserved listing cannot be changed.
-- Both sides confirm the hand-over. If only one does, the deal closes by itself after a while and is marked so.
+- When you meet, the hand-over can be confirmed by a code: the buyer shows it when they have the item, and the seller scans or types it. Never send anybody the code in advance. The app does not need the camera: the phone's own camera reads the QR code.
+- Without the code both sides confirm the hand-over. If only one does, the deal closes by itself after a while and is marked so.
 - No money goes through the app. Pay in person, when you see the item.
 
 ## Protection from scams and data collection
