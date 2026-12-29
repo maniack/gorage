@@ -671,3 +671,10 @@ DESIGN §2, FEDERATION §2 and §5.
 - The brand colour in the light theme is darker (`#a84f12`) and the dark theme has dark text on orange: at least 4.5:1, checked by a test. The logo is unchanged.
 - Logs of the running server, 2026-12-27 to 29: no 5xx, panics or restarts; little traffic and no photo uploads, so a weak check.
 - **Follow-ups (not done):** `GET /communities/{id}/lead-claim` answers 404 for "no claim", which is noise in metrics and the console (API contract, the owner decides); after the event stream reconnects, the badge and an open chat are not refreshed until the next event; other screens show a load error without a retry; `job done` at INFO is most of the log; SPA pages are counted as `route="unmatched"`.
+
+### 2026-12-29 — web: signing in from a phone
+
+- A tester needed several attempts. By the logs the server refused nothing: from an iPhone they opened the invite in Safari four times in two minutes, and no widget sign-in reached the server. Then they started the bot and got into the Mini App, which knew nothing of the invite. The widget worked at 16:52, about four and a half minutes after the first visit. Starting the bot is not required for the widget.
+- What went wrong in the browser is not known: the widget's steps happen between the browser and Telegram. The likely cause is its way on a phone (a second tab, a phone number, a confirmation in Telegram and back).
+- The sign-in page now has "Open in Telegram" with the invite or listing in the link (`miniAppLink`), first on phones, and says how the widget's confirmation works.
+- **Not tried:** the button with a real invite in Telegram on a phone.

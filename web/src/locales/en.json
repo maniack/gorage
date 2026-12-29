@@ -50,6 +50,8 @@
     "botOn": "Notifications arrive in Telegram from the bot."
   },
   "signin": {
+    "openInTelegram": "Open in Telegram",
+    "widgetHint": "Signing in here in the browser: Telegram sends a message to confirm. Confirm it, then come back to this page.",
     "title": "Sign in",
     "devTitle": "Dev sign-in",
     "devHint": "Local development mode: pick a user to sign in as.",

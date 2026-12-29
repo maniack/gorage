@@ -74,6 +74,17 @@ describe('Telegram in the browser', () => {
     expect(script.dataset.requestAccess).toBeUndefined() // notifications need /start, not write access
   })
 
+  it.each([
+    ['/join/AbC-1_x', '?startapp=inv_AbC-1_x'],
+    ['/listings/5', '?startapp=l_5'],
+    ['/settings', '?startapp'],
+    ['//evil.example/join/x', '?startapp'],
+  ])('offers the Mini App on the sign-in page, keeping %s', async (path, want) => {
+    const { wrapper } = await mountAt('/signin?redirect=' + encodeURIComponent(path), { bot: 'gorage_test_bot', dev: false })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('open-in-telegram')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('open-in-telegram')).attributes('href')).toBe('https://t.me/gorage_test_bot' + want)
+  })
+
   it('signs in with the fields the widget redirects back with', async () => {
     const { router, api } = await mountAt('/signin?redirect=/listings/5&id=100003&first_name=Clara&auth_date=1766200000&hash=abc', {
       bot: 'gorage_test_bot',

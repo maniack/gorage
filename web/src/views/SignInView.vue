@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { mdiSend } from '@mdi/js'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 import { ApiError } from '../api/client'
 import type { DevUser } from '../api/types'
 import UserAvatar from '../components/UserAvatar.vue'
@@ -8,6 +10,7 @@ import { safeRedirect } from '../router-utils'
 import { useAuthStore } from '../stores/auth'
 import { useConfigStore } from '../stores/config'
 import { miniAppLaunch } from '../telegram/miniapp'
+import { miniAppLink } from '../telegram/startapp'
 import TelegramLogin from '../telegram/TelegramLogin.vue'
 
 const auth = useAuthStore()
@@ -23,6 +26,12 @@ const bot = ref<string | null>(null)
 // Inside Telegram the sign-in is automatic; reaching this page there means
 // it was rejected, and the widget would not work in a WebView anyway.
 const inMiniApp = miniAppLaunch() !== null
+
+// On a phone the widget means a second tab, a phone number and a trip to
+// Telegram and back, and it may get lost on the way: there the Mini App is
+// offered first.
+const { smAndDown } = useDisplay()
+const appLink = computed(() => (bot.value ? miniAppLink(bot.value, safeRedirect(route.query.redirect)) : ''))
 
 // The widget returns here with its signed fields next to ?redirect.
 function widgetFields(): Record<string, string> | null {
@@ -93,8 +102,14 @@ async function signIn(u: DevUser) {
       <v-progress-linear v-if="devUsers === null" indeterminate color="primary" />
 
       <template v-else>
-        <div v-if="bot" class="mb-4">
-          <TelegramLogin :bot="bot" :auth-url="authUrl()" />
+        <div v-if="bot" class="mb-4 d-flex ga-4" :class="smAndDown ? 'flex-column-reverse' : 'flex-column'">
+          <div>
+            <TelegramLogin :bot="bot" :auth-url="authUrl()" />
+            <p class="text-caption text-medium-emphasis text-center mt-2">{{ $t('signin.widgetHint') }}</p>
+          </div>
+          <v-btn :href="appLink" :variant="smAndDown ? 'flat' : 'tonal'" color="primary" size="large" block :prepend-icon="mdiSend" data-testid="open-in-telegram">
+            {{ $t('signin.openInTelegram') }}
+          </v-btn>
         </div>
         <template v-if="devUsers.length > 0">
           <div class="text-subtitle-1 font-weight-medium">{{ $t('signin.devTitle') }}</div>
