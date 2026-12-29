@@ -151,7 +151,8 @@ same for the Compose setup. For a cluster: [examples/kubernetes](examples/kubern
 ## Documentation
 
 - [docs/DESIGN.md](docs/DESIGN.md) — design, the source of truth.
-- [docs/privacy](docs/privacy) — what is stored and who sees it, as shown in the app.
+- [docs/privacy](docs/privacy) — what is stored and who sees it, as shown in the app. Whoever runs a server fills in
+  the [assessment](docs/privacy/assessment.md) there and keeps it; it is not shown.
 - [docs/PLAN.md](docs/PLAN.md) — implementation plan and progress log.
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) — how to take part, how to report a vulnerability.
 - [CLAUDE.md](CLAUDE.md) — development rules (humans and agents).

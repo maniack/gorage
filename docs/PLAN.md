@@ -765,3 +765,4 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - `POST /users/{id}/warnings`; a report can also end with a warning.
 - Known: a friend can tell somebody about their mark. Warnings and marks do not move to another server with the community; the marks are computed anew there.
 - Afterwards (migration 33): renamed to "experienced member", since next to "reliable" everybody else looked unreliable; an opt-out in the settings; the calculation for the administrator.
+- `docs/privacy/assessment.md`: a template for whoever runs a server, covering all processing, not only the mark.
