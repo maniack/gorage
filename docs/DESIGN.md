@@ -232,6 +232,8 @@ Pagination is cursor-based; filtering happens in SQL before the page is cut.
 - Screens: feed, listing view, listing editor (photos, visibility, price/currency), my listings, conversations + chat, deal view (contact, complete/cancel, review), community (members tree, invites, reports for moderators), profile/settings, invite landing, admin (create community).
 - Vite builds into `internal/webui/dist`, embedded with `//go:embed`. The index HTML is served with `no-store`; hashed assets with `immutable`. A running SPA compares its entry script with the current index when it returns to the foreground or navigates, and reloads into a new release at a moment when no input is lost. Unknown non-API paths fall back to `index.html`. CSP: `default-src 'self'`, scripts also from `https://telegram.org` (Login Widget), frames from `https://oauth.telegram.org`, `frame-ancestors 'self' https://web.telegram.org` (Telegram Web embeds the Mini App), styles `'unsafe-inline'` (Vuetify injects its theme), no `eval`. In development, Vite proxies `/api` and `/telegram` to the Go server.
 
+- **Privacy and trust** (`/privacy`, readable without signing in; linked from sign-in, the first-run screen and the account menu): what is stored, who sees it, how trust and transparency work. The text is `docs/privacy/<language>.md`; the web build renders it to HTML. It describes what the code does: a change to stored data, visibility, retention or what leaves the server changes both files.
+
 ## 8. Telegram bot
 
 - **Modes** (`--telegram-mode`):

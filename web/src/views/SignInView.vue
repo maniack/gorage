@@ -145,6 +145,7 @@ async function signIn(u: DevUser) {
           {{ $t(inMiniApp ? 'signin.miniAppFailed' : 'signin.unavailable') }}
         </v-alert>
       </template>
+      <p class="text-caption text-center mt-4"><router-link :to="{ name: 'privacy' }" class="text-medium-emphasis" data-testid="privacy-link">{{ $t('nav.privacy') }}</router-link></p>
     </v-card-text>
   </v-card>
 </template>

@@ -37,6 +37,7 @@ async function save() {
         <p class="mb-4">{{ $t('welcome.text') }}</p>
         <CurrencySelect v-model="currency" />
         <v-alert v-if="failed" type="error" variant="tonal" class="mt-4">{{ $t('errors.generic') }}</v-alert>
+        <p class="text-caption mt-4"><router-link :to="{ name: 'privacy' }" class="text-medium-emphasis" data-testid="privacy-link">{{ $t('nav.privacy') }}</router-link></p>
       </v-card-text>
       <v-card-actions class="px-4 pb-4">
         <v-btn type="submit" color="primary" variant="flat" size="large" block :disabled="!currency" :loading="busy" data-testid="welcome-continue">

@@ -701,3 +701,9 @@ DESIGN §2, FEDERATION §2 and §5.
 - `listing_price_history`: the previous price is kept in the transaction of the edit. Changes before the migration are unknown. The owner decided that everyone who sees the listing sees it, on the listing page. Migration 24 marks the prices that were published; those only a draft had are never returned. The page draws them as a step line (`PriceHistory.vue`, plain SVG, no library) with the list beneath; prices in several currencies are only listed. The line starts at the first publication (migration 25, `listings.published_at`; for earlier listings an estimate: the last publication, or the first change of a published price if that was sooner).
 - Both travel with exports and backups (`past_prices`, `accepted_at`; the format number is unchanged, older servers ignore them). A buyer's own item does not contain the past prices.
 - `ChatView.vue` is over 300 lines; the offer moved to `OfferLine.vue`. The reservation dialog is the next candidate.
+
+### 2026-12-29 — privacy and trust page (owner's request)
+
+- `/privacy` shows `docs/privacy/{ru,en}.md`. A small Vite plugin renders them with `marked` (MIT, build only), so the browser gets HTML and no parser. The Docker build context now includes `docs/privacy`.
+- The text was checked against the code. It says openly that chats are not end-to-end encrypted, that an account cannot be deleted or exported from the app, and that most data has no retention limit.
+- The page names no operator: it says "the server's administrator". Contact details would need a setting.

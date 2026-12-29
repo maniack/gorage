@@ -30,6 +30,8 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
       { path: '/kept', name: 'kept', component: () => import('./federation/KeptView.vue') },
       // Public: the invite preview is shown before sign-in.
       { path: '/join/:code', name: 'join', component: () => import('./communities/JoinView.vue'), props: true, meta: { public: true } },
+      // Public: people read it before they sign in.
+      { path: '/privacy', name: 'privacy', component: () => import('./views/PrivacyView.vue'), meta: { public: true } },
       { path: '/signin', name: 'signin', component: () => import('./views/SignInView.vue'), meta: { public: true, bare: true } },
       { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { bare: true } },
       { path: '/dev/notifications', name: 'dev-notifications', component: () => import('./dev/DevNotificationsView.vue') },

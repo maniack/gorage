@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
+import { marked } from 'marked'
 import vuetify from 'vite-plugin-vuetify'
 import { defineConfig, type Plugin } from 'vitest/config'
 
@@ -17,8 +18,18 @@ const keepGitkeep: Plugin = {
   },
 }
 
+// Markdown is rendered while building: the browser gets ready HTML and no
+// parser. Only for files of this repository: their HTML is not sanitized.
+const markdown: Plugin = {
+  name: 'gorage-markdown',
+  transform(code, id) {
+    if (!id.endsWith('.md')) return
+    return { code: `export default ${JSON.stringify(marked.parse(code, { async: false }))}`, map: null }
+  },
+}
+
 export default defineConfig({
-  plugins: [vue(), vuetify({ autoImport: true }), keepGitkeep],
+  plugins: [vue(), vuetify({ autoImport: true }), markdown, keepGitkeep],
   build: {
     outDir,
     emptyOutDir: true,
@@ -35,8 +46,8 @@ export default defineConfig({
     },
   },
   server: {
-    // currencies.json and catalog.json are shared with the Go backend.
-    fs: { allow: ['.', '../internal/money', '../internal/catalog'] },
+    // currencies.json and catalog.json are shared with the Go backend; the policy is a document.
+    fs: { allow: ['.', '../internal/money', '../internal/catalog', '../docs/privacy'] },
     proxy: {
       '/api': goServer,
       '/telegram': goServer,

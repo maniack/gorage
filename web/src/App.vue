@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiBellOutline, mdiCogOutline, mdiLogout, mdiMagnify, mdiPlus } from '@mdi/js'
+import { mdiBellOutline, mdiCogOutline, mdiLogout, mdiMagnify, mdiPlus, mdiShieldAccountOutline } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -160,6 +160,7 @@ async function signOut() {
             <v-list-item :title="auth.me?.display_name" :subtitle="handle" />
             <v-divider class="my-1" />
             <v-list-item :to="{ name: 'settings' }" :prepend-icon="mdiCogOutline" :title="t('nav.settings')" data-testid="menu-settings" />
+            <v-list-item :to="{ name: 'privacy' }" :prepend-icon="mdiShieldAccountOutline" :title="t('nav.privacy')" data-testid="menu-privacy" />
             <v-list-item v-if="ui.devMode" :to="{ name: 'dev-notifications' }" :prepend-icon="mdiBellOutline" :title="t('dev.notifications')" data-testid="menu-dev-notifications" />
             <v-list-item :prepend-icon="mdiLogout" :title="t('menu.signOut')" data-testid="menu-signout" @click="signOut" />
           </v-list>

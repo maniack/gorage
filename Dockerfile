@@ -7,6 +7,8 @@ COPY web ./
 # Shared with the Go backend; the SPA imports the JSON from there.
 COPY internal/money/currencies.json /src/internal/money/
 COPY internal/catalog/catalog.json /src/internal/catalog/
+# Shown in the app.
+COPY docs/privacy /src/docs/privacy
 RUN npm run build
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build

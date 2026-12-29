@@ -1,4 +1,4 @@
-# Allow-list: anything not named here (secrets, var/, .git, docs) never
+# Allow-list: anything not named here (secrets, var/, .git, other docs) never
 # reaches the build context.
 *
 !go.mod
@@ -6,6 +6,7 @@
 !cmd
 !internal
 !web
+!docs/privacy
 internal/webui/dist/*
 !internal/webui/dist/.gitkeep
 web/node_modules
