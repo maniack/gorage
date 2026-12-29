@@ -591,7 +591,7 @@
   },
   "trust": {
     "reliable": "Reliable member",
-    "reliableHint": "A good record of deals here. It is no guarantee: pay when you see the item. No mark means nothing bad.",
+    "reliableHint": "Calculated automatically from the record on this server. It is no judgement of the person and no guarantee: pay when you see the item. Having no mark does not mean that a member is bad.",
     "newcomer": "New member",
     "noDeals": "No deals yet",
     "deals": "{n} deal | {n} deals",

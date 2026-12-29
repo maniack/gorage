@@ -94,7 +94,7 @@ It helps you decide whether to deal with a person without revealing who they are
 
 ### The “Reliable member” mark
 
-The server marks members with a good record, sellers and buyers alike. It considers:
+This is an automatically calculated measure of trust. It serves only transparency and trust between members, and does not judge anybody's personality or character. Sellers and buyers with a good record alike get the mark. The server considers:
 
 - completed deals with different people, especially those confirmed by a code in person;
 - reviews;
@@ -103,7 +103,9 @@ The server marks members with a good record, sellers and buyers alike. It consid
 
 Deals and reviews between somebody and the person who invited them do not count. Suspended and banned people lose the mark at once.
 
-The mark is seen by those who view your listings, chat with you or have a deal with you. We do not show it to the person themselves, and do not disclose the exact calculation, so that nobody can game it. It affects nothing: everybody has the same possibilities. Having no mark means nothing bad.
+The mark is shown only in listings, in deals and in the chats about them, to the other side. We do not show it to the member themselves, and do not disclose the exact calculation, so that nobody can game it.
+
+The mark gives no advantages, neither on the server nor in communities: everybody has the same possibilities. **Having no mark does not mean that a member is bad.** They may have joined recently, for example, or bought and sold little so far.
 
 You can ask the server's administrator whether you have the mark, and object to it.
 
