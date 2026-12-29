@@ -22,7 +22,7 @@ import (
 )
 
 // Everything in the community that the backup must not be able to read.
-var secrets = []string{"Oak table", "a scratch on the left", "meet at the back door", "wonderful buyer", "4321", "Clara", "Boris", "clara", "rude in the chat", "JPEG-OF-A-TABLE"}
+var secrets = []string{"Oak table", "a scratch on the left", "meet at the back door", "wonderful buyer", "43217.89", "Clara", "Boris", "clara", "rude in the chat", "JPEG-OF-A-TABLE"}
 
 func (a *testAPI) sql(query string, args ...any) {
 	a.t.Helper()
@@ -36,12 +36,12 @@ func (s *twoServers) lived() {
 	m := s.main
 	m.t.Helper()
 	boris, clara := m.uid[tgBoris], m.uid[tgClara]
-	m.sql(`INSERT INTO listings (seller_id, title, description, category, condition, price_type, price_amount, currency, visibility, status) VALUES ($1, 'Oak table', 'a scratch on the left', 'furniture', 'good', 'fixed', 4321, 'EUR', 'communities', 'sold')`, boris)
+	m.sql(`INSERT INTO listings (seller_id, title, description, category, condition, price_type, price_amount, currency, visibility, status) VALUES ($1, 'Oak table', 'a scratch on the left', 'furniture', 'good', 'fixed', 43217.89, 'EUR', 'communities', 'sold')`, boris)
 	m.sql(`INSERT INTO listing_communities (listing_id, community_id) SELECT id, $1 FROM listings`, m.cid)
 	m.sql(`INSERT INTO listing_photos (listing_id, position, blob_key, width, height, phash, had_exif) SELECT id, 0, 'photos/table', 10, 10, 1, false FROM listings`)
 	m.sql(`INSERT INTO conversations (listing_id, buyer_id) SELECT id, $1 FROM listings`, clara)
 	m.sql(`INSERT INTO messages (conversation_id, author_id, body) SELECT id, $1, 'meet at the back door' FROM conversations`, clara)
-	m.sql(`INSERT INTO deals (listing_id, buyer_id, agreed_price, currency, status, closed_at, seller_confirmed_at, buyer_confirmed_at) SELECT id, $1, 4321, 'EUR', 'completed', now(), now(), now() FROM listings`, clara)
+	m.sql(`INSERT INTO deals (listing_id, buyer_id, agreed_price, currency, status, closed_at, seller_confirmed_at, buyer_confirmed_at) SELECT id, $1, 43217.89, 'EUR', 'completed', now(), now(), now() FROM listings`, clara)
 	m.sql(`INSERT INTO reviews (deal_id, author_id, target_id, positive, text) SELECT id, $1, $2, true, 'wonderful buyer' FROM deals`, boris, clara)
 	m.sql(`INSERT INTO reports (reporter_id, target_type, target_id, community_id, reason) VALUES ($1, 'user', $2, $3, 'rude in the chat')`, clara, m.uid[tgAnna], m.cid)
 	for _, size := range []string{"full", "thumb"} {
@@ -167,8 +167,8 @@ func TestBackupCopyIsLockedAndComplete(t *testing.T) {
 		seen.Write(s.item(n))
 	}
 	for _, secret := range secrets {
-		if strings.Contains(seen.String(), secret) {
-			t.Errorf("the backup can read %q", secret)
+		if at := strings.Index(seen.String(), secret); at >= 0 {
+			t.Errorf("the backup can read %q: %q", secret, seen.String()[max(0, at-40):min(seen.Len(), at+40)])
 		}
 	}
 
