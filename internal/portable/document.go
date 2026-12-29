@@ -78,19 +78,20 @@ type Member struct {
 }
 
 type Listing struct {
-	UID         string    `json:"uid" db:"uid"`
-	Seller      string    `json:"seller" db:"seller"`
-	Title       string    `json:"title" db:"title"`
-	Description string    `json:"description" db:"description"`
-	Category    string    `json:"category" db:"category"`
-	Condition   string    `json:"condition" db:"condition"`
-	PriceType   string    `json:"price_type" db:"price_type"`
-	PriceAmount *string   `json:"price_amount,omitempty" db:"price_amount"`
-	Currency    *string   `json:"currency,omitempty" db:"currency"`
-	Status      string    `json:"status" db:"status"`
-	CreatedAt   time.Time `json:"created_at" db:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at" db:"updated_at"`
-	BumpedAt    time.Time `json:"bumped_at" db:"bumped_at"`
+	UID         string     `json:"uid" db:"uid"`
+	Seller      string     `json:"seller" db:"seller"`
+	Title       string     `json:"title" db:"title"`
+	Description string     `json:"description" db:"description"`
+	Category    string     `json:"category" db:"category"`
+	Condition   string     `json:"condition" db:"condition"`
+	PriceType   string     `json:"price_type" db:"price_type"`
+	PriceAmount *string    `json:"price_amount,omitempty" db:"price_amount"`
+	Currency    *string    `json:"currency,omitempty" db:"currency"`
+	Status      string     `json:"status" db:"status"`
+	CreatedAt   time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at" db:"updated_at"`
+	BumpedAt    time.Time  `json:"bumped_at" db:"bumped_at"`
+	PublishedAt *time.Time `json:"published_at,omitempty" db:"published_at"`
 	// The current price was published before the listing became a draft.
 	PriceWasShown bool `json:"price_was_shown,omitempty" db:"price_was_shown"`
 	// Oldest first; without the current price.

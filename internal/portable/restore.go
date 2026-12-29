@@ -13,6 +13,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"filippo.io/age"
 	"github.com/jackc/pgx/v5"
@@ -333,6 +334,14 @@ func (in *restorer) insertMembers(ctx context.Context) error {
 	return nil
 }
 
+// publishedAt: files made before it was kept have only the last publication.
+func publishedAt(l Listing) *time.Time {
+	if l.PublishedAt == nil && l.Status != store.ListingDraft {
+		return &l.BumpedAt
+	}
+	return l.PublishedAt
+}
+
 // insertListings: a listing that came with another community is only added to
 // this one. Listings for the whole old server become the community's: the
 // members of other communities here never were their audience.
@@ -343,9 +352,9 @@ func (in *restorer) insertListings(ctx context.Context) error {
 			return err
 		}
 		v, inserted, err := in.insertID(ctx, "listing", `
-			INSERT INTO listings (uid, seller_id, title, description, category, condition, price_type, price_amount, currency, visibility, status, created_at, updated_at, bumped_at, price_was_shown)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::numeric, $9, 'communities', $10, $11, $12, $13, $14) ON CONFLICT (uid) DO NOTHING RETURNING id`,
-			l.UID, seller, l.Title, l.Description, l.Category, l.Condition, l.PriceType, l.PriceAmount, l.Currency, l.Status, l.CreatedAt, l.UpdatedAt, l.BumpedAt, l.PriceWasShown)
+			INSERT INTO listings (uid, seller_id, title, description, category, condition, price_type, price_amount, currency, visibility, status, created_at, updated_at, bumped_at, price_was_shown, published_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::numeric, $9, 'communities', $10, $11, $12, $13, $14, $15) ON CONFLICT (uid) DO NOTHING RETURNING id`,
+			l.UID, seller, l.Title, l.Description, l.Category, l.Condition, l.PriceType, l.PriceAmount, l.Currency, l.Status, l.CreatedAt, l.UpdatedAt, l.BumpedAt, l.PriceWasShown, publishedAt(l))
 		if err != nil {
 			return err
 		}

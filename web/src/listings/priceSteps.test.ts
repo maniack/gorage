@@ -12,6 +12,11 @@ describe('priceSteps', () => {
     expect(change(steps, 'en')).toBe('-50%')
   })
 
+  it('starts when the listing was published, not created', () => {
+    const steps = priceSteps(fakeListing(1, { published_at: '2026-12-05T00:00:00Z', price_history: [past('2000', 8)] }), now)
+    expect([steps[0]!.from, steps[0]!.x1]).toEqual(['2026-12-05T00:00:00Z', 0.5])
+  })
+
   it('ends a sold listing when it closed, not today', () => {
     const l = fakeListing(1, { status: 'sold', updated_at: '2026-12-05T00:00:00Z', price_history: [past('2000', 3)] })
     expect(priceSteps(l, now)[0]!.x1).toBe(0.5)

@@ -35,6 +35,7 @@ type listingJSON struct {
 	CreatedAt   time.Time          `json:"created_at"`
 	UpdatedAt   time.Time          `json:"updated_at"`
 	BumpedAt    time.Time          `json:"bumped_at"`
+	PublishedAt *time.Time         `json:"published_at"` // the first time; null for a draft that never was
 	Seller      personJSON         `json:"seller"`
 	Favorite    bool               `json:"favorite"`
 	IsMine      bool               `json:"is_mine"`
@@ -66,6 +67,10 @@ func toListingJSON(r store.ListingRow, viewer int64) listingJSON {
 		PriceType: r.PriceType, Visibility: r.Visibility, Status: r.Status,
 		CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC(), BumpedAt: r.BumpedAt.UTC(),
 		Favorite: r.Favorite, IsMine: r.SellerID == viewer,
+	}
+	if r.PublishedAt != nil {
+		t := r.PublishedAt.UTC()
+		out.PublishedAt = &t
 	}
 	if r.PriceAmount.Valid && r.Currency != nil {
 		cur := strings.TrimSpace(*r.Currency)

@@ -14,13 +14,16 @@ export interface PriceStep {
   y: number
 }
 
+// A draft that never was published shows its own dates, to its seller only.
+export const shownSince = (l: Listing) => l.published_at ?? l.created_at
+
 // priceSteps lays the listing's prices out in time, or returns [] when a line
 // would mislead: nothing has changed, or the prices are in several currencies.
 export function priceSteps(l: Listing, now = new Date()): PriceStep[] {
   const past = l.price_history ?? []
   const prices = [...past, { price_type: l.price_type, price_amount: l.price_amount, currency: l.currency, replaced_at: null }]
   if (!past.length || new Set(prices.map((p) => p.currency).filter(Boolean)).size > 1) return []
-  const start = Date.parse(l.created_at)
+  const start = Date.parse(shownSince(l))
   // The price of a closed listing no longer lasts.
   const open = l.status === 'active' || l.status === 'reserved'
   const end = Math.max(open ? now.getTime() : Date.parse(l.updated_at), Date.parse(past.at(-1)!.replaced_at))
@@ -29,7 +32,7 @@ export function priceSteps(l: Listing, now = new Date()): PriceStep[] {
   const max = Math.max(...values)
   const range = max - Math.min(...values)
   return prices.map((p, i) => {
-    const from = i ? past[i - 1]!.replaced_at : l.created_at
+    const from = i ? past[i - 1]!.replaced_at : shownSince(l)
     return {
       price_type: p.price_type,
       price_amount: p.price_amount,

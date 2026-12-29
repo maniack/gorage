@@ -92,7 +92,7 @@ listings         id, seller_id, title, description, category,
                  visibility (communities|instance),
                  status (draft|active|reserved|sold|archived|hidden),
                  search tsvector (generated), created_at, updated_at, bumped_at,
-                 price_was_shown (drafts: the current price was published before)
+                 published_at null (the first time), price_was_shown (drafts: the current price was published before)
 listing_price_history  id, listing_id, price_type, price_amount, currency, replaced_at, shown
                  (prices the seller has changed; the current one is in listings)
 listing_communities  listing_id, community_id                 pk(listing_id, community_id)

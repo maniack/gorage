@@ -38,6 +38,7 @@ type Listing struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	BumpedAt    time.Time
+	PublishedAt *time.Time // the first time; nil for a draft that never was
 }
 
 // ListingRow is a listing as shown to a viewer. The seller's identity is
@@ -57,7 +58,7 @@ type CommunityRef struct {
 
 var listingRowSelect = `
 	SELECT l.id, l.title, l.description, l.category, l.condition, l.price_type, l.price_amount,
-	       l.currency, l.visibility, l.status, l.created_at, l.updated_at, l.bumped_at, l.seller_id,` + personColumns("l.seller_id", "sp_") + `,
+	       l.currency, l.visibility, l.status, l.created_at, l.updated_at, l.bumped_at, l.published_at, l.seller_id,` + personColumns("l.seller_id", "sp_") + `,
 	       EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = @viewer AND f.listing_id = l.id) AS favorite,
 	       (SELECT p.id FROM listing_photos p WHERE p.listing_id = l.id ORDER BY p.position LIMIT 1) AS cover_photo_id
 	FROM listings l` + personJoin("l.seller_id", "sp_")
@@ -68,6 +69,9 @@ func (db *DB) CreateListing(ctx context.Context, l Listing, communityIDs []int64
 		// GORM fills CreatedAt/UpdatedAt by convention but not BumpedAt; a
 		// zero bump time would sink the listing to the end of every feed.
 		return Listing{}, errors.New("create listing: bumped_at is not set")
+	}
+	if l.Status != ListingDraft && l.PublishedAt == nil {
+		l.PublishedAt = &l.CreatedAt
 	}
 	err := db.InTx(ctx, func(tx *DB) error {
 		if err := translate(tx.Gorm.Omit("search").Create(&l).Error, "create listing"); err != nil {
@@ -100,7 +104,7 @@ func (db *DB) updateListing(ctx context.Context, id int64, updates map[string]an
 			if err := tx.lockEditable(ctx, id); err != nil {
 				return err
 			}
-			if err := tx.keepPrice(ctx, id, updates); err != nil {
+			if err := tx.noteHistory(ctx, id, updates); err != nil {
 				return err
 			}
 		}
@@ -296,7 +300,10 @@ func (db *DB) UpsertListingByTitle(ctx context.Context, l Listing, communityIDs 
 	updates := map[string]any{
 		"description": l.Description, "category": l.Category, "condition": l.Condition, "price_type": l.PriceType,
 		"price_amount": l.PriceAmount, "currency": l.Currency, "visibility": l.Visibility, "status": l.Status,
-		"created_at": l.CreatedAt, "updated_at": l.UpdatedAt, "bumped_at": l.BumpedAt,
+		"created_at": l.CreatedAt, "updated_at": l.UpdatedAt, "bumped_at": l.BumpedAt, "published_at": nil,
+	}
+	if l.Status != ListingDraft {
+		updates["published_at"] = l.CreatedAt
 	}
 	if err := db.updateListing(ctx, existing.ID, updates, &communityIDs, false); err != nil {
 		return Listing{}, err

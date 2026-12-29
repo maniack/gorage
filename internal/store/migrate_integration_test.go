@@ -263,3 +263,50 @@ func TestInviteOfEarlierMembers(t *testing.T) {
 		t.Errorf("invites of earlier members (-want +got):\n%s", diff)
 	}
 }
+
+// Listings from before migration 25 get the latest date their first
+// publication can have had, also in a community that moved away.
+func TestPublicationOfEarlierListings(t *testing.T) {
+	db := open(t, pgtest.NewDatabase(t))
+	m := migrator(t, db)
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	st, err := m.Status(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range st {
+		if s.Version >= 25 {
+			if err := m.Down(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if _, err := db.Pool.Exec(t.Context(), `
+		INSERT INTO users (tg_id, display_name, language) VALUES (1, 'U', 'en');
+		INSERT INTO communities (slug, title, created_by) VALUES ('gone', 'Gone', 1);
+		INSERT INTO listings (seller_id, title, category, condition, price_type, status, created_at, bumped_at) VALUES
+			(1, 'a draft', 'other', 'good', 'free', 'draft',  '2026-01-01', '2026-01-01'),
+			(1, 'active',  'other', 'good', 'free', 'active', '2026-01-01', '2026-01-05'),
+			(1, 'again',   'other', 'good', 'free', 'active', '2026-01-01', '2026-01-09'),
+			(1, 'moved',   'other', 'good', 'free', 'sold',   '2026-01-01', '2026-01-03');
+		INSERT INTO listing_price_history (listing_id, price_type, replaced_at, shown) VALUES
+			(3, 'free', '2026-01-02', false), (3, 'free', '2026-01-06', true), (3, 'free', '2026-01-07', true);
+		INSERT INTO listing_communities (listing_id, community_id) VALUES (4, 1);
+		INSERT INTO servers (key, name, url, card_version, card) VALUES (decode(repeat('01', 32), 'hex'), 'Other', 'https://other.example', 1, '{}');
+		UPDATE communities SET moved_to = decode(repeat('01', 32), 'hex'), moved_at = now(), term = term + 1 WHERE id = 1;`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	if err := db.Gorm.WithContext(t.Context()).Raw(`
+		SELECT title || ' ' || coalesce(to_char(published_at, 'DD'), '-') FROM listings ORDER BY id`).Scan(&got).Error; err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"a draft -", "active 05", "again 06", "moved 03"}, got); diff != "" {
+		t.Errorf("publication dates (-want +got):\n%s", diff)
+	}
+}

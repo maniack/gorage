@@ -152,6 +152,7 @@ export interface Listing {
   created_at: string
   updated_at: string
   bumped_at: string
+  published_at?: string | null // the first time; null for a draft that never was
   seller: Person
   favorite: boolean
   is_mine: boolean

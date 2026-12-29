@@ -213,3 +213,34 @@ func TestPublicPriceHistory(t *testing.T) {
 	}
 	m.expect(m.do("GET", fmt.Sprintf("/listings/%d", l.ID), m.tok[tgEmma], nil), 404) // not in Maple House
 }
+
+func TestPublishedAt(t *testing.T) {
+	m := newMarket(t)
+	published := func(id int64) *string {
+		t.Helper()
+		var out struct {
+			PublishedAt *string `json:"published_at"`
+		}
+		m.expect(m.do("GET", fmt.Sprintf("/listings/%d", id), m.tok[tgBoris], nil), 200).decode(t, &out)
+		return out.PublishedAt
+	}
+	if at := published(m.create(tgBoris, map[string]any{"title": "Lamp"}).ID); at == nil {
+		t.Error("published at once: no date")
+	}
+	draft := m.create(tgBoris, map[string]any{"title": "Desk", "status": "draft"}).ID
+	m.expect(m.edit(tgBoris, draft, map[string]any{"title": "Oak desk"}), 200)
+	if at := published(draft); at != nil {
+		t.Errorf("a draft was published at %s", *at)
+	}
+	m.expect(m.edit(tgBoris, draft, map[string]any{"status": "active"}), 200)
+	first := published(draft)
+	if first == nil {
+		t.Fatal("no date after publishing")
+	}
+	for _, status := range []string{"draft", "active"} {
+		m.expect(m.edit(tgBoris, draft, map[string]any{"status": status}), 200)
+		if at := published(draft); at == nil || *at != *first {
+			t.Errorf("%s: the first publication moved from %s to %v", status, *first, at)
+		}
+	}
+}

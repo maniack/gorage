@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Listing } from '../api/types'
 import { formatDate } from '../format'
 import { listingPrice } from './price'
-import { change, priceSteps, type PriceStep } from './priceSteps'
+import { change, priceSteps, shownSince, type PriceStep } from './priceSteps'
 
 const props = defineProps<{ listing: Listing }>()
 const { t, locale } = useI18n()
@@ -72,7 +72,7 @@ function move(by: number) {
         </div>
       </div>
       <div class="d-flex justify-space-between text-caption text-medium-emphasis" data-testid="price-dates">
-        <span>{{ formatDate(listing.created_at, locale) }}</span>
+        <span>{{ formatDate(shownSince(listing), locale) }}</span>
         <span>{{ open ? $t('listings.today') : formatDate(listing.updated_at, locale) }}</span>
       </div>
     </template>
