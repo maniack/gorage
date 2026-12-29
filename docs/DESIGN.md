@@ -91,9 +91,10 @@ listings         id, seller_id, title, description, category,
                  price_type (fixed|negotiable|free), price_amount numeric null, currency char(3) null,
                  visibility (communities|instance),
                  status (draft|active|reserved|sold|archived|hidden),
-                 search tsvector (generated), created_at, updated_at, bumped_at
-listing_price_history  id, listing_id, price_type, price_amount, currency, replaced_at
-                 (prices the seller has changed; the current one is in listings; not shown yet)
+                 search tsvector (generated), created_at, updated_at, bumped_at,
+                 price_was_shown (drafts: the current price was published before)
+listing_price_history  id, listing_id, price_type, price_amount, currency, replaced_at, shown
+                 (prices the seller has changed; the current one is in listings)
 listing_communities  listing_id, community_id                 pk(listing_id, community_id)
 listing_photos   id, listing_id, position, blob_key, width, height, created_at,
                  phash, had_exif, camera, taken_at (anti-fraud, no GPS)
@@ -185,7 +186,7 @@ POST   /invites/{code}/accept
 
 GET    /listings?community=&q=&category=&price_type=&min=&max=&mine=&favorites=&cursor=
 POST   /listings
-GET    /listings/{id}
+GET    /listings/{id}                  incl. price_history: earlier published prices, for everyone who sees the listing; never those only a draft had
 PATCH  /listings/{id}
 POST   /listings/{id}/photos           multipart
 DELETE /listings/{id}/photos/{pid}

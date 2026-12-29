@@ -49,6 +49,15 @@ type listingJSON struct {
 	Waitlisted bool `json:"waitlisted,omitempty"`
 	// The "photos taken by the seller" badge (detail only).
 	OwnPhotos bool `json:"own_photos,omitempty"`
+	// Earlier published prices, oldest first (detail only).
+	PriceHistory []pastPriceJSON `json:"price_history,omitempty"`
+}
+
+type pastPriceJSON struct {
+	PriceType   string    `json:"price_type"`
+	PriceAmount *string   `json:"price_amount"`
+	Currency    *string   `json:"currency"`
+	ReplacedAt  time.Time `json:"replaced_at"`
 }
 
 func toListingJSON(r store.ListingRow, viewer int64) listingJSON {
@@ -110,6 +119,11 @@ func (h *handlers) viewToJSON(req *http.Request, v app.ListingView, viewer int64
 		}
 	}
 	out.OwnPhotos = v.OwnPhotos
+	for _, h := range v.PastPrices {
+		// Reuse the listing formatter for the price.
+		priced := toListingJSON(store.ListingRow{Listing: store.Listing{PriceAmount: h.PriceAmount, Currency: h.Currency}}, viewer)
+		out.PriceHistory = append(out.PriceHistory, pastPriceJSON{h.PriceType, priced.PriceAmount, priced.Currency, h.ReplacedAt.UTC()})
+	}
 	out.Communities = make([]communityRefJSON, 0, len(v.Communities))
 	for _, c := range v.Communities {
 		out.Communities = append(out.Communities, communityRefJSON(c))

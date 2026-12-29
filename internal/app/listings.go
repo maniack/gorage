@@ -54,7 +54,8 @@ type ListingView struct {
 	store.ListingRow
 	Communities []store.CommunityRef
 	IsMine      bool
-	OwnPhotos   bool // the "photos taken by the seller" badge; set by Detail only
+	OwnPhotos   bool              // the "photos taken by the seller" badge; set by Detail only
+	PastPrices  []store.PastPrice // published ones, oldest first; set by Detail only
 }
 
 // Create publishes (or drafts) a listing. The seller must be an active
@@ -110,7 +111,32 @@ func (s *Listings) Detail(ctx context.Context, p Principal, id int64) (ListingVi
 	if v.OwnPhotos, err = s.db.OwnPhotos(ctx, id, photoMatchDistance); err != nil {
 		return ListingView{}, err
 	}
+	past, err := s.db.ShownPrices(ctx, id)
+	if err != nil {
+		return ListingView{}, err
+	}
+	v.PastPrices = visibleChanges(past, v.Listing)
 	return v, nil
+}
+
+// visibleChanges drops a price followed by the same one: what changed in
+// between was only in a draft.
+func visibleChanges(past []store.PastPrice, l store.Listing) []store.PastPrice {
+	next := store.PastPrice{PriceType: l.PriceType, PriceAmount: l.PriceAmount, Currency: l.Currency}
+	var out []store.PastPrice
+	for _, p := range slices.Backward(past) {
+		if !samePrice(p, next) {
+			out = append(out, p)
+			next = p
+		}
+	}
+	slices.Reverse(out)
+	return out
+}
+
+func samePrice(a, b store.PastPrice) bool {
+	return a.PriceType == b.PriceType && a.PriceAmount.Valid == b.PriceAmount.Valid && a.PriceAmount.Decimal.Equal(b.PriceAmount.Decimal) &&
+		(a.Currency == nil) == (b.Currency == nil) && (a.Currency == nil || *a.Currency == *b.Currency)
 }
 
 // Seller-controlled status transitions in this step: draft ↔ active →

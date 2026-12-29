@@ -169,3 +169,47 @@ func TestPriceHistory(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicPriceHistory(t *testing.T) {
+	m := newMarket(t)
+	l := m.create(tgBoris, map[string]any{"title": "Desk", "price_amount": "200", "currency": "EUR", "price_type": "fixed", "status": "draft", "community_ids": []int64{m.maple}})
+	seen := func() string {
+		t.Helper()
+		var out struct {
+			History []struct {
+				Type   string  `json:"price_type"`
+				Amount *string `json:"price_amount"`
+			} `json:"price_history"`
+		}
+		m.expect(m.do("GET", fmt.Sprintf("/listings/%d", l.ID), m.tok[tgClara], nil), 200).decode(t, &out)
+		var s []string
+		for _, h := range out.History {
+			if h.Amount == nil {
+				s = append(s, h.Type)
+				continue
+			}
+			s = append(s, *h.Amount)
+		}
+		return strings.Join(s, " ")
+	}
+	for _, step := range []struct {
+		name  string
+		edits []map[string]any
+		want  string
+	}{
+		{"a price only the draft had", []map[string]any{{"price_amount": "150"}, {"status": "active"}}, ""},
+		{"cheaper", []map[string]any{{"price_amount": "100"}}, "150.00"},
+		{"changed in a draft and back", []map[string]any{{"status": "draft"}, {"price_amount": "300"}, {"price_amount": "100"}, {"status": "active"}}, "150.00"},
+		{"changed in a draft", []map[string]any{{"status": "draft"}, {"title": "Oak desk"}, {"price_amount": "90"}, {"price_amount": "80"}, {"status": "active"}}, "150.00 100.00"},
+		{"changed while withdrawing", []map[string]any{{"status": "draft", "price_type": "free"}, {"status": "active"}}, "150.00 100.00 80.00"},
+		{"no longer free", []map[string]any{{"price_type": "fixed", "price_amount": "5", "currency": "EUR"}}, "150.00 100.00 80.00 free"},
+	} {
+		for _, e := range step.edits {
+			m.expect(m.edit(tgBoris, l.ID, e), 200)
+		}
+		if got := seen(); got != step.want {
+			t.Errorf("%s: %q, want %q", step.name, got, step.want)
+		}
+	}
+	m.expect(m.do("GET", fmt.Sprintf("/listings/%d", l.ID), m.tok[tgEmma], nil), 404) // not in Maple House
+}

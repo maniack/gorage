@@ -237,4 +237,13 @@ describe('photos', () => {
     expect(fake.calls.some((c) => c.method === 'DELETE' && c.path === '/api/v1/listings/5/photos/1')).toBe(true)
     expect(wrapper.findAll(byTestId('photo-tile'))).toHaveLength(1)
   })
+
+  it('shows earlier prices, the latest first', async () => {
+    const past = (price_amount: string | null, replaced_at: string) => ({ price_type: price_amount ? ('fixed' as const) : ('free' as const), price_amount, currency: price_amount && 'EUR', replaced_at })
+    const { wrapper } = await mountAt('/listings/5', {
+      'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_history: [past('100.00', '2026-12-10T12:00:00Z'), past(null, '2026-12-12T12:00:00Z')] })],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('price-history')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('price-history')).text().replace(/\s+/g, ' ')).toMatch(/Earlier prices: Free until Dec 12, 2026 ?€100.00 until Dec 10, 2026/)
+  })
 })

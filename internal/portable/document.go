@@ -91,6 +91,8 @@ type Listing struct {
 	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at" db:"updated_at"`
 	BumpedAt    time.Time `json:"bumped_at" db:"bumped_at"`
+	// The current price was published before the listing became a draft.
+	PriceWasShown bool `json:"price_was_shown,omitempty" db:"price_was_shown"`
 	// Oldest first; without the current price.
 	PastPrices []PastPrice `json:"past_prices,omitempty" db:"past_prices"`
 }
@@ -101,6 +103,7 @@ type PastPrice struct {
 	PriceAmount *string   `json:"price_amount,omitempty" db:"price_amount"`
 	Currency    *string   `json:"currency,omitempty" db:"currency"`
 	ReplacedAt  time.Time `json:"replaced_at" db:"replaced_at"`
+	Shown       bool      `json:"shown" db:"shown"` // others could see it: not only in a draft
 }
 
 type Photo struct {

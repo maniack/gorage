@@ -162,6 +162,14 @@ export interface Listing {
   deal_id?: number // the caller's reserved or completed deal on it
   waitlisted?: boolean
   own_photos?: boolean // "photos taken by the seller" badge (detail only)
+  price_history?: PastPrice[] // earlier published prices, oldest first (detail only)
+}
+
+export interface PastPrice {
+  price_type: PriceType
+  price_amount: string | null
+  currency: string | null
+  replaced_at: string
 }
 
 export interface ListingPage {

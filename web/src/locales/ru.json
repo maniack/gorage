@@ -270,6 +270,8 @@
     "for_parts": "На запчасти"
   },
   "listings": {
+    "priceHistory": "Прежние цены:",
+    "priceUntil": "{price} — до {date}",
     "post": "Подать объявление",
     "favorite": "В избранное",
     "unfavorite": "Убрать из избранного",

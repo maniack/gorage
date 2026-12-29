@@ -101,6 +101,12 @@ const price = computed(() => (listing.value ? listingPrice(listing.value, locale
               <div class="text-h5 font-weight-bold mt-1" data-testid="listing-price">{{ price }}</div>
               <ApproxPrice :amount="listing.price_amount" :currency="listing.currency" />
               <div v-if="listing.price_type === 'negotiable'" class="text-body-2 text-medium-emphasis">{{ $t('priceType.negotiable') }}</div>
+              <div v-if="listing.price_history?.length" class="text-body-2 text-medium-emphasis mt-2" data-testid="price-history">
+                {{ $t('listings.priceHistory') }}
+                <div v-for="h in [...listing.price_history].reverse()" :key="h.replaced_at">
+                  {{ $t('listings.priceUntil', { price: listingPrice(h, locale, $t('price.free')), date: formatDate(h.replaced_at, locale) }) }}
+                </div>
+              </div>
             </div>
             <FavoriteButton v-if="!listing.is_mine" :listing="listing" size="default" @changed="(on) => (listing!.favorite = on)" />
             <v-menu v-if="!listing.is_mine" location="bottom end">

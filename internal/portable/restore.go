@@ -343,9 +343,9 @@ func (in *restorer) insertListings(ctx context.Context) error {
 			return err
 		}
 		v, inserted, err := in.insertID(ctx, "listing", `
-			INSERT INTO listings (uid, seller_id, title, description, category, condition, price_type, price_amount, currency, visibility, status, created_at, updated_at, bumped_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::numeric, $9, 'communities', $10, $11, $12, $13) ON CONFLICT (uid) DO NOTHING RETURNING id`,
-			l.UID, seller, l.Title, l.Description, l.Category, l.Condition, l.PriceType, l.PriceAmount, l.Currency, l.Status, l.CreatedAt, l.UpdatedAt, l.BumpedAt)
+			INSERT INTO listings (uid, seller_id, title, description, category, condition, price_type, price_amount, currency, visibility, status, created_at, updated_at, bumped_at, price_was_shown)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::numeric, $9, 'communities', $10, $11, $12, $13, $14) ON CONFLICT (uid) DO NOTHING RETURNING id`,
+			l.UID, seller, l.Title, l.Description, l.Category, l.Condition, l.PriceType, l.PriceAmount, l.Currency, l.Status, l.CreatedAt, l.UpdatedAt, l.BumpedAt, l.PriceWasShown)
 		if err != nil {
 			return err
 		}
@@ -374,10 +374,10 @@ func (in *restorer) insertListings(ctx context.Context) error {
 		// Also for a listing already here: a buyer's item brings it without them.
 		for _, h := range l.PastPrices {
 			if err := in.exec(ctx, "past price", `
-				INSERT INTO listing_price_history (listing_id, price_type, price_amount, currency, replaced_at)
-				SELECT $1::bigint, $2::text, $3::text::numeric, $4::text, $5::timestamptz
+				INSERT INTO listing_price_history (listing_id, price_type, price_amount, currency, replaced_at, shown)
+				SELECT $1::bigint, $2::text, $3::text::numeric, $4::text, $5::timestamptz, $6::boolean
 				WHERE NOT EXISTS (SELECT 1 FROM listing_price_history WHERE listing_id = $1 AND replaced_at = $5)`,
-				v, h.PriceType, h.PriceAmount, h.Currency, h.ReplacedAt); err != nil {
+				v, h.PriceType, h.PriceAmount, h.Currency, h.ReplacedAt, h.Shown); err != nil {
 				return err
 			}
 		}
