@@ -341,6 +341,19 @@
     "or": "Not meeting in person? Each of you can confirm with the button below.",
     "met": "Confirmed in person"
   },
+  "warnings": {
+    "title": "Warnings",
+    "mine": "Warnings to me",
+    "mineText": "They block nothing, but affect how far others are advised to trust you, less and less with time. If you disagree, write to the owner of the community or the administrator.",
+    "none": "No warnings",
+    "server": "The whole server",
+    "withdraw": "Take back",
+    "warn": "Warn",
+    "warnTitle": "Warn the member?",
+    "warnText": "The member gets the reason. Nothing is blocked, but the warning counts against their trust.",
+    "where": "Where",
+    "reasonHint": "Also goes into the community's journal, so write no names"
+  },
   "listings": {
     "delete": "Delete",
     "deleteTitle": "Delete the listing?",
@@ -571,11 +584,14 @@
     },
     "done": {
       "hide_listing": "Listing hidden",
+      "warn_user": "The member has been warned",
       "suspend_user": "Member suspended",
       "dismiss": "Report dismissed"
     }
   },
   "trust": {
+    "reliable": "Reliable member",
+    "reliableHint": "A good record of deals here. It is no guarantee: pay when you see the item. No mark means nothing bad.",
     "newcomer": "New member",
     "noDeals": "No deals yet",
     "deals": "{n} deal | {n} deals",
@@ -616,6 +632,7 @@
       "listing_hidden": "Listing hidden",
       "member_suspended": "Member suspended",
       "member_reinstated": "Member reinstated",
+      "member_warned": "Member warned",
       "member_banned": "Banned on the whole server",
       "member_unbanned": "Ban on the server lifted",
       "report_dismissed": "Report dismissed"

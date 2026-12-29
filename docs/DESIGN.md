@@ -63,6 +63,12 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 - The administrator's name and contact are server settings, shown on `/privacy`.
 - **Backups:** everybody in the member list is told when a backup server is connected (those who are not active only once), and newcomers before they join. Whoever objects can delete the account.
 
+**Reliable members (owner's decision).** A daily job scores everybody (`internal/store/trust_mark.go`) and marks those above a threshold. The weights and the threshold are server settings and are not published; the policy says what counts.
+- Per different partner, not per deal; people related by an invitation do not count for each other. Penalties lose half of their weight in 180 days.
+- A change of the mark waits 3–9 random days, so that nobody can tell which deed caused it. A ban or a suspension takes it away at once; it has to be earned anew.
+- Shown only next to a listing, in a chat and in a deal, never to its holder. It gives no privileges, or it would become a decision about people that must be explained in full.
+- **Warnings** by moderators (or an instance admin, for the whole server) block nothing and only count against the score. They need a reason, go to the person and the journal, and can be taken back.
+
 ## 3. Core scenarios
 
 1. **Join.** Open an invite link → sign in with Telegram → become a member (or wait for approval).
@@ -76,7 +82,7 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 7. **Moderate.** Report a listing or member → a moderator hides the listing / suspends the member (optionally with the subtree) / dismisses the report.
 
 **Transparency without personal data (owner's decision).**
-- **Moderation journal** per community, readable by its active members: date, action (listing hidden, member suspended — with or without their invitees —, member reinstated, member banned on the server or that ban lifted, report dismissed), the moderator's stated reason, and the target's trust numbers at that moment (e.g. "a member with 0 deals, 3 weeks on the service") — never names, listing titles or photos. Entries form a **hash chain** (each stores the SHA-256 of its content and of the previous entry), so history cannot be rewritten unnoticed; `GET /communities/{id}/journal` reports whether the chain verifies, and a daily background job checks every community (§10.3).
+- **Moderation journal** per community, readable by its active members: date, action (listing hidden, member suspended — with or without their invitees —, member reinstated, member warned, member banned on the server or that ban lifted, report dismissed), the moderator's stated reason, and the target's trust numbers at that moment (e.g. "a member with 0 deals, 3 weeks on the service") — never names, listing titles or photos. Entries form a **hash chain** (each stores the SHA-256 of its content and of the previous entry), so history cannot be rewritten unnoticed; `GET /communities/{id}/journal` reports whether the chain verifies, and a daily background job checks every community (§10.3).
 - **"Photos taken by the seller"** badge on a listing: every photo had EXIF, all from the same camera, and none is a near-duplicate (perceptual hash) of a photo in another seller's listing.
 - **Tenure in the community** on the trust card: "in Maple House since March 2026" — the earliest membership among communities shared with the viewer (community titles are not personal data).
 - **Cancellations** on the trust card: reservations cancelled by the person out of all their reservations as a party. If the seller reserved above what the buyer had consented to, a cancellation by the buyer within 3 days, before they confirm receipt, counts as the **seller's**. Consent is the last offer either side accepted (a newer unanswered offer does not void it) or else the asking price as of the buyer's last message, or the buyer's own later offer if that is higher.
@@ -233,6 +239,9 @@ POST   /reports                        target listing|user; community_id optiona
 GET    /communities/{id}/reports?status=open|closed   moderators; listing reports carry photo-hash matches
 PATCH  /reports/{id}                   moderators: hide_listing | suspend_user (+cascade) | dismiss, + reason for the journal
 PUT    /users/{id}/ban                 instance admin: global ban {reason, required} (revokes sessions, last notification, journals) / DELETE lifts it
+GET    /users/{id}/warnings            one's own; moderators: of their communities; admins: all
+POST   /users/{id}/warnings            {reason, community_id?}; without a community: admins only
+DELETE /warnings/{id}                  takes a warning back
 
 GET    /events                         SSE: new messages, deal and listing status changes
 GET    /dev/notifications              dev mode only: what the bot would have sent

@@ -56,6 +56,7 @@ export type MePatch = Partial<Pick<Me, 'preferred_currency' | 'language' | 'disp
 // Trust card: always shown, even when the identity is hidden (DESIGN §2).
 export interface Trust {
   deals: number // completed and confirmed by both sides, as seller or buyer
+  reliable?: boolean // the mark; only next to a listing, in a chat and in a deal
   auto_deals: number // completed by timeout on one side's word
   met_deals?: number // of deals: confirmed by the code at the hand-over
   cancelled: number // reservations the person cancelled…
@@ -271,6 +272,7 @@ export interface Deal {
   cancelled_by_me: boolean
   listing: { id: number; title: string; status: ListingStatus; cover_url: string | null }
   counterpart: Person
+  counterpart_reliable?: boolean // the mark
   contact: { name: string; username: string | null; link: string } | null
   conversation_id: number | null
   reviews: { author_id: number; positive: boolean; text: string; created_at: string }[]
@@ -314,7 +316,7 @@ export interface Report {
   photo_matches: { listing_id: number; title: string; seller_id: number; seller_name: string | null; distance: number }[]
 }
 
-export type JournalAction = 'listing_hidden' | 'member_suspended' | 'member_reinstated' | 'member_banned' | 'member_unbanned' | 'report_dismissed'
+export type JournalAction = 'listing_hidden' | 'member_suspended' | 'member_reinstated' | 'member_warned' | 'member_banned' | 'member_unbanned' | 'report_dismissed'
 
 // A moderation journal entry: numbers about the target, never who.
 export interface JournalEntry {
@@ -347,4 +349,18 @@ export interface WaitingDeletion {
   banned_at: string
   ban_reason: string
   open_reports: number // about the person or their listings
+}
+
+export interface Warning {
+  id: number
+  reason: string
+  community: string | null // null: on the whole server
+  created_at: string
+  withdrawable: boolean
+}
+
+export interface Warnings {
+  warnings: Warning[]
+  can_warn_in: { id: number; title: string }[]
+  can_warn_on_server: boolean
 }

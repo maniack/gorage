@@ -36,6 +36,8 @@ type User struct {
 	DeleteHeldUntil   *time.Time // the erasure is due but waits for moderators, at most until then
 	BannedAt          *time.Time
 	BanReason         string
+	Trusted           bool // the mark; read it with DB.Trusted
+	TrustedDue        *time.Time
 	DeleteAt          *time.Time // the person asked to erase the account; hidden until then
 }
 

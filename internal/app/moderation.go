@@ -17,6 +17,7 @@ import (
 const (
 	ActionHideListing = "hide_listing"
 	ActionSuspendUser = "suspend_user"
+	ActionWarnUser    = "warn_user"
 	ActionDismiss     = "dismiss"
 
 	photoMatchDistance = 6 // of 64 bits: re-encodes and resizes stay well below
@@ -232,6 +233,23 @@ func (s *Moderation) Resolve(ctx context.Context, p Principal, reportID int64, a
 			return invalid("action", "only listings can be hidden")
 		}
 		return s.hide(ctx, p, r, uid, reason, now)
+	case ActionWarnUser:
+		if reason == "" {
+			return invalid("reason", "say why")
+		}
+		in, err := s.db.WarnableIn(ctx, p.User.ID, uid)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(in, func(c store.CommunityRef) bool { return c.ID == r.CommunityID }) {
+			return ErrForbidden
+		}
+		return s.db.InTx(ctx, func(tx *store.DB) error {
+			if err := s.warn(ctx, tx, p, uid, &r.CommunityID, reason); err != nil {
+				return err
+			}
+			return tx.ResolveReports(ctx, r.CommunityID, r.TargetType, r.TargetID, store.ReportActioned, p.User.ID, now)
+		})
 	case ActionSuspendUser:
 		suspended := store.StatusSuspended
 		return s.db.InTx(ctx, func(tx *store.DB) error {
@@ -242,7 +260,7 @@ func (s *Moderation) Resolve(ctx context.Context, p Principal, reportID int64, a
 			return tx.ResolveReports(ctx, r.CommunityID, r.TargetType, r.TargetID, store.ReportActioned, p.User.ID, now)
 		})
 	}
-	return invalid("action", "must be hide_listing, suspend_user or dismiss")
+	return invalid("action", "must be hide_listing, warn_user, suspend_user or dismiss")
 }
 
 // journal records an action about uid by their trust numbers only.

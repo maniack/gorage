@@ -116,7 +116,7 @@ func (h *handlers) listReports(w http.ResponseWriter, r *http.Request) {
 	h.respond(w, r, http.StatusOK, map[string]any{"reports": out}, err)
 }
 
-// PATCH /reports/{id}: {"action": "hide_listing"|"suspend_user"|"dismiss", "cascade"?: true}
+// PATCH /reports/{id}: {"action": "hide_listing"|"warn_user"|"suspend_user"|"dismiss", "cascade"?: true}
 func (h *handlers) resolveReport(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r, "id")
 	if !ok {

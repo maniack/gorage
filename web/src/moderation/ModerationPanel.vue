@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiAccountCancelOutline, mdiCheck, mdiEyeOffOutline, mdiImageMultipleOutline } from '@mdi/js'
+import { mdiAccountCancelOutline, mdiAlertOutline, mdiCheck, mdiEyeOffOutline, mdiImageMultipleOutline } from '@mdi/js'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Community, Member, Report } from '../api/types'
@@ -142,6 +142,7 @@ const canSuspend = (r: Report) =>
       >
         {{ $t('moderation.hide') }}
       </v-btn>
+      <v-btn v-if="canSuspend(r)" variant="tonal" size="small" :prepend-icon="mdiAlertOutline" :disabled="busy" data-testid="action-warn" @click="ask(r, 'warn_user')">{{ $t('warnings.warn') }}</v-btn>
       <v-btn v-if="canSuspend(r)" color="error" variant="tonal" size="small" :prepend-icon="mdiAccountCancelOutline" :disabled="busy" data-testid="action-suspend" @click="ask(r, 'suspend_user')">
         {{ $t(r.listing ? 'moderation.suspendSeller' : 'moderation.suspendUser') }}
       </v-btn>
@@ -155,7 +156,7 @@ const canSuspend = (r: Report) =>
       :title="
         confirm.action === 'suspend_user'
           ? $t('moderation.suspendTitle', { name: confirm.report.listing?.seller_name ?? confirm.report.user?.name })
-          : $t(confirm.action === 'hide_listing' ? 'moderation.hide' : 'moderation.dismiss')
+          : $t(confirm.action === 'hide_listing' ? 'moderation.hide' : confirm.action === 'warn_user' ? 'warnings.warnTitle' : 'moderation.dismiss')
       "
     >
       <v-card-text>
@@ -163,18 +164,20 @@ const canSuspend = (r: Report) =>
           {{ $t('members.suspendText') }}
           <v-checkbox v-model="confirm.cascade" :label="$t('moderation.cascade')" hide-details density="compact" class="mt-2 mb-2" />
         </template>
+        <p v-if="confirm.action === 'warn_user'" class="mb-3">{{ $t('warnings.warnText') }}</p>
         <v-textarea v-model="confirm.reason" :label="$t('journal.reasonLabel')" :hint="$t('journal.reasonHint')" persistent-hint rows="2" auto-grow maxlength="1000" variant="outlined" data-testid="mod-reason" />
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn @click="confirm = null">{{ $t('common.cancel') }}</v-btn>
         <v-btn
-          :color="confirm.action === 'dismiss' ? 'primary' : 'error'"
+          :color="confirm.action === 'dismiss' || confirm.action === 'warn_user' ? 'primary' : 'error'"
+          :disabled="confirm.action === 'warn_user' && !confirm.reason.trim()"
           variant="flat"
           :loading="busy"
           data-testid="confirm-mod-action"
           @click="resolve(confirm.report, confirm.action, confirm.cascade, confirm.reason)"
-          >{{ $t(confirm.action === 'suspend_user' ? 'members.suspend' : confirm.action === 'hide_listing' ? 'moderation.hide' : 'moderation.dismiss') }}</v-btn
+          >{{ $t(confirm.action === 'suspend_user' ? 'members.suspend' : confirm.action === 'hide_listing' ? 'moderation.hide' : confirm.action === 'warn_user' ? 'warnings.warn' : 'moderation.dismiss') }}</v-btn
         >
       </v-card-actions>
     </v-card>

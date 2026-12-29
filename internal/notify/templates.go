@@ -14,12 +14,14 @@ import (
 // Template names. Each has a body and a "<name>.button" label in every
 // language, and a button path built by its Spec.
 const (
-	MemberPending   = "member_pending"
-	MemberApproved  = "member_approved"
-	MemberSuspended = "member_suspended" // also a refused request to join
-	NewMessage      = "new_message"
-	NewOffer        = "new_offer"
-	OfferAccepted   = "offer_accepted" // to the offer's author
+	MemberPending    = "member_pending"
+	MemberApproved   = "member_approved"
+	MemberWarned     = "member_warned"
+	WarningWithdrawn = "warning_withdrawn"
+	MemberSuspended  = "member_suspended" // also a refused request to join
+	NewMessage       = "new_message"
+	NewOffer         = "new_offer"
+	OfferAccepted    = "offer_accepted" // to the offer's author
 
 	DealReservedBuyer  = "deal_reserved_buyer"
 	DealReservedSeller = "deal_reserved_seller"
@@ -70,6 +72,16 @@ var Specs = map[string]Spec{
 	MemberApproved: {
 		Sample: func() map[string]any { return map[string]any{"Community": "Old Friends", "CommunityID": 7} },
 		Path:   func(d map[string]any) string { return fmt.Sprintf("/communities/%v", d["CommunityID"]) },
+	},
+	MemberWarned: {
+		Sample: func() map[string]any {
+			return map[string]any{"Community": "Old Friends", "Reason": "Did not show up twice"}
+		},
+		Path: func(map[string]any) string { return "/settings" },
+	},
+	WarningWithdrawn: {
+		Sample: func() map[string]any { return map[string]any{"Community": "", "Reason": "Did not show up twice"} },
+		Path:   func(map[string]any) string { return "/settings" },
 	},
 	MemberSuspended: {
 		Sample: func() map[string]any {

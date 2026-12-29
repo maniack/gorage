@@ -52,6 +52,7 @@ type Person struct {
 	Positive      int64
 	Negative      int64
 	Since         time.Time
+	Trusted       bool // the "reliable member" mark; not for the person themselves
 
 	// Vouching (DESIGN §2): the inviter's record, in a community shared with
 	// the viewer; nil without one (founders, admins outside the community).
@@ -70,7 +71,7 @@ func personColumns(subject, prefix string) string {
 	return fmt.Sprintf(`
 		pu_%[2]s.id AS %[2]sid, pu_%[2]s.display_name AS %[2]sname, pu_%[2]s.avatar_key AS %[2]savatar_key,
 		pu_%[2]s.avatar_consent AS %[2]savatar_consent, pu_%[2]s.created_at AS %[2]ssince,
-		%[3]s AS %[2]svisible,
+		%[3]s AS %[2]svisible, %[4]s AS %[2]strusted,
 		(SELECT count(*) FROM deals td JOIN listings tl ON tl.id = td.listing_id
 			WHERE td.status = 'completed' AND NOT td.auto_completed AND (td.buyer_id = %[1]s OR tl.seller_id = %[1]s)) AS %[2]sdeals,
 		(SELECT count(*) FROM deals ta2 JOIN listings tl2 ON tl2.id = ta2.listing_id
@@ -91,7 +92,7 @@ func personColumns(subject, prefix string) string {
 		(SELECT count(*) FROM reviews tn WHERE tn.target_id = %[1]s AND NOT tn.positive) AS %[2]snegative,
 		vch_%[2]s.deals AS %[2]svoucher_deals, vch_%[2]s.positive AS %[2]svoucher_positive, vch_%[2]s.negative AS %[2]svoucher_negative,
 		inv_%[2]s.n AS %[2]sinvitees_count, inv_%[2]s.deals AS %[2]sinvitees_deals, inv_%[2]s.violations AS %[2]sinvitees_violations`,
-		subject, prefix, identityVisible(subject))
+		subject, prefix, identityVisible(subject), trustedNow("pu_"+prefix))
 }
 
 // completedDeals counts the completed deals of the user id expression who.

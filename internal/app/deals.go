@@ -65,6 +65,7 @@ type DealView struct {
 	Contact         *Contact // only while reserved or completed
 	ConversationID  *int64
 	Reviews         []store.Review
+	Reliable        bool       // the counterpart has the mark
 	AutoConfirmAt   *time.Time // when a half-confirmed deal completes on its own
 	FreeCancelUntil *time.Time // until then the buyer can refuse a raised price at the seller's expense
 }
@@ -383,6 +384,9 @@ func (s *Deals) Get(ctx context.Context, p Principal, dealID int64) (DealView, e
 		v.ConversationID = &c.ID
 	}
 	v.FreeCancelUntil = d.FreeCancelUntil(s.now())
+	if v.Reliable, err = s.db.Trusted(ctx, other); err != nil {
+		return DealView{}, err
+	}
 	if v.Reviews, err = s.db.DealReviews(ctx, d.ID); err != nil {
 		return DealView{}, err
 	}

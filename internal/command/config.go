@@ -63,6 +63,8 @@ type Config struct {
 	AdminContact    string // an e-mail address or a link
 	ChatRetention   time.Duration
 	BanRetention    time.Duration
+	TrustWeights    string
+	TrustThreshold  float64
 	FXProvider      string // erapi, frankfurter, none
 	OTLPEndpoint    string
 	TraceSample     float64
@@ -108,6 +110,8 @@ type snapshot struct {
 	AdminContact           string  `json:"admin_contact"`
 	ChatRetention          string  `json:"chat_retention"`
 	BanRetention           string  `json:"ban_retention"`
+	TrustWeights           string  `json:"trust_weights"`
+	TrustThreshold         float64 `json:"trust_threshold"`
 	FXProvider             string  `json:"fx_provider"`
 	OTLPEndpoint           string  `json:"otlp_endpoint"`
 	TraceSampleRatio       float64 `json:"trace_sample_ratio"`
@@ -162,6 +166,8 @@ func (c *Config) snapshot() snapshot {
 		AdminContact:           c.AdminContact,
 		ChatRetention:          c.ChatRetention.String(),
 		BanRetention:           c.BanRetention.String(),
+		TrustWeights:           c.TrustWeights,
+		TrustThreshold:         c.TrustThreshold,
 		FXProvider:             c.FXProvider,
 		OTLPEndpoint:           redact(c.OTLPEndpoint), // may carry credentials
 		TraceSampleRatio:       c.TraceSample,
@@ -248,6 +254,9 @@ func (c *Config) validate() error {
 	if c.ChatRetention < 24*time.Hour || c.BanRetention < 24*time.Hour {
 		errs = append(errs, errors.New("chat-retention and ban-retention must be at least 24h"))
 	}
+	if _, err := c.trustRules(); err != nil {
+		errs = append(errs, err)
+	}
 	if c.AdminContact != "" && !validContact(c.AdminContact) {
 		errs = append(errs, errors.New("admin-contact must be an e-mail address or an https link"))
 	}
@@ -269,6 +278,15 @@ func (c *Config) validate() error {
 		errs = append(errs, errors.New("shutdown-timeout must be positive"))
 	}
 	return errors.Join(errs...)
+}
+
+func (c *Config) trustRules() (store.TrustRules, error) {
+	r := app.DefaultTrustRules()
+	r.Threshold = c.TrustThreshold
+	if err := app.ParseTrustWeights(&r, c.TrustWeights); err != nil {
+		return r, fmt.Errorf("trust-weights: %w", err)
+	}
+	return r, nil
 }
 
 // validContact: the page makes a link of it.

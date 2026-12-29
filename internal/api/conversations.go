@@ -78,7 +78,7 @@ func (h *handlers) conversationJSON(r store.ConversationRow, p app.Principal) co
 		u := h.photos.CoverURL(*r.CoverPhotoID, viewer)
 		out.Listing.CoverURL = &u
 	}
-	out.Counterpart = h.person(r.Counterpart, viewer, p.IsAdmin)
+	out.Counterpart = h.partner(r.Counterpart, viewer, p.IsAdmin)
 	out.Role = "buyer"
 	if r.SellerID == viewer {
 		out.Role = "seller"

@@ -87,7 +87,7 @@ func toListingJSON(r store.ListingRow, viewer int64) listingJSON {
 func (h *handlers) listingJSON(r store.ListingRow, p app.Principal) listingJSON {
 	viewer := p.User.ID
 	out := toListingJSON(r, viewer)
-	out.Seller = h.person(r.Seller, viewer, p.IsAdmin)
+	out.Seller = h.partner(r.Seller, viewer, p.IsAdmin)
 	if r.CoverPhotoID != nil && h.photos != nil {
 		u := h.photos.CoverURL(*r.CoverPhotoID, viewer)
 		out.CoverURL = &u

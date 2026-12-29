@@ -8,7 +8,7 @@ import { i18n } from '../i18n'
 import { vuetify } from '../plugins/vuetify'
 import { createAppRouter } from '../router'
 import { RECONNECTED, useLiveStore } from '../stores/live'
-import { fakeApi, fakeListing, type Route } from '../test/fakeApi'
+import { fakeApi, fakeListing, fakeTrust, type Route } from '../test/fakeApi'
 
 let wrapper: VueWrapper | undefined
 const byTestId = (id: string) => `[data-testid="${id}"]`
@@ -251,6 +251,14 @@ describe('chat', () => {
     await vi.waitFor(() => expect(wrapper.find(byTestId('message-erased')).exists()).toBe(true))
     expect(wrapper.find(byTestId('chat-closed')).exists()).toBe(true)
     expect(wrapper.find(byTestId('composer')).exists()).toBe(false)
+  })
+
+  it('shows the mark of a reliable partner', async () => {
+    const { wrapper } = await mountAt('/conversations/3', {
+      'GET /api/v1/conversations/3': () => [200, conv({ counterpart: { id: 1, display_name: 'Anna', avatar_url: null, trust: fakeTrust({ reliable: true }) } })],
+      'GET /api/v1/conversations/3/messages': () => [200, { messages: [], next_cursor: null }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('reliable')).exists()).toBe(true))
   })
 
   it('shows the unread count in the navigation', async () => {

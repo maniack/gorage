@@ -125,6 +125,41 @@ describe('moderation', () => {
     expect(resolved).toEqual({ action: 'hide_listing', cascade: false, reason: 'Photos from a shop website' })
   })
 
+  it('warns a member with a reason, and takes a warning back', async () => {
+    const sent: unknown[] = []
+    let warnings = [{ id: 7, reason: 'late', community: 'Maple House', created_at: '2026-12-20T10:00:00Z', withdrawable: true }]
+    const { wrapper } = await mountAt('/users/5', {
+      'GET /api/v1/users/5': () => [200, { id: 5, display_name: 'Clara', avatar_url: null, trust: fakeTrust(), member_since: '2026-01-01T00:00:00Z', banned: false, deals_as_seller: 0, deals_as_buyer: 0, positive: 0, negative: 0, reviews: [] }],
+      'GET /api/v1/users/5/warnings': () => [200, { warnings, can_warn_in: [{ id: 3, title: 'Maple House' }], can_warn_on_server: false }],
+      'POST /api/v1/users/5/warnings': ({ body }) => (sent.push(body), [204]),
+      'DELETE /api/v1/warnings/7': () => ((warnings = []), [204]),
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('warning')).text()).toContain('late'))
+    await wrapper.find(byTestId('warn')).trigger('click')
+    await flushPromises()
+    const confirm = document.querySelector(byTestId('warn-confirm')) as HTMLButtonElement
+    expect(confirm.disabled).toBe(true)
+    const why = document.querySelector(`${byTestId('warn-reason')} textarea`) as HTMLTextAreaElement
+    why.value = ' rude '
+    why.dispatchEvent(new Event('input'))
+    await flushPromises()
+    confirm.click()
+    await vi.waitFor(() => expect(sent).toEqual([{ reason: 'rude', community_id: 3 }]))
+    await flushPromises()
+    await wrapper.find(byTestId('warning-withdraw')).trigger('click')
+    await vi.waitFor(() => expect(wrapper.find(byTestId('warning')).exists()).toBe(false))
+  })
+
+  it('shows nothing about warnings to those who have no say', async () => {
+    const { wrapper } = await mountAt('/users/5', {
+      'GET /api/v1/users/5': () => [200, { id: 5, display_name: 'Clara', avatar_url: null, trust: fakeTrust(), member_since: '2026-01-01T00:00:00Z', banned: false, deals_as_seller: 0, deals_as_buyer: 0, positive: 0, negative: 0, reviews: [] }],
+      'GET /api/v1/users/5/warnings': () => [200, { warnings: [], can_warn_in: [], can_warn_on_server: false }],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('report-user')).exists()).toBe(true))
+    await flushPromises()
+    expect(wrapper.find(byTestId('warnings')).exists()).toBe(false)
+  })
+
   it('lets only instance admins ban', async () => {
     const profile: Profile = {
       id: 2,

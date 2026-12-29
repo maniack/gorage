@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import CurrencySelect from '../components/CurrencySelect.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import DeletionRequests from '../moderation/DeletionRequests.vue'
+import WarningsCard from '../moderation/WarningsCard.vue'
 import MyData from './MyData.vue'
 import ServerBackups from '../federation/ServerBackups.vue'
 import { LOCALES, type Locale } from '../i18n'
@@ -191,6 +192,7 @@ const currency = computed({
       </template>
     </v-card-text>
   </v-card>
+  <WarningsCard v-if="auth.me" own :user-id="auth.me.id" />
   <MyData />
   <DeletionRequests v-if="auth.me?.is_admin" />
   <ServerBackups v-if="auth.me?.is_admin && cfg.config?.federation" />

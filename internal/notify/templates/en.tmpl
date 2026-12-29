@@ -84,3 +84,9 @@
 
 {{define "reported_leaves"}}⚠️ <b>{{.Member}}</b> is deleting their account, and there are unresolved reports about them in <b>{{.Community}}</b>: {{.Count}}. {{if .Held}}The deletion is put off until you resolve them, but only until {{.Date}}. After that the data and the reports will be gone.{{else}}The data is to be erased on {{.Date}}. Please look at the reports before that.{{end}}{{end}}
 {{define "reported_leaves.button"}}Look at the reports{{end}}
+
+{{define "member_warned"}}{{if .Community}}A moderator of <b>{{.Community}}</b>{{else}}An administrator of this server{{end}} warned you: {{.Reason}}. It blocks nothing, but it affects how far others are advised to trust you. If you disagree, write to the owner of the community or the administrator.{{end}}
+{{define "member_warned.button"}}My warnings{{end}}
+
+{{define "warning_withdrawn"}}A warning{{if .Community}} in <b>{{.Community}}</b>{{end}} was taken back: {{.Reason}}. It no longer counts.{{end}}
+{{define "warning_withdrawn.button"}}Open the app{{end}}

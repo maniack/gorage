@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '../api/client'
 import type { ChatMessage, Conversation, SafetyWarning } from '../api/types'
+import ReliableBadge from '../components/ReliableBadge.vue'
 import TrustChips from '../components/TrustChips.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { formatDateTime } from '../format'
@@ -224,13 +225,14 @@ watch(() => props.id, load)
             conv.counterpart.display_name ?? $t(`person.${counterpartRole}`)
           }}</router-link
         >
-        <template v-if="conv.counterpart.display_name">({{ $t(`chat.role.${counterpartRole}`) }})</template>
+        <template v-if="conv.counterpart.display_name">&nbsp;({{ $t(`chat.role.${counterpartRole}`) }})</template>
         <TrustChips v-if="conv.counterpart.trust && !conv.counterpart.display_name" :trust="conv.counterpart.trust" class="mt-1" />
       </v-list-item-subtitle>
       <template v-if="conv.listing.status !== 'active'" #append>
         <v-chip size="small" variant="tonal">{{ $t(`listingStatus.${conv.listing.status}`) }}</v-chip>
       </template>
     </v-list-item>
+    <div v-if="conv.counterpart.trust?.reliable" class="px-4 pb-3"><ReliableBadge /></div>
     <div v-if="conv.deal_id || (conv.role === 'seller' && conv.listing.status === 'active')" class="px-4 pb-3 d-flex ga-2 flex-wrap">
       <v-btn v-if="conv.deal_id" color="primary" variant="tonal" size="small" :prepend-icon="mdiHandshakeOutline" :to="{ name: 'deal', params: { id: conv.deal_id } }" data-testid="open-deal">
         {{ $t('deal.open') }}

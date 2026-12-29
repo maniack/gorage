@@ -449,7 +449,7 @@ func TestExportOfUnknownCommunity(t *testing.T) {
 // notExported are columns that stay behind on purpose. A new column fails
 // this test until somebody decides whether people would miss it.
 var notExported = map[string]string{
-	"users":                 "id tg_photo_url bot_started banned_at ban_reason delete_at delete_held_until avatar_consent avatar_key", // the last two travel as the avatar
+	"users":                 "id tg_photo_url bot_started banned_at ban_reason delete_at delete_held_until trusted trusted_due avatar_consent avatar_key", // the last two travel as the avatar
 	"communities":           "id term lead lead_by_owner moved_to moved_at",
 	"memberships":           "community_id invite_uid", // invites are not copied
 	"listings":              "id search visibility",
@@ -465,7 +465,7 @@ var notExported = map[string]string{
 	"mod_journal":           "id community_id",
 }
 
-var notExportedTables = "sessions invites favorites outbox job_runs tg_updates fx_rates goose_db_version server_identity servers backup_links backup_sent backup_items rescuers kept_people lead_claims server_uptime recovery_requests rescue_sessions backup_consents server_addresses ownership_transfers erased_bans erased_bans_key deletion_requests"
+var notExportedTables = "sessions invites favorites outbox job_runs tg_updates fx_rates goose_db_version server_identity servers backup_links backup_sent backup_items rescuers kept_people lead_claims server_uptime recovery_requests rescue_sessions backup_consents server_addresses ownership_transfers erased_bans erased_bans_key deletion_requests warnings"
 
 func TestEveryColumnIsAccountedFor(t *testing.T) {
 	s := empty(t)

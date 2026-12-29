@@ -757,3 +757,10 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - Migration 31. One code, shown by the buyer: it means "I have the item". The seller enters it, so the buyer cannot confirm by themselves, and the seller cannot without the buyer.
 - The QR code is a link for the phone's own camera (`t.me/<bot>?startapp=d_<id>_<code>`, or the website without a bot): the app asks for no camera access. `uqr` (MIT, no dependencies) draws it.
 - Optional on purpose: things are left at the door or handed over through relatives. It does not prevent two accomplices from faking a deal.
+
+### 2026-12-30 — reliable members and warnings (owner's request)
+
+- Migration 32. `app.TrustMarks`, a daily job; `--trust-weights`, `--trust-threshold`.
+- The holder does not see the mark, and the export leaves it out on purpose: the policy says so and sends people to the administrator. A person has the right to be told when they ask.
+- `POST /users/{id}/warnings`; a report can also end with a warning.
+- Known: a friend can tell somebody about their mark. Warnings and marks do not move to another server with the community; the marks are computed anew there.

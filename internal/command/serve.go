@@ -73,7 +73,11 @@ func serve(ctx context.Context, cfg *Config, version string, logger *slog.Logger
 	if !cfg.Dev && (cfg.AdminName == "" || cfg.AdminContact == "") {
 		logger.WarnContext(ctx, "admin-name and admin-contact are not set: the privacy page cannot say who answers for the data")
 	}
-	bg, err := newBackground(cfg, db, deals, rates, backups, accounts, reg, logger)
+	rules, err := cfg.trustRules()
+	if err != nil {
+		return fmt.Errorf("serve: %w", err)
+	}
+	bg, err := newBackground(cfg, db, deals, rates, backups, accounts, app.NewTrustMarks(db, rules), reg, logger)
 	if err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}

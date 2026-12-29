@@ -61,6 +61,8 @@ func New(version string, out, errOut io.Writer) *cli.Command {
 		s.str("admin-contact", "how to reach them: an e-mail address or an https link", "", &cfg.AdminContact),
 		s.duration("chat-retention", "how long chats are kept after their listing was closed", 365*24*time.Hour, &cfg.ChatRetention),
 		s.duration("ban-retention", "how long a ban outlives a deleted account, as a keyed hash of the Telegram id", 365*24*time.Hour, &cfg.BanRetention),
+		s.str("trust-weights", "what makes a member reliable, e.g. deal=10,met=5,good_review=5,month=1,invitee=3,bad_review=-15,cancelled=-5,hidden=-20,warning=-15,bad_invitee=-10 (the defaults; set your own, these are public)", "", &cfg.TrustWeights),
+		s.float("trust-threshold", "score from which a member is marked as reliable", app.DefaultTrustRules().Threshold, &cfg.TrustThreshold),
 		s.str("fx-provider", "exchange rates: erapi (with frankfurter as a fallback) | frankfurter | none (no requests)", fx.ModeERAPI, &cfg.FXProvider),
 		s.str("otlp-endpoint", "OTLP/HTTP traces URL, e.g. http://collector:4318/v1/traces; empty disables tracing", "", &cfg.OTLPEndpoint),
 		s.float("trace-sample-ratio", "share of new traces to record, 0..1; a caller's decision (traceparent) wins", 0.1, &cfg.TraceSample),

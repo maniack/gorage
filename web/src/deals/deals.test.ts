@@ -123,6 +123,11 @@ describe('deals', () => {
     await vi.waitFor(() => expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('the buyer will be warned'))
   })
 
+  it('shows the mark of a reliable partner', async () => {
+    const { wrapper } = await mountAt('/deals/9', { 'GET /api/v1/deals/9': () => [200, deal({ counterpart_reliable: true })] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('reliable')).text()).toBe('Reliable member'))
+  })
+
   it('shows the buyer a code only when asked', async () => {
     const { wrapper } = await mountAt('/deals/9', { 'GET /api/v1/deals/9': () => [200, deal({ role: 'buyer', code_works: true, handover_code: '012345' })] })
     await vi.waitFor(() => expect(wrapper.find(byTestId('handover-show')).exists()).toBe(true))

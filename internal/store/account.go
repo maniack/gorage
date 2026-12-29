@@ -133,6 +133,8 @@ func (db *DB) EraseAccount(ctx context.Context, userID int64, now time.Time) (ph
 			`DELETE FROM waitlist WHERE user_id = @u`,
 			`DELETE FROM sessions WHERE user_id = @u`,
 			`DELETE FROM deletion_requests WHERE user_id = @u`,
+			`DELETE FROM warnings WHERE user_id = @u`,
+			`UPDATE warnings SET issued_by = NULL WHERE issued_by = @u`,
 			`DELETE FROM rescue_sessions WHERE user_id = @u`,
 			`DELETE FROM recovery_requests WHERE user_id = @u`,
 			`DELETE FROM ownership_transfers WHERE @u IN (from_user_id, to_user_id)`,
@@ -145,7 +147,7 @@ func (db *DB) EraseAccount(ctx context.Context, userID int64, now time.Time) (ph
 			`UPDATE tg_updates SET payload = '{}' WHERE EXISTS (SELECT 1 FROM jsonb_each(payload) e WHERE e.value->'from'->>'id' = @tg)`,
 			`UPDATE users SET uid = gen_random_uuid(), tg_id = NULL, tg_username = NULL, display_name = @nameless, name_custom = false, tg_photo_url = NULL,
 				avatar_consent = false, avatar_key = NULL, preferred_currency = NULL, language = 'en', bot_started = false,
-				created_at = date_trunc('month', created_at), banned_at = NULL, ban_reason = '', delete_at = NULL, delete_held_until = NULL WHERE id = @u`,
+				created_at = date_trunc('month', created_at), banned_at = NULL, ban_reason = '', trusted = false, trusted_due = NULL, delete_at = NULL, delete_held_until = NULL WHERE id = @u`,
 			`DELETE FROM users u WHERE id = @u
 				AND NOT EXISTS (SELECT 1 FROM listings WHERE seller_id = u.id) AND NOT EXISTS (SELECT 1 FROM deals WHERE u.id IN (buyer_id, cancelled_by))
 				AND NOT EXISTS (SELECT 1 FROM conversations WHERE buyer_id = u.id) AND NOT EXISTS (SELECT 1 FROM messages WHERE author_id = u.id)

@@ -19,7 +19,7 @@ What we store, who sees it, and how trust and transparency work.
 - Listings: text, photos, price, the dates of creation and first publication, earlier prices.
 - About each photo: a fingerprint of the picture to find copies, and the camera model and the time it was taken if the file had them. We neither read nor store where it was taken.
 - Chats: messages, price offers, and when they were read or accepted.
-- Deals, reviews, favourites, waitlists, reports, and the reason of a ban and a request for deletion if there were any.
+- Deals, reviews, favourites, waitlists, reports, and warnings, the reason of a ban and a request for deletion if there were any. Also whether you have the “Reliable member” mark.
 - What you wrote to the bot and the notifications it sent you, for a short time.
 - Sign-in sessions: not the key itself, only its fingerprint.
 - In your browser: the sign-in key, language, theme and dismissed hints.
@@ -92,6 +92,21 @@ It helps you decide whether to deal with a person without revealing who they are
 - Who vouched for them: the deals and rating of whoever invited them, without a name.
 - Whom they brought in: how many people, with how many deals and violations. Violations are bans, suspensions and hidden listings.
 
+### The “Reliable member” mark
+
+The server marks members with a good record, sellers and buyers alike. It considers:
+
+- completed deals with different people, especially those confirmed by a code in person;
+- reviews;
+- time on the server, and how the people they invited behave;
+- cancellations, warnings and hidden listings: they lower the score, but less and less with time.
+
+Deals and reviews between somebody and the person who invited them do not count. Suspended and banned people lose the mark at once.
+
+The mark is seen by those who view your listings, chat with you or have a deal with you. We do not show it to the person themselves, and do not disclose the exact calculation, so that nobody can game it. It affects nothing: everybody has the same possibilities. Having no mark means nothing bad.
+
+You can ask the server's administrator whether you have the mark, and object to it.
+
 ## Invitations and vouching
 
 The only way into a community is an invitation, and the server remembers who brought whom. By inviting somebody you vouch for them: their violations show on your card.
@@ -118,7 +133,9 @@ The only way into a community is an invitation, and the server remembers who bro
 
 ## Moderation and the journal
 
-You can report a listing or a member. A moderator can hide the listing, suspend the member, reinstate them or dismiss the report.
+You can report a listing or a member. A moderator can hide the listing, warn or suspend the member, reinstate them or dismiss the report.
+
+A warning blocks nothing, but lowers the trust in the member. They get the reason at once and see it in the settings. Besides them, the moderators of that community and the server's administrator see the warning, and can take it back.
 
 Every such decision goes into a journal that all members of the community and the server's administrator can read: the date, the action, the reason and the trust numbers at that moment. It has no names or listing titles, unless the moderator wrote them in the reason. A declined request to join is not in the journal.
 
@@ -169,7 +186,7 @@ This server's periods are at the top of the page.
 
 Deleting a listing erases its description, photos, earlier prices and chats. If it had a deal, the record of it and the title stay: the other side needs them. After a completed deal the chat with the buyer stays too. The title also stays if moderators hid the listing. A reserved listing, or one with an unresolved report, cannot be deleted. A report can put the deletion of the whole account off, but not prevent it.
 
-The archive does not include other people's reports about you: ask the server's administrator about them.
+The archive does not include other people's reports about you or the “Reliable member” mark: ask the server's administrator about them.
 
 ## Deleting your account
 
@@ -196,10 +213,10 @@ Your data leaves backup servers with the next copy, and old versions 7 days late
 ## Legal bases
 
 - **To make the service work** (contract, Art. 6(1)(b) GDPR): profile, listings, chats, deals, notifications.
-- **A legitimate interest** in safety and trust (Art. 6(1)(f)): the trust card, invitations, moderation and the journal, photo checks, marks of suspended and banned people, the member list and the encrypted copies on a backup server.
+- **A legitimate interest** in safety and trust (Art. 6(1)(f)): the trust card, the “Reliable member” mark, invitations, moderation and the journal, photo checks, marks of suspended and banned people, the member list and the encrypted copies on a backup server.
 - **Your consent** (Art. 6(1)(a)): showing your photo, and a backup server reading your data. You can withdraw it at any time.
 
-The program takes no decisions that seriously affect you: people suspend, ban and hide. By itself it only limits the number of invitations and views.
+The program takes no decisions that seriously affect you: people suspend, ban and hide. By itself it only limits the number of invitations and views, and sets the “Reliable member” mark.
 
 ## Your rights
 

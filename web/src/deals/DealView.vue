@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '../api/client'
 import type { Deal } from '../api/types'
+import ReliableBadge from '../components/ReliableBadge.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { formatDate } from '../format'
 import ApproxPrice from '../components/ApproxPrice.vue'
@@ -156,6 +157,7 @@ const priceWarning = computed(() => {
           <template #prepend><UserAvatar :name="deal.counterpart.display_name" :url="deal.counterpart.avatar_url" /></template>
           <v-list-item-title class="font-weight-medium">{{ deal.counterpart.display_name ?? $t(`person.${deal.role === 'buyer' ? 'seller' : 'buyer'}`) }}</v-list-item-title>
           <v-list-item-subtitle v-if="deal.contact">{{ deal.contact.name }}</v-list-item-subtitle>
+          <ReliableBadge v-if="deal.counterpart_reliable" class="mt-1" />
         </v-list-item>
         <v-card-text>
           <template v-if="deal.contact">

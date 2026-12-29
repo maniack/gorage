@@ -8,6 +8,7 @@ import TrustChips from '../components/TrustChips.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { formatDate } from '../format'
 import { useAuthStore } from '../stores/auth'
+import WarningsCard from '../moderation/WarningsCard.vue'
 import BanButton from '../moderation/BanButton.vue'
 import ReportDialog from '../moderation/ReportDialog.vue'
 import { dealsApi } from './api'
@@ -65,6 +66,7 @@ watch(() => props.id, load)
         </v-card>
       </v-col>
     </v-row>
+    <WarningsCard v-if="profile.id !== auth.me?.id" :user-id="profile.id" />
     <v-card :title="$t('profile.reviews')">
       <v-card-text v-if="profile.reviews.length === 0" class="text-medium-emphasis">{{ $t('profile.noReviews') }}</v-card-text>
       <v-list v-else lines="three">
