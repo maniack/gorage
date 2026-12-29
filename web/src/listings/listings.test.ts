@@ -238,12 +238,41 @@ describe('photos', () => {
     expect(wrapper.findAll(byTestId('photo-tile'))).toHaveLength(1)
   })
 
-  it('shows earlier prices, the latest first', async () => {
-    const past = (price_amount: string | null, replaced_at: string) => ({ price_type: price_amount ? ('fixed' as const) : ('free' as const), price_amount, currency: price_amount && 'EUR', replaced_at })
+  const past = (price_amount: string | null, replaced_at: string, currency = 'RUB') => ({ price_type: price_amount ? ('fixed' as const) : ('free' as const), price_amount, currency: price_amount && currency, replaced_at })
+
+  it('draws the price history and reads it out', async () => {
     const { wrapper } = await mountAt('/listings/5', {
-      'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_history: [past('100.00', '2026-12-10T12:00:00Z'), past(null, '2026-12-12T12:00:00Z')] })],
+      'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_history: [past('2000.00', '2026-12-10T12:00:00Z'), past(null, '2026-12-12T12:00:00Z')] })],
     })
-    await vi.waitFor(() => expect(wrapper.find(byTestId('price-history')).exists()).toBe(true))
-    expect(wrapper.find(byTestId('price-history')).text().replace(/\s+/g, ' ')).toMatch(/Earlier prices: Free until Dec 12, 2026 ?€100.00 until Dec 10, 2026/)
+    await vi.waitFor(() => expect(wrapper.find(byTestId('price-chart')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('price-change')).text()).toBe('-25% since the first price')
+    expect(wrapper.find(byTestId('price-dates')).text()).toMatch(/Dec 1, 2026\s*today/)
+    expect(wrapper.findAll(byTestId('past-price')).map((p) => p.text().replace(/\s/g, ' '))).toEqual(['Free until Dec 12, 2026', 'RUB 2,000.00 until Dec 10, 2026'])
+
+    const chart = wrapper.find(byTestId('price-chart'))
+    const readout = () => wrapper.find(byTestId('price-readout')).text().replace(/\s/g, ' ')
+    await chart.trigger('focus')
+    expect(readout()).toBe('RUB 1,500.00 since Dec 12, 2026')
+    await chart.trigger('keydown', { key: 'ArrowLeft' })
+    await chart.trigger('keydown', { key: 'ArrowLeft' })
+    await chart.trigger('keydown', { key: 'ArrowLeft' })
+    expect(readout()).toBe('RUB 2,000.00 Dec 1, 2026 – Dec 10, 2026')
+    await chart.trigger('blur')
+    expect(wrapper.find(byTestId('price-readout')).exists()).toBe(false)
+  })
+
+  it('lists prices in several currencies instead of drawing them', async () => {
+    const { wrapper } = await mountAt('/listings/5', {
+      'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_history: [past('20.00', '2026-12-10T12:00:00Z', 'EUR')] })],
+    })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('past-price')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('price-chart')).exists()).toBe(false)
+    expect(wrapper.find(`${byTestId('price-history')} details`).attributes('open')).toBeDefined()
+  })
+
+  it('shows no history for a price that never changed', async () => {
+    const { wrapper } = await mountAt('/listings/5', { 'GET /api/v1/listings/5': () => [200, fakeListing(5)] })
+    await vi.waitFor(() => expect(wrapper.find(byTestId('listing-price')).exists()).toBe(true))
+    expect(wrapper.find(byTestId('price-history')).exists()).toBe(false)
   })
 })

@@ -270,7 +270,12 @@
     "for_parts": "На запчасти"
   },
   "listings": {
-    "priceHistory": "Прежние цены:",
+    "priceHistory": "История цены",
+    "today": "сегодня",
+    "earlierPrices": "Прежние цены",
+    "priceChart": "График цены; стрелки влево и вправо переключают цены",
+    "priceChange": "{percent} к первой цене",
+    "priceSince": "с {date}",
     "priceUntil": "{price} — до {date}",
     "post": "Подать объявление",
     "favorite": "В избранное",

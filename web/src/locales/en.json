@@ -270,7 +270,12 @@
     "for_parts": "For parts"
   },
   "listings": {
-    "priceHistory": "Earlier prices:",
+    "priceHistory": "Price history",
+    "today": "today",
+    "earlierPrices": "Earlier prices",
+    "priceChart": "Price chart; left and right arrows go through the prices",
+    "priceChange": "{percent} since the first price",
+    "priceSince": "since {date}",
     "priceUntil": "{price} until {date}",
     "post": "Post a listing",
     "favorite": "Add to favourites",
