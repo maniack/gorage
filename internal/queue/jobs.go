@@ -77,7 +77,8 @@ func (s *Scheduler) RunDue(ctx context.Context) []string {
 		if err := s.run(ctx, j); err != nil {
 			s.logger.ErrorContext(ctx, "job failed", "job", j.Name, "fire_time", fire, "error", err)
 		} else {
-			s.logger.InfoContext(ctx, "job done", "job", j.Name, "fire_time", fire, "duration_ms", time.Since(start).Milliseconds())
+			// Routine, several times a minute; failures are logged above.
+			s.logger.DebugContext(ctx, "job done", "job", j.Name, "fire_time", fire, "duration_ms", time.Since(start).Milliseconds())
 		}
 		ran = append(ran, j.Name)
 	}

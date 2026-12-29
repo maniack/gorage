@@ -2,6 +2,7 @@
 package webui
 
 import (
+	"context"
 	"embed"
 	"io/fs"
 	"net/http"
@@ -47,6 +48,36 @@ const contentSecurityPolicy = "default-src 'self'; " +
 	"frame-ancestors 'self' https://web.telegram.org; " +
 	"base-uri 'none'; object-src 'none'; form-action 'self'"
 
+// Labels for metrics and logs: which part of the SPA answered. Paths are not
+// used, as they carry invite codes. The SPA resolves its own routes, so a page
+// that does not exist is a PageRoute too.
+const (
+	PageRoute = "web:page"
+	FileRoute = "web:file"
+)
+
+type servedKey struct{}
+
+// Track prepares ctx so that Served can tell, after the request, what Handler
+// answered with.
+func Track(ctx context.Context) context.Context {
+	return context.WithValue(ctx, servedKey{}, new(string))
+}
+
+// Served returns PageRoute, FileRoute, or "" if the SPA did not answer.
+func Served(ctx context.Context) string {
+	if p, ok := ctx.Value(servedKey{}).(*string); ok {
+		return *p
+	}
+	return ""
+}
+
+func served(r *http.Request, route string) {
+	if p, ok := r.Context().Value(servedKey{}).(*string); ok {
+		*p = route
+	}
+}
+
 // Handler serves files from fsys, falling back to index.html for client-side
 // routes. API paths never fall back: an unknown /api/... is a JSON 404, not
 // an HTML page with status 200.
@@ -72,6 +103,7 @@ func Handler(fsys fs.FS, apiNotFound http.Handler) http.Handler {
 			} else {
 				w.Header().Set("Cache-Control", cacheRevalidate)
 			}
+			served(r, FileRoute)
 			// name is rooted-and-cleaned and fs.ValidPath rejects "..": it cannot leave fsys.
 			http.ServeFileFS(w, r, fsys, name) //nolint:gosec // see above
 
@@ -87,6 +119,7 @@ func Handler(fsys fs.FS, apiNotFound http.Handler) http.Handler {
 			http.Error(w, "web UI is not built: run `make web`", http.StatusServiceUnavailable)
 			return
 		}
+		served(r, PageRoute)
 		w.Header().Set("Cache-Control", cacheNever)
 		serveIndex(w, r, fsys)
 	})

@@ -21,6 +21,8 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace/noop"
+
+	"github.com/maniack/gorage/internal/webui"
 )
 
 type logLine struct {
@@ -236,5 +238,30 @@ func TestRouterServesSPA(t *testing.T) {
 				t.Fatalf("got %d %q, want %d containing %q", rec.Code, rec.Body.String(), tc.wantCode, tc.wantBody)
 			}
 		})
+	}
+}
+
+func TestWebPagesHaveTheirOwnRouteLabels(t *testing.T) {
+	var logs bytes.Buffer
+	h := NewRouter(Deps{
+		Logger:  slog.New(slog.NewJSONHandler(&logs, nil)),
+		Metrics: NewMetrics(prometheus.NewRegistry()),
+		Web:     fstest.MapFS{"index.html": {Data: []byte("<html>")}, "assets/a.js": {Data: []byte("1")}},
+	})
+	for _, tc := range []struct{ target, want string }{
+		{"/", webui.PageRoute},
+		{"/join/inv_SECRETCODE", webui.PageRoute},
+		{"/assets/a.js", webui.FileRoute},
+		{"/assets/gone.js", unmatchedRoute},
+		{"/api/v1/no-such", "/api/v1/*"},
+		{"/api/v1/config", "/api/v1/config"},
+	} {
+		serve(t, h, http.MethodGet, tc.target)
+		if got := lastLogLine(t, &logs).Route; got != tc.want {
+			t.Errorf("%s: route %q, want %q", tc.target, got, tc.want)
+		}
+	}
+	if strings.Contains(logs.String(), "SECRETCODE") {
+		t.Error("the log contains an invite code")
 	}
 }

@@ -21,6 +21,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/maniack/gorage/internal/tracing"
+	"github.com/maniack/gorage/internal/webui"
 )
 
 // RequestIDHeader carries the server-generated request ID back to the client.
@@ -85,7 +86,7 @@ func traceRequests(next http.Handler) http.Handler {
 		ctx, span := tracing.Start(ctx, r.Method, trace.SpanKindServer, attribute.String("http.request.method", methodLabel(r.Method)))
 		defer span.End()
 		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
-		r = r.WithContext(ctx)
+		r = r.WithContext(webui.Track(ctx))
 		next.ServeHTTP(ww, r)
 		route := routePattern(r)
 		span.SetName(methodLabel(r.Method) + " " + route)
@@ -106,6 +107,9 @@ func methodLabel(m string) string {
 }
 
 func routePattern(r *http.Request) string {
+	if kind := webui.Served(r.Context()); kind != "" {
+		return kind
+	}
 	if rctx := chi.RouteContext(r.Context()); rctx != nil && rctx.RoutePattern() != "" {
 		return rctx.RoutePattern()
 	}
