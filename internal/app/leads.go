@@ -362,7 +362,10 @@ type Claim struct {
 	OwnerOutdated bool
 }
 
-// PendingClaim is for the owner; ErrNotFound if there is nothing to decide.
+// ErrNoClaim: there is nothing to decide. It is also an ErrNotFound.
+var ErrNoClaim = fmt.Errorf("lead claim: %w", ErrNotFound)
+
+// PendingClaim is for the owner; ErrNoClaim if there is nothing to decide.
 func (s *Backups) PendingClaim(ctx context.Context, p Principal, communityID int64) (Claim, error) {
 	a, _, err := visible(ctx, s.db, communityID, p)
 	if err != nil {
@@ -372,11 +375,14 @@ func (s *Backups) PendingClaim(ctx context.Context, p Principal, communityID int
 		return Claim{}, ErrForbidden
 	}
 	c, err := s.db.LeadClaim(ctx, communityID)
+	if errors.Is(err, store.ErrNotFound) {
+		return Claim{}, ErrNoClaim
+	}
 	if err != nil {
-		return Claim{}, unwrapNotFound(err)
+		return Claim{}, err
 	}
 	if c.RefusedAt != nil {
-		return Claim{}, ErrNotFound
+		return Claim{}, ErrNoClaim
 	}
 	out := Claim{LeadClaim: c}
 	if out.Server, err = s.db.ServerByKey(ctx, c.ServerKey); err != nil {

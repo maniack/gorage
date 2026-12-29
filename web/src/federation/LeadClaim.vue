@@ -17,7 +17,7 @@ const claim = ref<Claim | null>(null)
 const busy = ref(false)
 
 onMounted(async () => {
-  claim.value = await api.claim(props.communityId).catch(() => null) // 404: nothing to decide
+  claim.value = await api.claim(props.communityId).catch(() => null)
 })
 
 async function decide(accept: boolean) {

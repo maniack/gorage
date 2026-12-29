@@ -128,7 +128,7 @@ export function backupsApi(api: ApiClient) {
     recoveries: (id: number) => api.get<{ recoveries: Recovery[] }>(`/kept/${id}/recoveries`).then((r) => r.recoveries),
     rescueCode: (id: number) => api.post<{ code: string; expires_at: string }>(`/kept/${id}/rescue-code`),
     moved: (communityId: number) => api.get<Moved>(`/communities/${communityId}/moved`),
-    claim: (communityId: number) => api.get<Claim>(`/communities/${communityId}/lead-claim`),
+    claim: (communityId: number) => api.get<Claim | undefined>(`/communities/${communityId}/lead-claim`).then((c) => c ?? null),
     decideClaim: (communityId: number, accept: boolean) => api.post<void>(`/communities/${communityId}/lead-claim`, { accept }),
     server: () => api.get<ServerBackups>('/server/backups'),
     accept: (code: string, accept: boolean) => api.post<BackupOffer>('/server/backups', { code, accept }),

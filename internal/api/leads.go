@@ -1,8 +1,11 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"time"
+
+	"github.com/maniack/gorage/internal/app"
 )
 
 type keptJSON struct {
@@ -94,13 +97,18 @@ func (h *handlers) communityMoved(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, r, http.StatusOK, map[string]any{"server": serverJSON{Name: m.Server.Name, URL: m.Server.URL}, "at": m.At.UTC(), "uncopied": lost})
 }
 
-// GET /communities/{id}/lead-claim: another server says it leads.
+// GET /communities/{id}/lead-claim: another server says it leads; 204 if none
+// does, which is the usual case.
 func (h *handlers) leadClaim(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r, "id")
 	if !ok {
 		return
 	}
 	c, err := h.backups.PendingClaim(r.Context(), principal(r.Context()), id)
+	if errors.Is(err, app.ErrNoClaim) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if err != nil {
 		writeAppError(w, r, h.logger, err)
 		return

@@ -202,6 +202,9 @@ func TestSwitchOfALiveServerNeedsConsent(t *testing.T) {
 			m.expect(m.do("POST", claim, m.tok[tgBoris], map[string]any{}), 422)
 			m.expect(m.do("POST", claim, m.tok[tgBoris], yes), 204)
 			m.expect(m.do("POST", claim, m.tok[tgBoris], yes), 404)
+			m.expect(m.do("GET", claim, m.tok[tgBoris], nil), 204)
+			m.expect(m.do("GET", claim, m.tok[tgClara], nil), 403)
+			m.expect(m.do("GET", claim, m.tok[tgEmma], nil), 404) // not a member
 			b.greet()
 			m.greet()
 
