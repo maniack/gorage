@@ -40,7 +40,7 @@ const notMember = ref(false)
 const busy = ref(false)
 const error = ref('')
 // Reserved or sold listings are frozen: the reservation's terms are binding.
-const locked = ref(false)
+const locked = ref<'' | 'reserved' | 'sold'>('')
 
 // An empty form must not be offered for a listing that could not be loaded:
 // saving it would overwrite the listing.
@@ -54,7 +54,7 @@ async function load() {
     selected.value = communities.value.map((c) => c.id)
     if (props.id) {
       const l = await api.get(Number(props.id))
-      locked.value = l.status === 'reserved' || l.status === 'sold'
+      locked.value = l.status === 'reserved' || l.status === 'sold' ? l.status : ''
       title.value = l.title
       description.value = l.description
       category.value = l.category
@@ -152,7 +152,7 @@ async function archive() {
   <v-progress-linear v-if="loading" indeterminate color="primary" />
   <LoadError v-else-if="failed" @retry="load" />
   <v-alert v-else-if="locked" type="info" variant="tonal" :title="$t('listings.lockedTitle')" data-testid="editor-locked">
-    {{ $t('listings.lockedText') }}
+    {{ $t(locked === 'sold' ? 'listings.lockedSold' : 'listings.lockedReserved') }}
     <div class="mt-3"><v-btn variant="tonal" :to="{ name: 'listing', params: { id } }">{{ $t('listings.backToListing') }}</v-btn></div>
   </v-alert>
   <v-alert v-else-if="notMember" type="info" variant="tonal">{{ $t('listings.joinFirst') }}</v-alert>

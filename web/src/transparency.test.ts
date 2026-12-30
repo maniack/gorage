@@ -148,4 +148,17 @@ describe('transparency', () => {
     await vi.waitFor(() => expect(w.find(byTestId('editor-locked')).exists()).toBe(true))
     expect(w.find(byTestId('editor-title')).exists()).toBe(false)
   })
+
+  it('tells a sold listing from a reserved one', async () => {
+    const own = (status: 'reserved' | 'sold') => ({ 'GET /api/v1/listings/5': () => [200, fakeListing(5, { is_mine: true, status, deal_id: 9 })] as [number, unknown] })
+    let w = await mountAt('/listings/5', own('sold'))
+    await vi.waitFor(() => expect(w.find(byTestId('listing-locked')).text()).toBe('The item is sold, so the listing can no longer be edited.'))
+    const html = w.html()
+    expect(html.indexOf('listing-deal')).toBeGreaterThan(-1)
+    expect(html.indexOf('listing-deal')).toBeLessThan(html.indexOf('delete-listing')) // the main action first
+    w.unmount()
+    w = await mountAt('/listings/5', own('reserved'))
+    await vi.waitFor(() => expect(w.find(byTestId('listing-locked')).text()).toContain('If it is cancelled'))
+    expect(w.find(byTestId('delete-listing')).exists()).toBe(false)
+  })
 })

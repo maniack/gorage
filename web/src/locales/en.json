@@ -384,7 +384,7 @@
     }
   },
   "listings": {
-    "delete": "Delete",
+    "delete": "Delete the listing",
     "deleteTitle": "Delete the listing?",
     "deleteText": "The photos, description, earlier prices and chats will be erased for good. If there was a deal, its record and title stay, and after a completed deal the chat with the buyer too.",
     "deleted": "The listing has been deleted",
@@ -436,8 +436,9 @@
     "noneInTab": "Nothing here",
     "noFavorites": "No favourites yet",
     "noFavoritesHint": "Tap the heart on a listing to keep it here.",
-    "lockedTitle": "This listing cannot be edited now",
-    "lockedText": "It is reserved or sold: the terms agreed in the reservation are binding. If the reservation is cancelled, you can edit it again.",
+    "lockedTitle": "This listing cannot be edited",
+    "lockedReserved": "The item is reserved, and the terms of the reservation are binding. If it is cancelled, you can edit the listing again.",
+    "lockedSold": "The item is sold, so the listing can no longer be edited.",
     "backToListing": "Back to the listing"
   },
   "photos": {
