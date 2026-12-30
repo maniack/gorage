@@ -210,7 +210,7 @@ async function signOut() {
       </v-container>
       <!-- Phones have the bottom bar there. -->
       <footer v-if="mdAndUp" class="about border-t text-body-small text-medium-emphasis" data-testid="about">
-        <span>{{ t('app.title') }} © {{ years }} maniack</span>
+        <span>{{ t('app.title') }} © {{ years }}</span>
         <router-link :to="{ name: 'privacy' }" class="text-medium-emphasis">{{ t('nav.privacy') }}</router-link>
         <RatesCredit v-if="chrome" />
         <span v-if="version" :title="cfg.config?.version" data-testid="version">{{ version }}</span>
