@@ -18,7 +18,7 @@ require (
 	github.com/shopspring/decimal v1.6.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
 	github.com/urfave/cli-altsrc/v3 v3.1.1-0.20251108135058-b0da8e071c8e
-	github.com/urfave/cli/v3 v3.16.2
+	github.com/urfave/cli/v3 v3.17.0
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
