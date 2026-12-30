@@ -45,7 +45,7 @@ func (m *market) settle() {
 
 func (m *market) marked(tg int64) bool {
 	m.t.Helper()
-	ok, err := m.db.Trusted(m.t.Context(), m.uid[tg])
+	ok, err := m.db.MarkShown(m.t.Context(), m.uid[tg], 0)
 	if err != nil {
 		m.t.Fatal(err)
 	}
@@ -323,4 +323,26 @@ func TestMarkCanBeSwitchedOffAndExplained(t *testing.T) {
 	if shown() {
 		t.Error("the mark came back at once: switching it would reveal it")
 	}
+}
+
+func TestWhoHidesTheirMarkSeesNoOthers(t *testing.T) {
+	m := experienced(t)
+	l := m.create(tgBoris, map[string]any{"title": "Lamp"})
+	conv := m.start(tgClara, l.ID, map[string]any{"body": "hi"})
+	var d deal
+	m.expect(m.reserve(tgBoris, l.ID, tgClara, nil), 201).decode(t, &d)
+	paths := []string{fmt.Sprintf("/listings/%d", l.ID), "/listings", fmt.Sprintf("/conversations/%d", conv), fmt.Sprintf("/deals/%d", d.ID)}
+	check := func(want bool) {
+		t.Helper()
+		for _, path := range paths {
+			if got := strings.Contains(string(m.expect(m.do("GET", path, m.tok[tgClara], nil), 200).body), `experienced":true`); got != want {
+				t.Errorf("%s: the mark is shown: %v, want %v", path, got, want)
+			}
+		}
+	}
+	check(true)
+	m.expect(m.do("PATCH", "/me", m.tok[tgClara], `{"mark_opt_out":true}`), 200)
+	check(false)
+	m.expect(m.do("PATCH", "/me", m.tok[tgClara], `{"mark_opt_out":false}`), 200)
+	check(true)
 }

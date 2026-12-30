@@ -126,8 +126,15 @@ func trustedNow(subject string) string {
 		AND NOT EXISTS (SELECT 1 FROM memberships tms WHERE tms.user_id = ` + subject + `.id AND tms.suspended_at IS NOT NULL))`
 }
 
-func (db *DB) Trusted(ctx context.Context, userID int64) (bool, error) {
+// markShown is trustedNow for @viewer: whoever switched their own mark off
+// does not see the marks of others either.
+func markShown(subject string) string {
+	return `(` + trustedNow(subject) + ` AND NOT EXISTS (SELECT 1 FROM users tmv WHERE tmv.id = @viewer AND tmv.mark_opt_out))`
+}
+
+// MarkShown reports whether viewer may see that subject has the mark.
+func (db *DB) MarkShown(ctx context.Context, subject, viewer int64) (bool, error) {
 	var ok bool
-	err := db.Gorm.WithContext(ctx).Raw(`SELECT `+trustedNow("u")+` FROM users u WHERE u.id = ?`, userID).Scan(&ok).Error
+	err := db.Gorm.WithContext(ctx).Raw(`SELECT `+markShown("u")+` FROM users u WHERE u.id = @subject`, map[string]any{"subject": subject, "viewer": viewer}).Scan(&ok).Error
 	return ok, translate(err, "read trust mark")
 }

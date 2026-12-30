@@ -52,7 +52,7 @@ type Person struct {
 	Positive      int64
 	Negative      int64
 	Since         time.Time
-	Trusted       bool // the "experienced member" mark; not for the person themselves
+	Trusted       bool // the "experienced member" mark, if the viewer may see marks; not for the person themselves
 
 	// Vouching (DESIGN §2): the inviter's record, in a community shared with
 	// the viewer; nil without one (founders, admins outside the community).
@@ -92,7 +92,7 @@ func personColumns(subject, prefix string) string {
 		(SELECT count(*) FROM reviews tn WHERE tn.target_id = %[1]s AND NOT tn.positive) AS %[2]snegative,
 		vch_%[2]s.deals AS %[2]svoucher_deals, vch_%[2]s.positive AS %[2]svoucher_positive, vch_%[2]s.negative AS %[2]svoucher_negative,
 		inv_%[2]s.n AS %[2]sinvitees_count, inv_%[2]s.deals AS %[2]sinvitees_deals, inv_%[2]s.violations AS %[2]sinvitees_violations`,
-		subject, prefix, identityVisible(subject), trustedNow("pu_"+prefix))
+		subject, prefix, identityVisible(subject), markShown("pu_"+prefix))
 }
 
 // completedDeals counts the completed deals of the user id expression who.

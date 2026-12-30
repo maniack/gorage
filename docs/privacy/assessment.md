@@ -53,7 +53,8 @@ Three questions for each: is it needed, would less do, does it harm anybody.
 - it gives no advantages and does not affect the order of listings or any limits;
 - there is no bad mark, and having none means nothing;
 - the policy says what counts; the exact weights are not disclosed, so that nobody can game it;
-- it can be switched off in the settings, and the administrator sees the calculation and must explain it when asked.
+- it can be switched off in the settings. Whoever does so does not see the marks of others either, but still sees the trust cards, so objecting costs them little;
+- the administrator sees the calculation and must explain it when asked.
 
 It decides nothing for people, so we do not consider it a decision under Art. 22 GDPR. If it ever brings privileges, this must be reconsidered.
 

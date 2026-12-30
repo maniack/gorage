@@ -109,7 +109,7 @@ The mark is shown only in listings, in deals and in the chats about them, to the
 
 The mark gives no advantages, neither on the server nor in communities: everybody has the same possibilities. **Having no mark does not mean that a member is bad.** They may have joined recently, for example, or bought and sold little so far.
 
-If you do not want such a mark, switch it off in the settings. It is then neither calculated nor shown. You can ask the server's administrator whether you have it and what it consists of: they see the calculation and must answer.
+If you do not want such a mark, switch it off in the settings. It is then neither calculated nor shown, and you do not see the marks of others: that is fair to both sides. The rest of the trust card stays visible. You can ask the server's administrator whether you have it and what it consists of: they see the calculation and must answer.
 
 ## Invitations and vouching
 

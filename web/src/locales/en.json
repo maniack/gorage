@@ -35,7 +35,7 @@
     "data": "My data",
     "dataText": "An archive with your data: profile, listings with photos, chats, deals, reviews and more. The policy says what is not in it. If the download does not start inside Telegram, open the site in a browser.",
     "mark": "“Experienced member” mark",
-    "markHint": "The server calculates it from your record. We do not show whether you have it. Switch it off, and it will be neither calculated nor shown to others.",
+    "markHint": "The server calculates it from your record. We do not show whether you have it. Switch it off, and it will be neither calculated nor shown to others, and you will not see the marks of others.",
     "export": "Download my data",
     "language": "Language",
     "theme": "Theme",

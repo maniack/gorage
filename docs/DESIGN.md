@@ -70,6 +70,7 @@ Status: agreed design. Change only with the owner's agreement. The implementatio
 - A member can switch the mark off; it goes at once and nothing is calculated. An instance admin sees the points of others by reason (`GET /users/{id}/mark`), to answer when asked: the person has a right to that.
 - Shown only next to a listing, in a chat and in a deal, never to its holder. It gives no privileges, or it would become a decision about people that must be explained in full.
 - **Warnings** by moderators (or an instance admin, for the whole server) block nothing and only count against the score. They need a reason, go to the person and the journal, and can be taken back.
+- A member may switch their own mark off. Then they do not see the marks of others either (owner's decision, `markShown` in SQL); trust cards stay. The administrator still sees the calculation, to be able to answer.
 
 ## 3. Core scenarios
 
