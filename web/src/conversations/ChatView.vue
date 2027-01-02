@@ -52,7 +52,7 @@ function warningText(ws: SafetyWarning[]): string {
     .join(' ')
 }
 const canOffer = computed(() => conv.value?.listing.price_type === 'negotiable')
-const amountRule = (v: string) => !v || isAmount(v) || t('listings.amountHint')
+const amountRule = (v: string) => !v || isAmount(v, currency.value) || t('listings.amountHint')
 const currency = computed(() => conv.value?.listing.currency ?? '')
 
 function merge(page: ChatMessage[]) {
@@ -103,7 +103,7 @@ async function loadOlder() {
 
 async function send() {
   const text = body.value.trim()
-  const amount = offering.value ? normalizeAmount(offer.value) : ''
+  const amount = offering.value ? normalizeAmount(offer.value, currency.value) : ''
   if (!text && !amount) return
   sending.value = true
   try {
@@ -146,9 +146,9 @@ const router = useRouter()
 const deals = dealsApi(useAuthStore().api)
 const reserving = ref(false)
 const agreed = ref('')
-const priceChanged = computed(() => !!conv.value?.agreed_amount && Number(normalizeAmount(agreed.value)) !== Number(conv.value.agreed_amount))
+const priceChanged = computed(() => !!conv.value?.agreed_amount && Number(normalizeAmount(agreed.value, currency.value)) !== Number(conv.value.agreed_amount))
 // Above the agreed price, or above the listing's if nothing was agreed on.
-const priceRaised = computed(() => Number(normalizeAmount(agreed.value)) > Number(conv.value?.agreed_amount ?? conv.value?.listing.price_amount ?? Infinity))
+const priceRaised = computed(() => Number(normalizeAmount(agreed.value, currency.value)) > Number(conv.value?.agreed_amount ?? conv.value?.listing.price_amount ?? Infinity))
 const priceHint = computed(() => {
   const c = conv.value
   if (priceRaised.value) return t('deal.priceTooHigh')
@@ -170,7 +170,7 @@ async function reserve() {
   if (!conv.value) return
   sending.value = true
   try {
-    const d = await deals.reserve(conv.value.listing.id, conv.value.buyer_id, conv.value.listing.price_type === 'free' ? undefined : normalizeAmount(agreed.value))
+    const d = await deals.reserve(conv.value.listing.id, conv.value.buyer_id, conv.value.listing.price_type === 'free' ? undefined : normalizeAmount(agreed.value, currency.value))
     reserving.value = false
     await router.push({ name: 'deal', params: { id: d.id } })
   } catch (e) {

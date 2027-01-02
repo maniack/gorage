@@ -9,6 +9,11 @@ export interface CurrencyOption {
 
 export const CURRENCY_CODES: readonly string[] = data.currencies.map((c) => c.code)
 
+// minorUnits: digits after the decimal separator, 2 if the currency is unknown.
+export function minorUnits(code: string | null | undefined): number {
+  return data.currencies.find((c) => c.code === code)?.minor_units ?? 2
+}
+
 // Shown first; the rest follow in alphabetical order of their localized name.
 export const POPULAR = ['RUB', 'USD', 'EUR', 'GBP', 'KZT', 'GEL', 'AMD', 'TRY', 'RSD', 'UAH', 'BYN']
 

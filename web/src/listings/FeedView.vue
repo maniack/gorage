@@ -47,16 +47,16 @@ const activeFilters = computed(() => ['category', 'price_type', 'min', 'max'].fi
 // The fields keep the text as typed: bound to the URL, a half-typed "3," would
 // be lost and a comma would turn into a point under the cursor.
 const range = reactive({ min: query.value.min ?? '', max: query.value.max ?? '' })
-const decimalRule = (v: string | null) => !v || /^\d+(\.\d+)?$/.test(normalizeAmount(v)) || t('listings.numberHint')
+const decimalRule = (v: string | null) => !v || /^\d+(\.\d+)?$/.test(normalizeAmount(v, auth.me?.preferred_currency)) || t('listings.numberHint')
 function setAmount(key: 'min' | 'max', v: string | null) {
   range[key] = v ?? ''
-  if (decimalRule(v) === true) setFilter(key, normalizeAmount(range[key]))
+  if (decimalRule(v) === true) setFilter(key, normalizeAmount(range[key], auth.me?.preferred_currency))
 }
 for (const key of ['min', 'max'] as const) {
   watch(
     () => query.value[key] ?? '',
     (v) => {
-      if (normalizeAmount(range[key]) !== v) range[key] = v // the back button, a link
+      if (normalizeAmount(range[key], auth.me?.preferred_currency) !== v) range[key] = v // the back button, a link
     },
   )
 }

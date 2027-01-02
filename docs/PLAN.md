@@ -782,4 +782,4 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 ### 2027-01-02 — a comma in prices (owner's report)
 
 - Phones with a comma region have no point on the numeric keypad, so a price with cents could not be typed. Every price field and the price filter take a comma now (`web/src/listings/amount.ts`); the API still gets a point.
-- A comma counts only before one or two digits: "1,500" stays an error rather than becoming 1.5.
+- A comma counts only before one or two digits, three for currencies that have them (KWD, BHD, …): "1,500" euros stay an error rather than becoming 1.5.

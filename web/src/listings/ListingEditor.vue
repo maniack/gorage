@@ -78,7 +78,7 @@ onMounted(load)
 
 const categoryItems = computed(() => CATEGORIES.map((c) => ({ value: c, title: t(`category.${c}`) })))
 const conditionItems = computed(() => CONDITIONS.map((c) => ({ value: c, title: t(`condition.${c}`) })))
-const amountRule = (v: string) => isAmount(v) || t('listings.amountHint')
+const amountRule = (v: string) => isAmount(v, currency.value) || t('listings.amountHint')
 const valid = computed(
   () =>
     title.value.trim() !== '' &&
@@ -97,7 +97,7 @@ function body(): ListingInput {
     visibility: visibility.value,
   }
   if (priceType.value !== 'free') {
-    b.price_amount = normalizeAmount(amount.value)
+    b.price_amount = normalizeAmount(amount.value, currency.value)
     b.currency = currency.value!
   }
   if (visibility.value === 'communities') b.community_ids = selected.value

@@ -22,7 +22,7 @@ const message = ref('')
 const amount = ref('')
 const busy = ref(false)
 const open = computed({ get: () => dialog.value !== null, set: (v) => (v ? null : (dialog.value = null)) })
-const amountRule = (v: string) => isAmount(v) || t('listings.amountHint')
+const amountRule = (v: string) => isAmount(v, props.listing.currency) || t('listings.amountHint')
 
 function ask(kind: 'want' | 'offer') {
   dialog.value = kind
@@ -35,7 +35,7 @@ async function submit() {
   try {
     const r = await api.start(props.listing.id, {
       body: message.value.trim(),
-      ...(dialog.value === 'offer' ? { offer_amount: normalizeAmount(amount.value) } : {}),
+      ...(dialog.value === 'offer' ? { offer_amount: normalizeAmount(amount.value, props.listing.currency) } : {}),
     })
     dialog.value = null
     await router.push({ name: 'conversation', params: { id: r.conversation_id } })
