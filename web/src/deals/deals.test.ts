@@ -115,7 +115,7 @@ describe('deals', () => {
     expect((document.querySelector(`${byTestId('reserve-price')} input`) as HTMLInputElement).value).toBe('3800')
     expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('You both agreed on this price')
     const input = document.querySelector(`${byTestId('reserve-price')} input`) as HTMLInputElement
-    input.value = '4000'
+    input.value = '3800,50' // a comma must not hide the warning
     input.dispatchEvent(new Event('input'))
     await vi.waitFor(() => expect(document.querySelector(byTestId('reserve-price'))!.textContent).toContain('it counts as your cancellation'))
     input.value = '3700'

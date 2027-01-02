@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import type { Listing } from '../api/types'
+import { isAmount, normalizeAmount } from '../listings/amount'
 import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 import { conversationsApi } from './api'
@@ -21,7 +22,7 @@ const message = ref('')
 const amount = ref('')
 const busy = ref(false)
 const open = computed({ get: () => dialog.value !== null, set: (v) => (v ? null : (dialog.value = null)) })
-const amountRule = (v: string) => (/^\d+(\.\d{1,4})?$/.test(v.trim()) && Number(v) > 0) || t('listings.amountHint')
+const amountRule = (v: string) => isAmount(v) || t('listings.amountHint')
 
 function ask(kind: 'want' | 'offer') {
   dialog.value = kind
@@ -34,7 +35,7 @@ async function submit() {
   try {
     const r = await api.start(props.listing.id, {
       body: message.value.trim(),
-      ...(dialog.value === 'offer' ? { offer_amount: amount.value.trim() } : {}),
+      ...(dialog.value === 'offer' ? { offer_amount: normalizeAmount(amount.value) } : {}),
     })
     dialog.value = null
     await router.push({ name: 'conversation', params: { id: r.conversation_id } })

@@ -778,3 +778,8 @@ Decided: a backup server keeps getting the member list with Telegram ids. A hash
 - The credit of the rates API is in the desktop footer, without the "approximate" sentence (it is the link's tooltip now, "≈" says the same); phones keep it at the end of the page. `ChatView.vue` is still over 300 lines.
 - Dependencies: what Dependabot proposed, except TypeScript 7 (`vue-tsc` 3.4.5 still loads `typescript/lib/tsc`, which 7 does not export; try again with a later `vue-tsc`). Node 26 for the image and CI. The `overrides` in `web/package.json` lift `glob` and `minimatch` under `js-beautify` past their advisories; drop them once `js-beautify` does it itself.
 - Whoever switches their "experienced member" mark off no longer sees the marks of others (owner's decision). Known: somebody may switch it on for a look, but their own mark then has to be earned back with the usual delay.
+
+### 2027-01-02 — a comma in prices (owner's report)
+
+- Phones with a comma region have no point on the numeric keypad, so a price with cents could not be typed. Every price field and the price filter take a comma now (`web/src/listings/amount.ts`); the API still gets a point.
+- A comma counts only before one or two digits: "1,500" stays an error rather than becoming 1.5.

@@ -8,6 +8,7 @@ import { communitiesApi } from '../communities/api'
 import CurrencySelect from '../components/CurrencySelect.vue'
 import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
+import { isAmount, normalizeAmount } from './amount'
 import { listingsApi } from './api'
 import { CATEGORIES, CONDITIONS } from './catalog'
 import PhotoManager from './PhotoManager.vue'
@@ -77,7 +78,7 @@ onMounted(load)
 
 const categoryItems = computed(() => CATEGORIES.map((c) => ({ value: c, title: t(`category.${c}`) })))
 const conditionItems = computed(() => CONDITIONS.map((c) => ({ value: c, title: t(`condition.${c}`) })))
-const amountRule = (v: string) => /^\d+(\.\d{1,4})?$/.test(v.trim()) && Number(v) > 0 ? true : t('listings.amountHint')
+const amountRule = (v: string) => isAmount(v) || t('listings.amountHint')
 const valid = computed(
   () =>
     title.value.trim() !== '' &&
@@ -96,7 +97,7 @@ function body(): ListingInput {
     visibility: visibility.value,
   }
   if (priceType.value !== 'free') {
-    b.price_amount = amount.value.trim()
+    b.price_amount = normalizeAmount(amount.value)
     b.currency = currency.value!
   }
   if (visibility.value === 'communities') b.community_ids = selected.value

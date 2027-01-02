@@ -151,7 +151,7 @@ describe('chat', () => {
     expect(posted).toEqual({ body: "Hi! I'd like to take it. When could I pick it up?" })
   })
 
-  it('sends an offer as a decimal string', async () => {
+  it.each(['3500.50', '3500,50'])('sends an offer typed as %s as a decimal string', async (typed) => {
     let posted: unknown
     const { wrapper } = await mountAt('/listings/5', {
       'GET /api/v1/listings/5': () => [200, fakeListing(5, { price_type: 'negotiable' })],
@@ -166,7 +166,7 @@ describe('chat', () => {
     await wrapper.find(byTestId('offer')).trigger('click')
     await flushPromises()
     const input = document.querySelector(`${byTestId('start-amount')} input`) as HTMLInputElement
-    input.value = '3500.50'
+    input.value = typed
     input.dispatchEvent(new Event('input'))
     await flushPromises()
     ;(document.querySelector(byTestId('start-send')) as HTMLElement).click()

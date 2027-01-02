@@ -91,6 +91,25 @@ describe('feed', () => {
     expect(router.currentRoute.value.query.q).toBe('chair')
   })
 
+  it('takes a comma in the price range and keeps the text as typed', async () => {
+    const { wrapper, router } = await mountAt('/?min=2')
+    const input = wrapper.find(`${byTestId('filter-min')} input`)
+    const el = input.element as HTMLInputElement
+    expect(el.value).toBe('2')
+    for (const [typed, min] of [['3', '3'], ['3,', '3'], ['3,1', '3.1'], ['3,14', '3.14'], ['1,500', '3.14']] as const) {
+      await input.setValue(typed)
+      await flushPromises()
+      expect(router.currentRoute.value.query.min).toBe(min)
+      expect(el.value).toBe(typed)
+    }
+    await router.replace('/?min=7') // e.g. a link
+    await flushPromises()
+    expect(el.value).toBe('7')
+    await input.setValue('')
+    await flushPromises()
+    expect(router.currentRoute.value.query.min).toBeUndefined()
+  })
+
   it('toggles a favourite from a card', async () => {
     const { wrapper, fake } = await mountAt('/', {
       'GET /api/v1/listings': () => [200, { listings: [fakeListing(5)], next_cursor: null }],
@@ -126,7 +145,7 @@ describe('listing editor', () => {
     await wrapper.find(`${byTestId('editor-title')} input`).setValue('Oak chairs')
     await wrapper.find(`${byTestId('editor-description')} textarea`).setValue('Four of them')
     wrapper.findAllComponents({ name: 'VSelect' }).find((c) => c.attributes('data-testid') === 'editor-category')!.vm.$emit('update:modelValue', 'furniture')
-    await wrapper.find(`${byTestId('editor-amount')} input`).setValue('1500.50')
+    await wrapper.find(`${byTestId('editor-amount')} input`).setValue('1500,50') // a comma: some phones have no point on the keypad
     expect(wrapper.findComponent(CurrencySelect).props('modelValue')).toBe('EUR') // the preferred currency
     // Both communities are preselected and shown as checked; untick Old Friends.
     const inputs = () => wrapper.findAll(`${byTestId('editor-communities')} input[type="checkbox"]`)
